@@ -1,0 +1,35 @@
+{
+  "name": "echo-mechanism-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "回声机制中文网页界面",
+  "engines": {
+    "node": ">=24.15.0",
+    "npm": ">=12.2.3"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "pinia": "4.1.1",
+    "vue": "3.5.47",
+    "vue-router": "5.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.1",
+    "jsdom": "31.3.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.3"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@4.71.1"
+  }
+}
