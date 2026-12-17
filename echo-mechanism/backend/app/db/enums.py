@@ -1,0 +1,88 @@
+"""数据库状态取值。
+
+状态以带检查约束的字符串保存，便于跨 SQLite / PostgreSQL 迁移，也避免把
+生命周期、审核、授权、可见范围和公开时间混在同一个字段。
+"""
+
+from enum import StrEnum
+
+
+class UserRole(StrEnum):
+    USER = "user"
+    ADMIN = "admin"
+
+
+class OriginSourceType(StrEnum):
+    USER_TEXT = "user_text"
+    HISTORICAL_MESSAGE = "historical_message"
+    DRIFT_NOTEBOOK = "drift_notebook"
+    OCR_TEXT = "ocr_text"
+    ARCHIVE_IMPORT = "archive_import"
+    OTHER_AUTHORIZED = "other_authorized"
+
+
+class LifecycleStatus(StrEnum):
+    ACTIVE = "active"
+    ARCHIVED = "archived"
+    WITHDRAWN = "withdrawn"
+    DELETED = "deleted"
+
+
+class ModerationStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CHANGES_REQUESTED = "changes_requested"
+
+
+class AuthorizationStatus(StrEnum):
+    MISSING = "missing"
+    PENDING = "pending"
+    GRANTED = "granted"
+    REVOKED = "revoked"
+    EXPIRED = "expired"
+
+
+class Visibility(StrEnum):
+    PRIVATE = "private"
+    SELECTED = "selected"
+    PUBLIC = "public"
+
+
+class TimePrecision(StrEnum):
+    UNKNOWN = "unknown"
+    YEAR = "year"
+    MONTH = "month"
+    DAY = "day"
+
+
+class AuthorizationScope(StrEnum):
+    PUBLIC_DISPLAY = "public_display"
+    SELECTED_MEMBERS_DISPLAY = "selected_members_display"
+    ARCHIVE_PRESERVATION = "archive_preservation"
+    AI_PROCESSING = "ai_processing"
+
+
+class AuthorizationRecordStatus(StrEnum):
+    GRANTED = "granted"
+    REVOKED = "revoked"
+    EXPIRED = "expired"
+
+
+class ModerationDecision(StrEnum):
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CHANGES_REQUESTED = "changes_requested"
+    PUBLICATION_SUSPENDED = "publication_suspended"
+
+
+class AuditOutcome(StrEnum):
+    SUCCESS = "success"
+    FAILURE = "failure"
+    DENIED = "denied"
+
+
+def values_for(enum_class: type[StrEnum]) -> str:
+    """生成供 CHECK 约束使用的 SQL 字符串列表。"""
+
+    return ", ".join(f"'{member.value}'" for member in enum_class)
