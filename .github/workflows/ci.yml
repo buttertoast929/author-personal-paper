@@ -1,0 +1,48 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: python -m pip install -e .
+
+      - name: Run test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate demo corpus
+        run: python -m author_persona validate --corpus corpus/demo
+
+      - name: Build demo paper
+        run: python -m author_persona analyze --corpus corpus/demo --out build/demo_output
+
+      - name: Smoke-test installed command
+        run: persona-paper analyze --corpus corpus/demo --out build/cli_output --quiet
+
+      - name: Confirm demo artifacts exist
+        run: |
+          test -f build/demo_output/paper.md
+          test -f build/demo_output/paper.html
+          test -f build/demo_output/data/results.json
+          test -f build/demo_output/figures/fig2_radar.svg
+          test -f build/cli_output/paper.html

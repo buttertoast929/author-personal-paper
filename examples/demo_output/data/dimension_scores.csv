@@ -1,0 +1,16 @@
+﻿author_id,author,dimension_key,dimension_zh,dimension_en,score,ci_low,ci_high,z,rank,top1_frequency
+A1,鲁迅,openness,开放性,Openness,65.646478,38.086950,84.966452,0.402834,1,0.755000
+A1,鲁迅,conscientiousness,尽责性,Conscientiousness,67.992201,22.890957,95.111590,0.467481,1,0.677500
+A1,鲁迅,extraversion,外向性,Extraversion,49.467385,6.338587,92.706844,-0.013351,2,0.157500
+A1,鲁迅,agreeableness,宜人性,Agreeableness,39.786676,1.985481,94.876322,-0.258873,2,0.212500
+A1,鲁迅,emotional_sensitivity,情绪敏感性,Emotional Sensitivity,31.336610,13.189343,58.797603,-0.486331,3,0.032500
+A2,朱自清,openness,开放性,Openness,31.981469,13.803110,57.030067,-0.468217,3,0.007500
+A2,朱自清,conscientiousness,尽责性,Conscientiousness,51.140495,19.344037,85.222876,0.028592,2,0.260000
+A2,朱自清,extraversion,外向性,Extraversion,86.750970,36.665768,99.289945,1.114696,1,0.832500
+A2,朱自清,agreeableness,宜人性,Agreeableness,79.981244,13.052589,99.714507,0.840951,1,0.700000
+A2,朱自清,emotional_sensitivity,情绪敏感性,Emotional Sensitivity,48.434352,23.412018,74.270650,-0.039255,2,0.182500
+A3,郁达夫,openness,开放性,Openness,52.606554,26.077939,76.355817,0.065383,2,0.237500
+A3,郁达夫,conscientiousness,尽责性,Conscientiousness,30.992161,6.808090,70.988927,-0.496073,3,0.062500
+A3,郁达夫,extraversion,外向性,Extraversion,13.537322,1.366450,52.084648,-1.101345,3,0.010000
+A3,郁达夫,agreeableness,宜人性,Agreeableness,28.025678,0.591643,89.340841,-0.582079,3,0.087500
+A3,郁达夫,emotional_sensitivity,情绪敏感性,Emotional Sensitivity,70.041223,30.746211,96.172353,0.525587,1,0.785000

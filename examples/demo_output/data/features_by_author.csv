@@ -1,0 +1,29 @@
+﻿feature_key,zh_label,en_label,group,unit,鲁迅,朱自清,郁达夫
+sentence_len_mean,平均句长,Mean sentence length,句子结构,tokens,28.278859,24.547658,38.449849
+sentence_len_cv,句长变异系数,Sentence-length coefficient of variation,句子结构,ratio,0.568217,0.541350,0.568537
+ttr,类符形符比,Type–token ratio,词汇丰富度,ratio,0.624725,0.586613,0.599400
+mattr,移动平均类符形符比,Moving-average type–token ratio (MATTR),词汇丰富度,ratio,0.747896,0.708355,0.722137
+hapax_ratio,单次词比例,Hapax ratio,词汇丰富度,ratio,0.695304,0.676284,0.699679
+yule_k,Yule 的 K,Yule's K,词汇丰富度,index,79.619935,105.175413,110.729544
+comma_rate,逗号率,Comma rate,标点使用,per_1k,80.513531,69.806999,80.139969
+question_rate,问号率,Question-mark rate,标点使用,per_1k,1.482755,5.343318,1.980816
+exclamation_rate,感叹号率,Exclamation-mark rate,标点使用,per_1k,2.698439,7.076835,3.836192
+ellipsis_rate,省略号率,Ellipsis rate,标点使用,per_1k,1.780709,0.065876,0.423807
+dash_rate,破折号率,Dash rate,标点使用,per_1k,2.165333,2.211022,0.547651
+quote_rate,引号率,Quotation-mark rate,标点使用,per_1k,8.658865,5.673986,4.803067
+pronoun_i,第一人称单数,First-person singular pronouns,心理语言特征,per_1k,21.568664,17.356759,24.838222
+pronoun_we,第一人称复数,First-person plural pronouns,心理语言特征,per_1k,1.154102,8.898602,1.880139
+pronoun_you,第二人称代词,Second-person pronouns,心理语言特征,per_1k,1.997504,2.996574,4.123447
+pronoun_third,第三人称代词,Third-person pronouns,心理语言特征,per_1k,17.085633,17.718058,7.486107
+positive_emotion,积极情绪词,Positive-emotion words,心理语言特征,per_1k,4.299740,4.439172,3.760438
+negative_emotion,消极情绪词,Negative-emotion words,心理语言特征,per_1k,0.709371,3.019144,2.123534
+anxiety,焦虑词,Anxiety words,心理语言特征,per_1k,0.415232,0.631676,1.245954
+anger,愤怒词,Anger words,心理语言特征,per_1k,0.896957,0.717662,0.873067
+cognitive,认知词,Cognitive words,心理语言特征,per_1k,9.321067,6.576394,8.125176
+causal,因果词,Causal words,心理语言特征,per_1k,4.415909,3.986577,3.574511
+tentative,推测/犹豫词,Tentative words,心理语言特征,per_1k,4.370287,3.186653,2.338421
+certainty,确定性词,Certainty words,心理语言特征,per_1k,3.219354,2.232252,1.961002
+negation,否定词,Negation words,心理语言特征,per_1k,17.977021,17.229414,15.115770
+achievement,成就/工作词,Achievement and work words,心理语言特征,per_1k,1.493720,0.925379,0.579205
+social,社交与关系词,Social and relational words,心理语言特征,per_1k,8.371587,10.359435,4.470296
+sensory,感官与自然意象词,Sensory and nature words,心理语言特征,per_1k,16.885534,24.776025,26.759323

@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a feature, a new feature category or a documentation improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the research or workflow need.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: How would it work? Does it keep the default workflow transparent and dependency-free?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds or other designs.
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Scope check
+      options:
+        - label: This request does not ask for psychological diagnosis, surveillance or automated decisions about individuals.

@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文字中的侧影：鲁迅、朱自清、郁达夫文本人格画像的计算文体学比较</title>
+<meta name="description" content="本文提出一个可复现的文本人格画像分析流程：将多作者语料切分为段落，提取结构、词汇与心理语言特征，并按明示权重映射到五个受大五人格启发的维度。语料包含 3 位作者（鲁迅、朱自清与郁达夫）的 12 篇作品，共 35,293 个分析单位、151 个段落。">
+<meta name="author" content="Author Persona Lab">
+<meta name="generator" content="Author Persona Lab 0.1.0">
+<style>
+
+:root {
+  --ink: #22303a;
+  --muted: #69716f;
+  --paper: #fffdf8;
+  --bg: #f0ece3;
+  --rule: #d9d1c2;
+  --soft: #f8f3e9;
+  --accent: #9c4a2a;
+  --accent-2: #2f5679;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, "Times New Roman", serif;
+  --sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.86;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.page {
+  position: relative;
+  max-width: 980px;
+  margin: 40px auto 72px;
+  padding: 76px 90px 56px;
+  background: var(--paper);
+  border: 1px solid #e6dfd2;
+  border-radius: 4px;
+  box-shadow: 0 22px 68px rgba(54, 43, 22, 0.11);
+}
+.masthead { padding-bottom: 28px; margin-bottom: 32px; border-bottom: 2px solid var(--ink); }
+.kicker {
+  margin-bottom: 18px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+h1 {
+  margin: 0 0 14px;
+  font-size: clamp(2.0rem, 3.8vw, 2.84rem);
+  line-height: 1.27;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  color: #1b2830;
+}
+body.lang-en h1 { text-wrap: balance; }
+.subtitle {
+  margin: 0 0 24px;
+  font-size: 1.2rem;
+  line-height: 1.6;
+  font-style: italic;
+  color: #4d5a5e;
+  text-wrap: pretty;
+}
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.byline .authors { color: var(--ink); font-weight: 600; }
+.byline .sep { color: #b4aa9a; }
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 26px;
+  background: #fcf8f1;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.stat { flex: 1 1 130px; padding: 12px 18px; border-right: 1px solid var(--rule); }
+.stat:last-child { border-right: 0; }
+.stat .value {
+  display: block;
+  font-family: var(--sans);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+}
+.stat .label { display: block; margin-top: 4px; font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--muted); }
+.abstract-card {
+  margin: 0 0 24px;
+  padding: 24px 30px 22px;
+  background: var(--soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+}
+.abstract-card h2 {
+  margin: 0 0 10px;
+  font-family: var(--sans);
+  font-size: 0.98rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.abstract-card p { margin: 0 0 10px; font-size: 0.98rem; line-height: 1.82; text-align: justify; }
+.abstract-card p:last-of-type { margin-bottom: 0; }
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.keywords .kw-label { margin-right: 4px; font-weight: 700; letter-spacing: 0.08em; }
+.keywords .kw {
+  padding: 2px 10px;
+  color: #2f5679;
+  background: rgba(47, 86, 121, 0.075);
+  border: 1px solid rgba(47, 86, 121, 0.17);
+  border-radius: 999px;
+}
+.boundary {
+  margin: 0 0 38px;
+  padding: 17px 22px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  line-height: 1.78;
+  color: #4e493f;
+  background: #fff9ef;
+  border: 1px solid #e5d8c4;
+  border-radius: 6px;
+}
+.boundary strong { color: var(--accent); letter-spacing: 0.03em; }
+main h2 {
+  margin: 2.55em 0 0.75em;
+  padding-bottom: 0.28em;
+  font-size: 1.48rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid var(--rule);
+  break-after: avoid;
+}
+main h2:first-child { margin-top: 0; }
+main h3 {
+  margin: 1.9em 0 0.45em;
+  font-size: 1.13rem;
+  line-height: 1.5;
+  color: #2c3d48;
+  break-after: avoid;
+}
+main p { margin: 0 0 1.02em; text-align: justify; }
+body.lang-zh main p { text-indent: 2em; }
+body.lang-zh main p.no-indent { text-indent: 0; }
+main ul, main ol { margin: 0.1em 0 1.15em; padding-left: 1.55em; }
+main li { margin-bottom: 0.38em; }
+strong { font-weight: 700; }
+code {
+  padding: 0.12em 0.36em;
+  font-family: var(--mono);
+  font-size: 0.87em;
+  background: #f2ece1;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.formula-block {
+  margin: 1.25em 0 1.4em;
+  padding: 0.9em 1.2em;
+  background: #fbf7ef;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  break-inside: avoid;
+}
+.formula {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0.22em 0;
+  font-size: 1.01rem;
+  line-height: 1.6;
+}
+.formula .eq-number { flex: 0 0 auto; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.figure-block {
+  margin: 2.1em 0 2.35em;
+  padding: 16px 18px 6px;
+  background: #fcf8f1;
+  border: 1px solid #e5dccf;
+  border-radius: 6px;
+  break-inside: avoid;
+}
+.figure-block svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.figure-block figcaption {
+  padding: 12px 4px 10px;
+  font-family: var(--sans);
+  font-size: 0.83rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.figure-block figcaption .label { margin-right: 6px; font-weight: 700; color: var(--ink); }
+.table-block { margin: 2em 0 2.25em; break-inside: avoid; }
+.table-caption {
+  margin: 0 0 9px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.table-caption .label { margin-right: 6px; font-weight: 700; color: var(--ink); }
+.table-scroll { overflow-x: auto; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.81rem;
+  line-height: 1.58;
+  font-variant-numeric: tabular-nums;
+}
+th, td { padding: 9px 12px; vertical-align: top; border-bottom: 1px solid #e6dfd3; text-align: left; }
+thead th { background: #f6f0e5; color: #33414a; font-weight: 700; border-bottom: 1px solid #cfc5b4; white-space: nowrap; }
+tbody tr:nth-child(even) { background: rgba(246, 240, 229, 0.42); }
+tbody tr:last-child td { border-bottom: 0; }
+th.num, td.num { text-align: right; white-space: nowrap; }
+th.center, td.center { text-align: center; }
+.table-note { margin: 9px 0 0; font-family: var(--sans); font-size: 0.77rem; line-height: 1.68; color: var(--muted); }
+blockquote {
+  margin: 1.2em 0;
+  padding: 0.8em 1.2em;
+  border-left: 3px solid var(--rule);
+  color: #4f5a5d;
+  background: #faf6ee;
+}
+blockquote p { text-indent: 0 !important; margin: 0; }
+.references { margin-top: 3em; padding-top: 0.4em; border-top: 2px solid var(--ink); }
+.references h2 { margin: 0 0 1em; font-size: 1.38rem; }
+.ref-list { margin: 0; padding-left: 1.65em; font-size: 0.89rem; line-height: 1.72; }
+.ref-list li { margin-bottom: 0.75em; padding-left: 0.15em; overflow-wrap: anywhere; }
+.ref-list a { overflow-wrap: anywhere; }
+a { color: #2f5679; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; }
+a:hover { color: #9c4a2a; }
+.colophon {
+  margin-top: 3.2em;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.77rem;
+  line-height: 1.78;
+  color: var(--muted);
+}
+.colophon p { margin: 0 0 0.5em; text-indent: 0; }
+.colophon code { font-size: 0.76rem; word-break: break-all; }
+@media (max-width: 820px) {
+  body { font-size: 16px; }
+  .page { margin: 0; padding: 34px 22px 38px; border: 0; border-radius: 0; box-shadow: none; }
+  h1 { font-size: clamp(1.85rem, 8vw, 2.4rem); }
+  .subtitle { font-size: 1.05rem; }
+  .stat { flex-basis: 45%; border-bottom: 1px solid var(--rule); }
+  .stat:nth-child(2n) { border-right: 0; }
+  .stat:nth-last-child(-n+2) { border-bottom: 0; }
+  .abstract-card { padding: 20px 20px; }
+  main h2 { font-size: 1.32rem; }
+  main h3 { font-size: 1.06rem; }
+  main p { text-indent: 0 !important; text-align: left; }
+  .figure-block { padding: 10px 8px 4px; }
+  .formula { flex-direction: column; gap: 2px; }
+}
+@media print {
+  @page { size: A4; margin: 17mm 16mm 18mm; }
+  html { background: #fff; }
+  body { background: #fff; color: #111; font-size: 10.4pt; line-height: 1.72; }
+  .page { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; }
+  .masthead { padding-bottom: 18px; margin-bottom: 22px; border-bottom-width: 1.2pt; }
+  .kicker { font-size: 8pt; margin-bottom: 12px; color: #8a3d20; }
+  h1 { font-size: 21pt; line-height: 1.3; }
+  .subtitle { font-size: 12pt; margin-bottom: 16px; }
+  .byline { font-size: 9pt; }
+  .stats { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fcf8f1 !important; margin-top: 18px; }
+  .stat { padding: 8px 12px; }
+  .stat .value { font-size: 12.5pt; }
+  .stat .label { font-size: 7.5pt; }
+  .abstract-card { background: #f8f3e9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 16px 20px; margin-bottom: 16px; break-inside: avoid; }
+  .abstract-card h2 { font-size: 9pt; }
+  .abstract-card p { font-size: 9.6pt; line-height: 1.7; }
+  .keywords { font-size: 8pt; }
+  .keywords .kw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .boundary { background: #fff9ef !important; border-color: #dccdb8; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 8.2pt; line-height: 1.66; margin-bottom: 0; padding: 11px 14px; break-after: page; break-inside: avoid; }
+  main h2 { font-size: 14pt; margin-top: 1.7em; }
+  main h3 { font-size: 11.2pt; margin-top: 1.35em; }
+  body.lang-zh main p { text-indent: 2em; orphans: 2; widows: 2; }
+  main p { line-height: 1.72; }
+  .figure-block { background: #fcf8f1 !important; border-color: #dcd2c1; -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 1.5em 0 1.7em; padding: 10px 12px 3px; }
+  .figure-block figcaption { font-size: 8pt; padding: 8px 2px 5px; }
+  .table-block { margin: 1.5em 0 1.6em; }
+  .table-caption { font-size: 8pt; }
+  .table-scroll { overflow: visible; }
+  table { min-width: 0; font-size: 8pt; line-height: 1.45; }
+  th, td { padding: 5px 6px; }
+  .table-note { font-size: 7.4pt; }
+  .formula-block { background: #fbf7ef !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .references { break-before: page; border-top-width: 1.2pt; }
+  .references h2 { font-size: 14pt; }
+  .ref-list { font-size: 9pt; line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  .colophon { font-size: 7.4pt; break-inside: avoid; }
+  main h2, main h3 { break-after: avoid; }
+  .figure-block, .table-block, .formula-block { break-inside: avoid; }
+  .page::after { content: none; }
+}
+
+</style>
+</head>
+<body class="lang-zh">
+<div class="page">
+<header class="masthead">
+<div class="kicker">工作论文 · 自动生成的研究草稿</div>
+<h1>文字中的侧影：鲁迅、朱自清、郁达夫文本人格画像的计算文体学比较</h1>
+<p class="subtitle">一项基于 1920 年代散文语料的探索性研究</p>
+<div class="byline"><span class="authors">Author Persona Lab</span><span class="sep" aria-hidden="true">·</span><time>2026 年 12 月 17 日</time></div>
+<div class="stats" role="group"><div class="stat"><span class="value">3</span><span class="label">作者</span></div><div class="stat"><span class="value">12</span><span class="label">作品</span></div><div class="stat"><span class="value">35,293</span><span class="label">分析单位</span></div><div class="stat"><span class="value">151</span><span class="label">段落</span></div><div class="stat"><span class="value">5</span><span class="label">维度</span></div></div>
+</header>
+<section class="abstract-card" aria-labelledby="abstract-heading"><h2 id="abstract-heading">摘要</h2>
+<p>本文提出一个可复现的文本人格画像分析流程：将多作者语料切分为段落，提取结构、词汇与心理语言特征，并按明示权重映射到五个受大五人格启发的维度。语料包含 3 位作者（鲁迅、朱自清与郁达夫）的 12 篇作品，共 35,293 个分析单位、151 个段落。</p>
+<p>按本研究的先验量尺，各作者画像内部相对最强的维度分别为：鲁迅的尽责性（68.0，95% CI 22.9–95.1）；朱自清的外向性（86.8，95% CI 36.7–99.3）；郁达夫的情绪敏感性（70.0，95% CI 30.7–96.2）。段落级置换多元方差分析显示，作者身份解释了映射特征变异的 6.0%（R² = 0.060，p = 0.001）。</p>
+<p>相对指数的 95% 区间由段落重采样得到；在全部 15 个作者—维度组合中，有 15 个区间覆盖 50。上述画像只在当前语料内具有相对意义；它们描述的是文本所建构的隐含作者，不是对真实作者人格的心理诊断。</p>
+<div class="keywords"><span class="kw-label">关键词</span><span class="kw">计算文体学</span><span class="kw">心理语言学</span><span class="kw">文本人格画像</span><span class="kw">大五人格</span><span class="kw">不确定性</span><span class="kw">可复现研究</span></div>
+</section>
+<aside class="boundary" role="note"><strong>研究边界</strong> 本文分析的不是真实作者本人，而是语料所建构的“隐含作者”。五个维度是受大五人格启发、由本项目预先设定的探索性量尺，权重未在本语料上校准；所有指数仅在本语料作者之间具有相对意义。结果不得用于心理诊断、招聘、保险、教育分流、监控或其他对个人的自动化决策，也不应被当作对作者真实人格、精神状态或道德品质的断言。</aside>
+<main>
+<h2>1 引言</h2>
+<p>“文如其人”是一种古老的直觉：人们倾向于从文字中辨认作者的气质、经验与精神世界。现代文体计量学（stylometry）为这一直觉提供了可检验的形式：词频、功能词、句法与标点等微观选择并非无关紧要的噪声，而是相对稳定的个体差异（Mosteller &amp; Wallace, 1964；Pennebaker &amp; King, 1999；Stamatatos, 2009）。</p>
+<p>计算语言学与心理语言学进一步把语言特征与社会心理变量联系起来。基于社交媒体文本的研究表明，词汇选择能够以有限但可重复的精度预测自我报告的人格特质（Kosinski et al., 2013；Park et al., 2015；Schwartz et al., 2013），而 LIWC 等词典工具则让情绪、认知、社交与代词语气等类别可操作化（Tausczik &amp; Pennebaker, 2010；Boyd et al., 2022）。</p>
+<p>然而，从“语言与人格统计相关”到“为一篇作品生成作者人格画像论文”，中间隔着几个不能省略的问题。第一，文本中的说话者不等于作者本人，小说、对话、仿作与代言体写作尤其如此。第二，人格维度并非直接写在文本里，需要透明的特征选择与权重假设。第三，小语料、短文本与主题差异会带来可观的抽样不确定性，而许多人格预测展示倾向于只报告点估计或分类准确率。</p>
+<p>本文不试图诊断真实个人，也不训练新的黑箱预测器。我们采用一个更克制的对象——文本所建构的“隐含作者”（implied author）——并把它形式化为一个可复现、可审计的描述性画像。为此，我们开发了开源工具 Author Persona Lab，它从多作者语料出发，完成分段、特征提取、维度映射、不确定性估计、文体区分度检验与论文排版。</p>
+<p>本文关注三个研究问题：</p>
+<ul><li>RQ1：在本语料中，各作者在五个先验人格维度上的相对位置如何，其不确定性有多大？</li><li>RQ2：作者之间的语言特征差异有多强，哪些语言片段构成区分性的“指纹”？</li><li>RQ3：这些画像应当如何解释，其构念效度与伦理边界在哪里？</li></ul>
+<p>本文的贡献主要有四点：（1）一个不依赖第三方库、可离线运行的分析与论文生成流程；（2）一套明示权重、方向与理论依据的五维量尺；（3）把置信区间、排序稳定性与置换检验纳入画像报告；（4）一个可执行的演示语料与可复现输出，用以讨论“文本人格画像”能说与不能说什么。</p>
+<h2>2 相关工作</h2>
+<h3>2.1 文体计量与作者归属</h3>
+<p>作者归属研究有悠久的传统。Mosteller 与 Wallace 对《联邦党人文集》的统计分析是早期里程碑（Mosteller &amp; Wallace, 1964）。此后，研究者发展了函数词频率、词汇丰富度、句长与标点等特征，以及 Delta 等风格距离度量（Burrows, 2002；Stamatatos, 2009；Koppel et al., 2009）。Argamon 等则展示了语言特征与年龄、性别等社会变量的系统联系（Argamon et al., 2007）。这些工作说明，作者之间确实存在统计上可检测的风格差异，但通常需要足够长的文本和跨主题的稳健特征。</p>
+<h3>2.2 语言使用与人格线索</h3>
+<p>大五人格模型本身有跨工具、跨观察者的证据支持（McCrae &amp; Costa, 1987；Goldberg, 1990）。心理语言学研究进一步关注“人们如何说”，而不仅仅是“说了什么”：代词、情绪词、认知词与功能词的使用与个体差异、社会情境和心理健康相关（Pennebaker &amp; King, 1999；Pennebaker et al., 2003；Tausczik &amp; Pennebaker, 2010）。在社交媒体上，开放词汇分析能够预测自我报告的大五特质，但效应量通常有限，且依赖平台、样本与语言（Schwartz et al., 2013；Park et al., 2015）。Youyou 等发现，基于数字痕迹的自动判断在某些任务上可以超过人类朋友的平均判断（Youyou et al., 2015）；Boyd 与 Pennebaker 则展示了如何把心理语言特征组织为检验作者归属的“心理签名”（Boyd &amp; Pennebaker, 2015）。</p>
+<h3>2.3 本研究的位置</h3>
+<p>上述研究为文本人格画像提供了依据，但也留下两个实践空白。其一，特征选择、维度权重与不确定性常常隐藏在代码或模型中，读者难以判断一个“画像”由哪些语言选择构成。其二，面向真实作者的画像容易被误读为心理诊断，特别是在文学文本中，叙述者、主题与文体惯例会系统性地影响语言特征。本研究以透明、可审计和有限主张为原则，提供一个面向研究草稿的开源工作流，而不是一个经过心理测量学验证的评估工具。</p>
+<h2>3 数据与方法</h2>
+<h3>3.1 语料与预处理</h3>
+<p>本研究的语料包含 3 位作者（鲁迅、朱自清与郁达夫）、12 篇作品，总计 35,293 个分析单位、151 个段落和 1,295 个句子（表 1）。作者为鲁迅、朱自清与郁达夫；语料的工作语言为中文。表 1 同时给出每位作者的样本规模与作品年份。</p>
+<p>每篇作品独立处理，段落不跨作品边界。我们统一换行与空白，去除网页页眉页脚及 Markdown 装饰（若有），保留标点、引号与原有用字。分析不使用停用词过滤或词性标注：中文按汉字切分，英文按词切分并保留内部撇号。句界识别对中文依据句末标点及随后的引号或括号，对英文依据句末标点，并规避常见缩写与首字母缩写。每篇作品被切分为若干整句段落，目标长度约为 220 个分析单位，过短的尾部并入前一段。作者层面的每个特征值是其全部段落特征值的未加权平均。</p>
+<div class="table-block"><p class="table-caption" id="tbl-1-caption"><span class="label">表 1</span> 语料构成与作者样本规模</p><div class="table-scroll"><table aria-labelledby="tbl-1-caption"><thead><tr><th>作者</th><th>作品（年份）</th><th class="num">作品数</th><th class="num">分析单位</th><th class="num">段落</th><th class="num">句子</th></tr></thead><tbody><tr><td>鲁迅</td><td>《从百草园到三味书屋》（1926）、《藤野先生》（1926）、《阿长与山海经》（1926）、《五猖会》（1926）</td><td class="num">4</td><td class="num">9,448</td><td class="num">41</td><td class="num">354</td></tr><tr><td>朱自清</td><td>《匆匆》（1922）、《桨声灯影里的秦淮河》（1923）、《温州的踪迹》（1924）、《背影》（1925）、《儿女》（1928）</td><td class="num">5</td><td class="num">13,841</td><td class="num">60</td><td class="num">597</td></tr><tr><td>郁达夫</td><td>《还乡后记》（1923）、《小春天气》（1924）、《灯蛾埋葬之夜》（1928）</td><td class="num">3</td><td class="num">12,004</td><td class="num">50</td><td class="num">344</td></tr><tr><td>合计</td><td>—</td><td class="num">12</td><td class="num">35,293</td><td class="num">151</td><td class="num">1,295</td></tr></tbody></table></div><p class="table-note">分析单位在中文为汉字、英文为词；各列统计均基于去除页眉页脚与 Markdown 装饰后的正文。作品列中的年份取自语料元数据，缺省时不显示。</p></div>
+<figure class="figure-block" id="fig-1"><svg xmlns="http://www.w3.org/2000/svg" width="1040" height="176" viewBox="0 0 1040 176" role="img" aria-label="分析流程">
+<title>分析流程</title>
+<desc>从多作者语料到分段特征、人格维度、不确定性评估与论文输出的流程。</desc>
+<rect x="0" y="0" width="1040" height="176" fill="#fffdf8"/>
+<g font-family="'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9a8f80"/></marker></defs>
+<rect x="30" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="30" y="38" width="5" height="100" rx="2.5" fill="#2f5679"/>
+<circle cx="54" cy="63" r="11" fill="#2f5679"/>
+<text x="54.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">1</text>
+<text x="73.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">语料输入</text>
+<text x="46.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">作者 × 作品</text>
+<text x="46.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">目录或 manifest</text>
+<line x1="207" y1="88.0" x2="226" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="231" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="231" y="38" width="5" height="100" rx="2.5" fill="#4f7c62"/>
+<circle cx="255" cy="63" r="11" fill="#4f7c62"/>
+<text x="255.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">2</text>
+<text x="274.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">分段与特征</text>
+<text x="247.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">句子 → 段落</text>
+<text x="247.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">结构 · 词汇 · 心理词汇</text>
+<line x1="408" y1="88.0" x2="427" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="432" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="432" y="38" width="5" height="100" rx="2.5" fill="#b5532f"/>
+<circle cx="456" cy="63" r="11" fill="#b5532f"/>
+<text x="456.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">3</text>
+<text x="475.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">维度映射</text>
+<text x="448.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">五个先验量尺</text>
+<text x="448.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">固定权重与方向</text>
+<line x1="609" y1="88.0" x2="628" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="633" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="633" y="38" width="5" height="100" rx="2.5" fill="#7b5aa6"/>
+<circle cx="657" cy="63" r="11" fill="#7b5aa6"/>
+<text x="657.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">4</text>
+<text x="676.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">不确定性</text>
+<text x="649.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">分段 Bootstrap</text>
+<text x="649.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">置换检验</text>
+<line x1="810" y1="88.0" x2="829" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="834" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="834" y="38" width="5" height="100" rx="2.5" fill="#3c7e8c"/>
+<circle cx="858" cy="63" r="11" fill="#3c7e8c"/>
+<text x="858.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">5</text>
+<text x="877.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">论文与数据</text>
+<text x="850.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">Markdown · HTML</text>
+<text x="850.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">CSV · JSON · SVG</text>
+</g>
+</svg><figcaption><span class="label">图 1</span> 分析流程：从多作者语料出发，经分段、特征提取、维度映射与不确定性评估，生成论文与数据。</figcaption></figure>
+<h3>3.2 语言特征</h3>
+<p>我们为每个段落计算 28 个特征，分为四组：句子结构（2 个）、词汇丰富度（4 个）、标点使用（6 个）与心理语言词典（16 个）。表 A1 给出完整定义。类符形符比（TTR）、移动平均类符形符比（MATTR）、单次词比例与 Yule 的 K 描述词汇丰富度；MATTR 在中文使用 100 字窗口、英文使用 50 词窗口，以降低文本长度对 TTR 的影响。</p>
+<p>词典类别包括第一人称单数、第一人称复数、第二人称与第三人称代词，以及积极情绪、消极情绪、焦虑、愤怒、认知、因果、推测/犹豫、确定性、否定、成就/工作、社交与关系、感官与自然意象词；词典频率以每 1,000 个分析单位计。词典由本项目自行编写，概念上受 LIWC 传统启发，但不使用 LIWC 官方词典，也未在其上校准。类别之间互斥，中文按最长匹配扫描并用停用词表屏蔽部分常见非类别复合词，英文按整词匹配；因此中文的词典命中应视为近似计数。词表覆盖不足、同词多义与否定结构都会带来测量误差。</p>
+<h3>3.3 维度映射与相对指数</h3>
+<p>我们把部分特征映射到五个受大五人格启发的维度。该映射不是心理测量学意义上的量表，而是一个明示假设的“操作化探针”。表 2 列出每个维度的构成、权重与方向。</p>
+<div class="formula-block"><div class="formula"><span class="formula-math">z(a, f) = [x̄(a, f) − μ(f)] / σ(f)</span><span class="eq-number">(1)</span></div><div class="formula"><span class="formula-math">R(a, d) = Σ w(d, f) × s(d, f) × z(a, f)</span><span class="eq-number">(2)</span></div><div class="formula"><span class="formula-math">I(a, d) = 100 × Φ(R(a, d))</span><span class="eq-number">(3)</span></div></div>
+<p>其中 x̄(a, f) 是作者 a 在特征 f 上的段落均值，μ(f) 与 σ(f) 分别是该特征在语料作者间的均值与总体标准差（以当前语料作者为总体）；s(d, f) ∈ {+1, −1} 为方向；w(d, f) 为绝对权重，同一维度内 Σw = 1。维度分 R(a, d) 因此是特征标准化分数的加权和。相对指数 I(a, d) = 100 × Φ(R(a, d))，其中 Φ 为标准正态累积分布函数；指数 50 对应语料内作者的平均原始倾向。为避免在极少作者数下进行二次标准化放大抽样噪声，我们不再按维度分的作者间标准差重新缩放。</p>
+<p>指数只具有语料内相对意义，不是一般人群的百分位。五个维度是：开放性（认知、审美与经验寻求）、尽责性（目标导向与自我约束）、外向性（社交参与与表达能量）、宜人性（合作、亲近与低敌意）以及情绪敏感性（对应大五人格的神经质，本文采用较中性的标签）。其中尽责性的量尺尤其具有探索性：句长与否定词的联系较弱，权重主要来自先验判断。</p>
+<div class="table-block"><p class="table-caption" id="tbl-2-caption"><span class="label">表 2</span> 五个维度的先验构成、权重与方向</p><div class="table-scroll"><table aria-labelledby="tbl-2-caption"><thead><tr><th>维度</th><th>构成（绝对权重；方向）</th><th>量尺说明</th></tr></thead><tbody><tr><td>开放性</td><td>认知词 0.35（+）；移动平均类符形符比 0.30（+）；感官与自然意象词 0.20（+）；问号率 0.15（+）</td><td>对经验、观念与审美刺激的接纳程度。本量尺由认知词、词汇多样性、感官与自然意象词以及问号率构成。</td></tr><tr><td>尽责性</td><td>成就/工作词 0.35（+）；确定性词 0.25（+）；否定词 0.20（−）；句长变异系数 0.20（−）</td><td>目标导向、计划性与自我约束。该量尺是探索性操作化：成就/工作词和确定性词为正指标，否定词和句长波动为反指标。其预测效度在本项目中未经验证。</td></tr><tr><td>外向性</td><td>积极情绪词 0.30（+）；社交与关系词 0.25（+）；第一人称复数 0.15（+）；感叹号率 0.15（+）；平均句长 0.15（−）</td><td>社交参与、积极情感与表达能量。本量尺由积极情绪词、社交词、第一人称复数、感叹号率和较短句长构成。</td></tr><tr><td>宜人性</td><td>积极情绪词 0.30（+）；社交与关系词 0.20（+）；第一人称复数 0.15（+）；否定词 0.20（−）；愤怒词 0.15（−）</td><td>合作、信任、亲近与低敌意。本量尺由积极情绪词、社交词、第一人称复数以及较低的否定词和愤怒词频率构成。</td></tr><tr><td>情绪敏感性</td><td>消极情绪词 0.35（+）；焦虑词 0.25（+）；第一人称单数 0.25（+）；推测/犹豫词 0.15（+）</td><td>对应大五人格中的神经质（Neuroticism）维度，此处采用较中性的标签。本量尺由消极情绪词、焦虑词、第一人称单数和推测/犹豫词构成，捕捉文本中的消极情感、自我关注与不确定感。</td></tr></tbody></table></div><p class="table-note">同一维度内绝对权重之和为 1；“−”表示该特征按反向计分。权重和方向由研究者预先设定，并非在本语料上估计或验证得到。</p></div>
+<p>需要强调，表 2 的权重不是从数据中学习得到的，也未在本语料上做过外部效标验证。它们的作用是把可解释的语言特征组织为一组可复核、可修改的假设；改变权重或删除某个维度，都可能改变画像。</p>
+<h3>3.4 不确定性与统计检验</h3>
+<p>为了表达作者层面估计的抽样不确定性，我们对每位作者的段落进行有放回重采样，重复 B = 400 次。每次重采样内，在保持特征中心、尺度、量尺权重与方向不变的前提下重新计算段落均值、维度分与指数，并取 2.5% 与 97.5% 分位数作为 95% 区间。该区间只反映段落抽样变异，不涵盖作者抽样、作品抽样、主题变化或量尺选择带来的不确定性。我们同时记录在重采样中该作者在该维度上排名第一的频率，作为排序稳定性的直观指标。</p>
+<p>作者之间的整体文体区分度使用基于欧氏距离的置换多元方差分析（PERMANOVA；Anderson, 2001）：以 18 个映射特征的段落级 z 分数为距离空间，计算作者间与作者内变异的伪 F 统计量与 R²；通过对段落作者标签进行 999 次随机置换得到近似 p 值。该检验把同一作品的段落视为可交换观测，忽略了作品层面的聚类，因此 p 值应被理解为探索性证据。作者画像之间的距离分别定义为映射特征 z 向量的欧氏距离与五维指数的欧氏距离；前者保留更多细节，后者对应画像层面的整体差异。</p>
+<p>区分性语言片段采用 Monroe 等（2008）的加权对数优势比方法：中文取连续汉字的字二元组，英文取词；对每个片段计算带对称 Dirichlet 先验（α = 0.5）的 z 分数，并只保留作者频次不低于 3 的候选。该指标用于描述性排序，不作显著性推断。本项目不对多重比较作校正，所有推断均为探索性的。</p>
+<h3>3.5 可复现性</h3>
+<p>分析由 Author Persona Lab v0.1.0 完成，随机种子为 42；分段目标长度为 220，Bootstrap 重复 400 次，置换检验 999 次。生成这篇论文时使用的语料指纹（SHA-256）为 <code>44db96f1b3bf5b81e5e1188380bf4def30cd791b99f573ea1188a244dcf9988c</code>。在同一语料、同一参数下，除生成日期外，结果与图表应可逐位重现。输出包括 Markdown 与自包含 HTML 论文、三幅 SVG 图、作者与段落级 CSV 数据、完整 JSON 结果及 BibTeX 文献库；完整清单见附录 C。</p>
+<h2>4 结果</h2>
+<h3>4.1 语料概览与代表性语言特征</h3>
+<p>表 3 汇总了八项代表性特征。词汇多样性方面，移动平均类符形符比（MATTR）最高的是鲁迅（0.748），最低的是朱自清（0.708）；平均句长最长的是郁达夫（38.4 字），最短的是朱自清（24.5 字）。代词方面，第一人称单数频率最高的是郁达夫（24.8/千），最低的是朱自清（17.4/千）。心理语言词方面，认知词频率最高的是鲁迅（9.3/千），最低的是朱自清（6.6/千）；感官与自然意象词频率最高的是郁达夫（26.8/千），最低的是鲁迅（16.9/千）；积极情绪词频率最高的是朱自清（4.4/千），最低的是郁达夫（3.8/千）；消极情绪词频率最高的是朱自清（3.0/千），最低的是鲁迅（0.7/千）；社交与关系词频率最高的是朱自清（10.4/千），最低的是郁达夫（4.5/千）。这些对比只说明文本层面的语言选择不同，尚不足以直接证明人格差异；它们将在下一节被组织进五维量尺，并在第 5 节接受替代解释的检验。</p>
+<div class="table-block"><p class="table-caption" id="tbl-3-caption"><span class="label">表 3</span> 八项代表性语言特征的作者均值</p><div class="table-scroll"><table aria-labelledby="tbl-3-caption"><thead><tr><th>作者</th><th class="num">平均句长</th><th class="num">移动平均类符形符比</th><th class="num">第一人称单数</th><th class="num">认知词</th><th class="num">感官与自然意象词</th><th class="num">积极情绪词</th><th class="num">消极情绪词</th><th class="num">社交与关系词</th></tr></thead><tbody><tr><td>鲁迅</td><td class="num">28.3</td><td class="num">0.748</td><td class="num">21.6</td><td class="num">9.3</td><td class="num">16.9</td><td class="num">4.3</td><td class="num">0.7</td><td class="num">8.4</td></tr><tr><td>朱自清</td><td class="num">24.5</td><td class="num">0.708</td><td class="num">17.4</td><td class="num">6.6</td><td class="num">24.8</td><td class="num">4.4</td><td class="num">3.0</td><td class="num">10.4</td></tr><tr><td>郁达夫</td><td class="num">38.4</td><td class="num">0.722</td><td class="num">24.8</td><td class="num">8.1</td><td class="num">26.8</td><td class="num">3.8</td><td class="num">2.1</td><td class="num">4.5</td></tr></tbody></table></div><p class="table-note">平均句长的单位为分析单位（中文为字，英文为词）；MATTR 为比例；其余六项为每 1,000 个分析单位的词频（正文简写为“/千”）。</p></div>
+<h3>4.2 文本人格画像</h3>
+<p>图 2 以雷达图呈现五维画像，表 4 给出全部点估计、95% 区间与排序稳定性；图 3 进一步把区间画成横向误差线。以下逐作者报告时，括号中的 z 表示特征相对语料作者均值的标准化分数（正值为高于语料均值，负值为低于语料均值）。</p>
+<p>鲁迅在开放性与尽责性上居首；朱自清在外向性与宜人性上居首；郁达夫在情绪敏感性上居首。需要记住，这里说的是“在本语料中相对居首”，不是一般人群中的高低。</p>
+<figure class="figure-block" id="fig-2"><svg xmlns="http://www.w3.org/2000/svg" width="920" height="587" viewBox="0 0 920 587" role="img" aria-label="人格画像雷达图">
+<title>人格画像雷达图</title>
+<desc>五个人格维度的语料内相对倾向指数（0–100）。</desc>
+<rect x="0" y="0" width="920" height="587" fill="#fffdf8"/>
+<g font-family="'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">
+<polygon points="460.00,268.80 495.38,294.50 481.87,336.10 438.13,336.10 424.62,294.50" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,231.60 530.76,283.01 503.73,366.19 416.27,366.19 389.24,283.01" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,194.40 566.14,271.51 525.60,396.29 394.40,396.29 353.86,271.51" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,157.20 601.52,260.02 547.46,426.38 372.54,426.38 318.48,260.02" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,120.00 636.90,248.52 569.33,456.48 350.67,456.48 283.10,248.52" fill="none" stroke="#ddd5c8" stroke-width="1.2" opacity="0.95"/>
+<line x1="460.00" y1="306.00" x2="460.00" y2="120.00" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="636.90" y2="248.52" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="569.33" y2="456.48" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="350.67" y2="456.48" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="283.10" y2="248.52" stroke="#ddd5c8" stroke-width="0.9"/>
+<text x="453.00" y="272.30" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">20</text>
+<text x="453.00" y="235.10" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">40</text>
+<text x="453.00" y="197.90" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">60</text>
+<text x="453.00" y="160.70" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">80</text>
+<text x="453.00" y="123.50" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">100</text>
+<text x="460.00" y="77.00" font-size="14.5" text-anchor="middle" fill="#24313a" font-weight="600">开放性</text>
+<text x="673.04" y="236.78" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="600">尽责性</text>
+<text x="591.66" y="501.22" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="600">外向性</text>
+<text x="328.34" y="501.22" font-size="14.5" text-anchor="end" fill="#24313a" font-weight="600">宜人性</text>
+<text x="246.96" y="236.78" font-size="14.5" text-anchor="end" fill="#24313a" font-weight="600">情绪敏感性</text>
+<polygon points="460.00,183.90 580.28,266.92 514.08,380.44 416.50,365.87 404.57,287.99" fill="#2f5679" fill-opacity="0.075" stroke="#2f5679" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="460.00" cy="183.90" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="580.28" cy="266.92" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="514.08" cy="380.44" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="416.50" cy="365.87" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="404.57" cy="287.99" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<polygon points="460.00,246.51 550.47,276.61 554.84,436.54 372.56,426.35 374.32,278.16" fill="#b5532f" fill-opacity="0.075" stroke="#b5532f" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="460.00" cy="246.51" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="550.47" cy="276.61" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="554.84" cy="436.54" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="372.56" cy="426.35" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="374.32" cy="278.16" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<polygon points="460.00,208.15 514.82,288.19 474.80,326.37 429.36,348.17 336.10,265.74" fill="#4f7c62" fill-opacity="0.075" stroke="#4f7c62" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="460.00" cy="208.15" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="514.82" cy="288.19" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="474.80" cy="326.37" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="429.36" cy="348.17" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="336.10" cy="265.74" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<line x1="336.50" y1="544.47" x2="352.50" y2="544.47" stroke="#2f5679" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="344.50" cy="544.47" r="3.2" fill="#2f5679" stroke="#fffdf8" stroke-width="1"/>
+<text x="358.50" y="548.47" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">鲁迅</text>
+<line x1="418.50" y1="544.47" x2="434.50" y2="544.47" stroke="#b5532f" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="426.50" cy="544.47" r="3.2" fill="#b5532f" stroke="#fffdf8" stroke-width="1"/>
+<text x="440.50" y="548.47" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">朱自清</text>
+<line x1="514.00" y1="544.47" x2="530.00" y2="544.47" stroke="#4f7c62" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="522.00" cy="544.47" r="3.2" fill="#4f7c62" stroke="#fffdf8" stroke-width="1"/>
+<text x="536.00" y="548.47" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">郁达夫</text>
+</g>
+</svg><figcaption><span class="label">图 2</span> 五维文本人格画像雷达图。各轴为语料内相对指数（0–100），50 对应语料均值；点估计的 95% 区间见表 4。</figcaption></figure>
+<div class="table-block"><p class="table-caption" id="tbl-4-caption"><span class="label">表 4</span> 各作者的五维相对指数、95% 置信区间与排序稳定性</p><div class="table-scroll"><table aria-labelledby="tbl-4-caption"><thead><tr><th>作者</th><th>维度</th><th class="num">相对指数</th><th class="center">95% CI</th><th class="center">语料内排序</th><th class="num">第一位频率</th></tr></thead><tbody><tr><td>鲁迅</td><td>开放性</td><td class="num">65.6</td><td class="center">38.1–85.0</td><td class="center">1/3</td><td class="num">76%</td></tr><tr><td>鲁迅</td><td>尽责性</td><td class="num">68.0</td><td class="center">22.9–95.1</td><td class="center">1/3</td><td class="num">68%</td></tr><tr><td>鲁迅</td><td>外向性</td><td class="num">49.5</td><td class="center">6.3–92.7</td><td class="center">2/3</td><td class="num">16%</td></tr><tr><td>鲁迅</td><td>宜人性</td><td class="num">39.8</td><td class="center">2.0–94.9</td><td class="center">2/3</td><td class="num">21%</td></tr><tr><td>鲁迅</td><td>情绪敏感性</td><td class="num">31.3</td><td class="center">13.2–58.8</td><td class="center">3/3</td><td class="num">3%</td></tr><tr><td>朱自清</td><td>开放性</td><td class="num">32.0</td><td class="center">13.8–57.0</td><td class="center">3/3</td><td class="num">1%</td></tr><tr><td>朱自清</td><td>尽责性</td><td class="num">51.1</td><td class="center">19.3–85.2</td><td class="center">2/3</td><td class="num">26%</td></tr><tr><td>朱自清</td><td>外向性</td><td class="num">86.8</td><td class="center">36.7–99.3</td><td class="center">1/3</td><td class="num">83%</td></tr><tr><td>朱自清</td><td>宜人性</td><td class="num">80.0</td><td class="center">13.1–99.7</td><td class="center">1/3</td><td class="num">70%</td></tr><tr><td>朱自清</td><td>情绪敏感性</td><td class="num">48.4</td><td class="center">23.4–74.3</td><td class="center">2/3</td><td class="num">18%</td></tr><tr><td>郁达夫</td><td>开放性</td><td class="num">52.6</td><td class="center">26.1–76.4</td><td class="center">2/3</td><td class="num">24%</td></tr><tr><td>郁达夫</td><td>尽责性</td><td class="num">31.0</td><td class="center">6.8–71.0</td><td class="center">3/3</td><td class="num">6%</td></tr><tr><td>郁达夫</td><td>外向性</td><td class="num">13.5</td><td class="center">1.4–52.1</td><td class="center">3/3</td><td class="num">1%</td></tr><tr><td>郁达夫</td><td>宜人性</td><td class="num">28.0</td><td class="center">0.6–89.3</td><td class="center">3/3</td><td class="num">9%</td></tr><tr><td>郁达夫</td><td>情绪敏感性</td><td class="num">70.0</td><td class="center">30.7–96.2</td><td class="center">1/3</td><td class="num">78%</td></tr></tbody></table></div><p class="table-note">相对指数 = 100 × Φ(维度分)，50 对应语料内作者的平均原始倾向。95% CI 来自固定特征中心、尺度与量尺参数下的段落 Bootstrap（B = 400）。“第一位频率”是在重采样样本中该作者在该维度上排名第一的比例。</p></div>
+<p><strong>鲁迅</strong>。其五维画像中相对最强的是尽责性（指数 68.0，95% CI 22.9–95.1；语料内排第 1/3，Bootstrap 第一位频率 68%），其次是开放性（指数 65.6）。相对最弱的是情绪敏感性（指数 31.3，95% CI 13.2–58.8；语料内排第 3/3）。从量尺构成看，尽责性中贡献最大的两个分量是成就/工作词（z = 1.31）与确定性词（z = 1.38）；情绪敏感性中贡献最小的两个分量是消极情绪词（z = −1.31）与焦虑词（z = −0.99）。</p>
+<p><strong>朱自清</strong>。其五维画像中相对最强的是外向性（指数 86.8，95% CI 36.7–99.3；语料内排第 1/3，Bootstrap 第一位频率 83%），其次是宜人性（指数 80.0）。相对最弱的是开放性（指数 32.0，95% CI 13.8–57.0；语料内排第 3/3）。从量尺构成看，外向性中贡献最大的两个分量是积极情绪词（z = 0.93）与社交与关系词（z = 1.07）；开放性中贡献最小的两个分量是认知词（z = −1.27）与移动平均类符形符比（z = −1.08）。</p>
+<p><strong>郁达夫</strong>。其五维画像中相对最强的是情绪敏感性（指数 70.0，95% CI 30.7–96.2；语料内排第 1/3，Bootstrap 第一位频率 78%），其次是开放性（指数 52.6）。相对最弱的是外向性（指数 13.5，95% CI 1.4–52.1；语料内排第 3/3）。从量尺构成看，情绪敏感性中贡献最大的两个分量是焦虑词（z = 1.37）与第一人称单数（z = 1.17）；外向性中贡献最小的两个分量是积极情绪词（z = −1.39）与社交与关系词（z = −1.33）。</p>
+<figure class="figure-block" id="fig-3"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="558" viewBox="0 0 960 558" role="img" aria-label="维度指数与 95% 置信区间">
+<title>维度指数与 95% 置信区间</title>
+<desc>各作者在五个人格维度上的相对倾向指数及分段 Bootstrap 置信区间。</desc>
+<rect x="0" y="0" width="960" height="558" fill="#fffdf8"/>
+<g font-family="'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">
+<line x1="356.50" y1="24.00" x2="372.50" y2="24.00" stroke="#2f5679" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="364.50" cy="24.00" r="3.2" fill="#2f5679" stroke="#fffdf8" stroke-width="1"/>
+<text x="378.50" y="28.00" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">鲁迅</text>
+<line x1="438.50" y1="24.00" x2="454.50" y2="24.00" stroke="#b5532f" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="446.50" cy="24.00" r="3.2" fill="#b5532f" stroke="#fffdf8" stroke-width="1"/>
+<text x="460.50" y="28.00" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">朱自清</text>
+<line x1="534.00" y1="24.00" x2="550.00" y2="24.00" stroke="#4f7c62" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="542.00" cy="24.00" r="3.2" fill="#4f7c62" stroke="#fffdf8" stroke-width="1"/>
+<text x="556.00" y="28.00" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">郁达夫</text>
+<line x1="130.00" y1="70.00" x2="130.00" y2="490.00" stroke="#ddd5c8" stroke-width="0.9" opacity="0.75"/>
+<text x="130.00" y="516.00" font-size="11.5" text-anchor="middle" fill="#6f756f" font-weight="400">0</text>
+<line x1="286.40" y1="70.00" x2="286.40" y2="490.00" stroke="#ddd5c8" stroke-width="0.9" opacity="0.75"/>
+<text x="286.40" y="516.00" font-size="11.5" text-anchor="middle" fill="#6f756f" font-weight="400">20</text>
+<line x1="442.80" y1="70.00" x2="442.80" y2="490.00" stroke="#ddd5c8" stroke-width="0.9" opacity="0.75"/>
+<text x="442.80" y="516.00" font-size="11.5" text-anchor="middle" fill="#6f756f" font-weight="400">40</text>
+<line x1="599.20" y1="70.00" x2="599.20" y2="490.00" stroke="#ddd5c8" stroke-width="0.9" opacity="0.75"/>
+<text x="599.20" y="516.00" font-size="11.5" text-anchor="middle" fill="#6f756f" font-weight="400">60</text>
+<line x1="755.60" y1="70.00" x2="755.60" y2="490.00" stroke="#ddd5c8" stroke-width="0.9" opacity="0.75"/>
+<text x="755.60" y="516.00" font-size="11.5" text-anchor="middle" fill="#6f756f" font-weight="400">80</text>
+<line x1="912.00" y1="70.00" x2="912.00" y2="490.00" stroke="#ddd5c8" stroke-width="0.9" opacity="0.75"/>
+<text x="912.00" y="516.00" font-size="11.5" text-anchor="middle" fill="#6f756f" font-weight="400">100</text>
+<line x1="521.00" y1="66.00" x2="521.00" y2="494.00" stroke="#9a8f80" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="521.00" y="61.00" font-size="10.5" text-anchor="middle" fill="#6f756f" font-weight="400">语料均值 50</text>
+<text x="114.00" y="117.00" font-size="14.0" text-anchor="end" fill="#24313a" font-weight="600">开放性</text>
+<line x1="122.00" y1="154.00" x2="912.00" y2="154.00" stroke="#ddd5c8" stroke-width="0.5" opacity="0.55"/>
+<line x1="427.84" y1="92.00" x2="794.44" y2="92.00" stroke="#2f5679" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="427.84" y1="87.80" x2="427.84" y2="96.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<line x1="794.44" y1="87.80" x2="794.44" y2="96.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<circle cx="643.36" cy="92.00" r="4.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="237.94" y1="112.00" x2="575.98" y2="112.00" stroke="#b5532f" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="237.94" y1="107.80" x2="237.94" y2="116.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<line x1="575.98" y1="107.80" x2="575.98" y2="116.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<circle cx="380.10" cy="112.00" r="4.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="333.93" y1="132.00" x2="727.10" y2="132.00" stroke="#4f7c62" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="333.93" y1="127.80" x2="333.93" y2="136.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<line x1="727.10" y1="127.80" x2="727.10" y2="136.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<circle cx="541.38" cy="132.00" r="4.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.2"/>
+<text x="114.00" y="201.00" font-size="14.0" text-anchor="end" fill="#24313a" font-weight="600">尽责性</text>
+<line x1="122.00" y1="238.00" x2="912.00" y2="238.00" stroke="#ddd5c8" stroke-width="0.5" opacity="0.55"/>
+<line x1="309.01" y1="176.00" x2="873.77" y2="176.00" stroke="#2f5679" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="309.01" y1="171.80" x2="309.01" y2="180.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<line x1="873.77" y1="171.80" x2="873.77" y2="180.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<circle cx="661.70" cy="176.00" r="4.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="281.27" y1="196.00" x2="796.44" y2="196.00" stroke="#b5532f" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="281.27" y1="191.80" x2="281.27" y2="200.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<line x1="796.44" y1="191.80" x2="796.44" y2="200.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<circle cx="529.92" cy="196.00" r="4.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="183.24" y1="216.00" x2="685.13" y2="216.00" stroke="#4f7c62" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="183.24" y1="211.80" x2="183.24" y2="220.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<line x1="685.13" y1="211.80" x2="685.13" y2="220.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<circle cx="372.36" cy="216.00" r="4.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.2"/>
+<text x="114.00" y="285.00" font-size="14.0" text-anchor="end" fill="#24313a" font-weight="600">外向性</text>
+<line x1="122.00" y1="322.00" x2="912.00" y2="322.00" stroke="#ddd5c8" stroke-width="0.5" opacity="0.55"/>
+<line x1="179.57" y1="260.00" x2="854.97" y2="260.00" stroke="#2f5679" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="179.57" y1="255.80" x2="179.57" y2="264.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<line x1="854.97" y1="255.80" x2="854.97" y2="264.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<circle cx="516.83" cy="260.00" r="4.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="416.73" y1="280.00" x2="906.45" y2="280.00" stroke="#b5532f" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="416.73" y1="275.80" x2="416.73" y2="284.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<line x1="906.45" y1="275.80" x2="906.45" y2="284.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<circle cx="808.39" cy="280.00" r="4.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="140.69" y1="300.00" x2="537.30" y2="300.00" stroke="#4f7c62" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="140.69" y1="295.80" x2="140.69" y2="304.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<line x1="537.30" y1="295.80" x2="537.30" y2="304.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<circle cx="235.86" cy="300.00" r="4.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.2"/>
+<text x="114.00" y="369.00" font-size="14.0" text-anchor="end" fill="#24313a" font-weight="600">宜人性</text>
+<line x1="122.00" y1="406.00" x2="912.00" y2="406.00" stroke="#ddd5c8" stroke-width="0.5" opacity="0.55"/>
+<line x1="145.53" y1="344.00" x2="871.93" y2="344.00" stroke="#2f5679" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="145.53" y1="339.80" x2="145.53" y2="348.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<line x1="871.93" y1="339.80" x2="871.93" y2="348.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<circle cx="441.13" cy="344.00" r="4.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="232.07" y1="364.00" x2="909.77" y2="364.00" stroke="#b5532f" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="232.07" y1="359.80" x2="232.07" y2="368.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<line x1="909.77" y1="359.80" x2="909.77" y2="368.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<circle cx="755.45" cy="364.00" r="4.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="134.63" y1="384.00" x2="828.65" y2="384.00" stroke="#4f7c62" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="134.63" y1="379.80" x2="134.63" y2="388.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<line x1="828.65" y1="379.80" x2="828.65" y2="388.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<circle cx="349.16" cy="384.00" r="4.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.2"/>
+<text x="114.00" y="453.00" font-size="14.0" text-anchor="end" fill="#24313a" font-weight="600">情绪敏感性</text>
+<line x1="233.14" y1="428.00" x2="589.80" y2="428.00" stroke="#2f5679" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="233.14" y1="423.80" x2="233.14" y2="432.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<line x1="589.80" y1="423.80" x2="589.80" y2="432.20" stroke="#2f5679" stroke-width="1.5" opacity="0.62"/>
+<circle cx="375.05" cy="428.00" r="4.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="313.08" y1="448.00" x2="710.80" y2="448.00" stroke="#b5532f" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="313.08" y1="443.80" x2="313.08" y2="452.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<line x1="710.80" y1="443.80" x2="710.80" y2="452.20" stroke="#b5532f" stroke-width="1.5" opacity="0.62"/>
+<circle cx="508.76" cy="448.00" r="4.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.2"/>
+<line x1="370.44" y1="468.00" x2="882.07" y2="468.00" stroke="#4f7c62" stroke-width="1.5" opacity="0.62" stroke-linecap="round"/>
+<line x1="370.44" y1="463.80" x2="370.44" y2="472.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<line x1="882.07" y1="463.80" x2="882.07" y2="472.20" stroke="#4f7c62" stroke-width="1.5" opacity="0.62"/>
+<circle cx="677.72" cy="468.00" r="4.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.2"/>
+<text x="521.00" y="542.00" font-size="12.5" text-anchor="middle" fill="#6f756f" font-weight="400">相对指数（0–100）</text>
+</g>
+</svg><figcaption><span class="label">图 3</span> 各维度相对指数与 95% 置信区间。点表示点估计，横向线段表示分段 Bootstrap 区间（B = 400）。</figcaption></figure>
+<p>在全部 15 个作者—维度组合中，有 15 个的 95% 区间覆盖 50；最宽的区间属于鲁迅的宜人性（2.0–94.9，宽度 92.9）。Bootstrap 第一位频率最高的是朱自清的外向性（83%）。这些数字表明，点估计给出了可读的相对排序，但区间宽度与排序稳定性提醒我们：不能把排序当作确定无疑的事实，更不能把它直接翻译成对真实人格的判断。</p>
+<h3>4.3 画像距离与文体区分度</h3>
+<p>按 18 个映射特征的标准化距离，最接近的作者对是鲁迅–郁达夫（7.09），最远的是鲁迅–朱自清（7.60）；按五维相对指数的距离，最接近的是鲁迅–郁达夫（66.8），最远的是朱自清–郁达夫（96.7）。两组距离的排序并不必然一致：前者保留更多特征细节，后者只保留五个维度上的位置。</p>
+<div class="table-block"><p class="table-caption" id="tbl-5-caption"><span class="label">表 5</span> 作者两两之间的语言特征距离与人格画像距离</p><div class="table-scroll"><table aria-labelledby="tbl-5-caption"><thead><tr><th>作者对</th><th class="num">语言特征距离</th><th class="num">人格画像距离</th></tr></thead><tbody><tr><td>鲁迅–郁达夫</td><td class="num">7.09</td><td class="num">66.8</td></tr><tr><td>朱自清–郁达夫</td><td class="num">7.35</td><td class="num">96.7</td></tr><tr><td>鲁迅–朱自清</td><td class="num">7.60</td><td class="num">68.7</td></tr></tbody></table></div><p class="table-note">语言特征距离是 18 个映射特征 z 分数的欧氏距离；人格画像距离是五维相对指数的欧氏距离。数值越小表示越接近；两组距离量纲不同，不应直接比较大小。</p></div>
+<p>段落级 PERMANOVA 显示，作者身份对映射特征变异的解释率为 R² = 0.060，伪 F = 4.72，p = 0.001。这说明作者间差异可以被检测到，但作者标签只解释了一小部分段落级变异；大部分变异发生在作者内部，即作品、主题与段落层面。需要注意，该检验把同一作品的多个段落视为可交换观测，忽略了作品层面的聚类，因此 p 值应被理解为偏乐观的探索性证据，而不是对真实作者总体差异的严格推断。</p>
+<h3>4.4 区分性语言片段</h3>
+<p>表 6 列出每位作者区分度最高的语言片段（最多前 6 个，按加权对数优势 z 排序）。</p>
+<div class="table-block"><p class="table-caption" id="tbl-6-caption"><span class="label">表 6</span> 各作者区分度最高的语言片段（最多前 6 个）</p><div class="table-scroll"><table aria-labelledby="tbl-6-caption"><thead><tr><th>作者</th><th class="num">排名</th><th>特征片段</th><th class="num">作者频次</th><th class="num">其他作者频次</th><th class="num">加权对数优势 z</th></tr></thead><tbody><tr><td>鲁迅</td><td class="num">1</td><td>先生</td><td class="num">21</td><td class="num">7</td><td class="num">3.96</td></tr><tr><td>鲁迅</td><td class="num">2</td><td>记得</td><td class="num">16</td><td class="num">2</td><td class="num">3.70</td></tr><tr><td>鲁迅</td><td class="num">3</td><td>中国</td><td class="num">15</td><td class="num">3</td><td class="num">3.57</td></tr><tr><td>鲁迅</td><td class="num">4</td><td>知道</td><td class="num">23</td><td class="num">13</td><td class="num">3.45</td></tr><tr><td>鲁迅</td><td class="num">5</td><td>而且</td><td class="num">12</td><td class="num">2</td><td class="num">3.22</td></tr><tr><td>鲁迅</td><td class="num">6</td><td>大概</td><td class="num">12</td><td class="num">3</td><td class="num">3.14</td></tr><tr><td>朱自清</td><td class="num">1</td><td>我们</td><td class="num">117</td><td class="num">33</td><td class="num">7.89</td></tr><tr><td>朱自清</td><td class="num">2</td><td>孩子</td><td class="num">46</td><td class="num">10</td><td class="num">5.20</td></tr><tr><td>朱自清</td><td class="num">3</td><td>们的</td><td class="num">42</td><td class="num">12</td><td class="num">4.69</td></tr><tr><td>朱自清</td><td class="num">4</td><td>的船</td><td class="num">23</td><td class="num">2</td><td class="num">3.80</td></tr><tr><td>朱自清</td><td class="num">5</td><td>她们</td><td class="num">20</td><td class="num">2</td><td class="num">3.57</td></tr><tr><td>朱自清</td><td class="num">6</td><td>怎样</td><td class="num">17</td><td class="num">1</td><td class="num">3.22</td></tr><tr><td>郁达夫</td><td class="num">1</td><td>了一</td><td class="num">63</td><td class="num">35</td><td class="num">4.72</td></tr><tr><td>郁达夫</td><td class="num">2</td><td>在那</td><td class="num">32</td><td class="num">6</td><td class="num">4.69</td></tr><tr><td>郁达夫</td><td class="num">3</td><td>那里</td><td class="num">33</td><td class="num">11</td><td class="num">4.32</td></tr><tr><td>郁达夫</td><td class="num">4</td><td>上的</td><td class="num">20</td><td class="num">7</td><td class="num">3.31</td></tr><tr><td>郁达夫</td><td class="num">5</td><td>忽而</td><td class="num">14</td><td class="num">2</td><td class="num">3.16</td></tr><tr><td>郁达夫</td><td class="num">6</td><td>对我</td><td class="num">15</td><td class="num">4</td><td class="num">3.07</td></tr></tbody></table></div><p class="table-note">中文取连续汉字的字二元组，英文取词；按 Monroe 等（2008）的加权对数优势比方法计算，使用对称 Dirichlet 先验（α = 0.5），仅保留作者频次不低于 3 的候选。该指标为描述性排序，不作显著性推断。</p></div>
+<p>鲁迅的区分性片段包括“先生”、“记得”、“中国”；朱自清的区分性片段包括“我们”、“孩子”、“们的”；郁达夫的区分性片段包括“了一”、“在那”、“那里”。这些片段同时包含内容词、虚词搭配与用字习惯：例如，有的片段直接指向主题，有的则只是高频语法组合。它们支持“作者在语言选择上可区分”的描述性结论，但单一片段并不构成人格证据。</p>
+<h2>5 讨论</h2>
+<h3>5.1 画像对照与替代解释</h3>
+<p>从结果看，五个量尺并非彼此独立的人格轴线，而是若干组相互重叠的词汇配置。鲁迅在开放性与尽责性上居首；朱自清在外向性与宜人性上居首；郁达夫在情绪敏感性上居首。例如，积极情绪、社交与关系词和第一人称复数同时出现在外向性与宜人性的量尺中；否定词同时作为尽责性与宜人性的反向指标。五个指数更像五组“语言探针”，其解释必须回到具体特征，而不能停留在标签上。</p>
+<p>以鲁迅为例，其相对最强的线索是尽责性，量尺中贡献最大的分量为成就/工作词（z = 1.31）与确定性词（z = 1.38）。在本量尺中，尽责性以成就与工作词、确定性词为主要正向线索，并把否定词与句长波动作为反向线索。高分可能呈现一种目标清晰、表达有序的书写风格；但后两条线索较弱，也可能受文体与对话情境影响。</p>
+<p>以朱自清为例，其相对最强的线索是外向性，量尺中贡献最大的分量为积极情绪词（z = 0.93）与社交与关系词（z = 1.07）。在本量尺中，外向性把积极情绪、社交与关系词、第一人称复数、感叹号和较短句子放在同一轴上。高分可能构成一种向他人开放、情感外显的叙述声音；这些特征也会随书信、对话或抒情文体而变化。</p>
+<p>以郁达夫为例，其相对最强的线索是情绪敏感性，量尺中贡献最大的分量为焦虑词（z = 1.37）与第一人称单数（z = 1.17）。在本量尺中，情绪敏感性把消极情绪、焦虑、第一人称单数和推测/犹豫词放在同一轴上。高分可能呈现一种内省、忧虑或自我关注的叙述；这并不等同于临床意义上的神经质，也可能由疾病、离别或自传性主题引发。</p>
+<p>至少有四类替代解释与“作者差异”竞争。第一是主题：回忆、山水、家庭、疾病等题材会系统性地改变认知词、感官词、社交词与消极情绪词的频率。第二是文体与叙述视角：对话、引语、书信、独白与自传性回顾会把不同说话者的声音带入统计。第三是时代与出版条件：不同年代的用字、标点习惯与编辑加工会留下痕迹。第四是取样：这里每位作者只有少量作品；如果换一组篇目，语言特征与画像都可能变化。现有数据不足以在这些解释之间作出决定性区分；更严格的设计需要跨主题、跨体裁、跨时期的作者内取样。</p>
+<h3>5.2 “文如其人”吗？构念效度与伦理边界</h3>
+<p>“文如其人”的直觉包含两个不同命题：一是文本风格携带作者身份信息，这可以由文体计量学支持；二是文本风格可以直接读出作者的真实人格，这需要额外的构念效度证据。本研究只处理第一层，并对第二层持保留态度。</p>
+<p>首先，文本来自隐含作者而不是作者本人；叙事中的“我”可能是人物、叙述者或修辞姿态。其次，量尺权重是先验的，未在自评、他评或行为效标上校准。再次，既有研究中语言与人格的关联通常是有限效应，且受语言、平台、体裁与样本影响（Pennebaker &amp; King, 1999；Schwartz et al., 2013；Park et al., 2015）。最后，基于数字足迹的预测精度不能直接迁移到文学散文。Bootstrap 区间与第一位频率也表明，即使在本语料内部，不少排序对段落抽样并不稳定。把画像标签当作对个人的断言，无论在科学上还是伦理上都缺乏依据。</p>
+<p>更有建设性的用法是把画像当作“可检验的阅读假设”：它指出应当回到文本中查看哪些语言选择，以及哪些主题、叙述视角与修辞策略可能产生了这些选择。画像的价值不在于给作者贴标签，而在于帮助研究者提出更精确、可被否证的问题。</p>
+<h3>5.3 对可复现实践的启示</h3>
+<p>一个可复现的文本人格画像流程应当公开词典类别与覆盖、特征定义、权重与方向、段落划分、标准化方式、随机种子与不确定性估计。本文的贡献不在于提出一个新的“预测器”，而在于展示如何把这些决定放在读者可审查的位置。</p>
+<p>我们建议任何同类报告至少包含四件事：（1）点估计之外的区间或排序稳定性；（2）区分度检验及其非独立性局限；（3）与主题、体裁和叙述视角有关的替代解释；（4）明确声明画像的对象是隐含作者。对教学与早期研究而言，这样的流程可以成为低门槛、可修改的起点；对正式发表而言，仍需扩大语料、预注册分析方案并进行外部效度检验。</p>
+<h2>6 局限</h2>
+<h3>6.1 方法局限</h3>
+<ul><li>语料规模与构成：作者数、作品数与段落数都有限；相对指数以当前语料为标准化总体，增删作者都会改变所有作者的指数。不同语料的指数不可直接比较。</li><li>体裁、主题与年代混淆：所选作品的题材、叙述方式与发表年代会系统影响词频；“作者效应”与“篇目效应”在本设计中难以分离。</li><li>特征测量误差：词典由手工编写，存在覆盖不足、同词多义、否定与反语误计等问题；中文按汉字分析而未分词，进一步增加了近似性。</li><li>量尺效度：五个维度的权重与方向是先验设定，未在本语料或外部效标上校准；维度之间共享特征，并不正交。</li><li>不确定性范围：Bootstrap 只对段落重采样，固定了特征中心、尺度与量尺，未涵盖作品/主题聚类、作者抽样与量尺选择带来的不确定性；因此区间应被理解为段落层面的最低限度不确定性。</li><li>推断性检验：PERMANOVA 将同一作品的段落视为独立观测，p 值偏乐观；分析未对多重比较作校正，也未报告效应量的置信区间。</li><li>语言指纹：n-gram 统计为描述性排序，受版本、转写、标点与用字差异影响，不能单独作为作者归属或人格判断的依据。</li></ul>
+<h3>6.2 伦理边界</h3>
+<p>文本人格画像不应被用于心理诊断、招聘、保险、信贷、教育分流、监控或其他对个人的自动化决策，也不应被用于推断作者的精神状态、道德品质或政治倾向。分析在世作者或私人文本时，应遵守版权、个人数据保护与知情同意要求；本项目的演示语料由已进入公有领域的文本组成，但用户自行添加的语料需要自行确认权利基础。</p>
+<p>即使数据是公开的，把统计模式归因于真实个人也可能造成污名化或“算法读心”的错觉。本文主张把画像明确标记为对隐含作者的、语料内的、不确定的描述，并在任何对外报告中保留这一限定。</p>
+<h2>7 结论</h2>
+<p>本文展示了如何把多作者语料转化为一篇关于文本人格画像的、可复现的研究草稿。流程把透明的语言特征与先验量尺结合起来，并用置信区间、排序稳定性、置换检验与区分性片段来约束解释。</p>
+<p>结果给出了可读的作者对照，也清楚暴露了文本人格画像的限度：点估计的清晰性可能掩盖段落抽样、主题与体裁层面的不确定性；画像应被理解为隐含作者的语言姿态，而非真实人格的诊断。</p>
+<p>后续工作可以包括：纳入更多作者与跨体裁作品；用多层模型分离作者、作品与段落方差；以自评或他评数据校准特征权重；预注册分析方案；以及开发可选的、带引用约束的生成式叙述模块，同时保留人工审稿与透明度。</p>
+<p>代码、演示语料与输出以开放许可发布，欢迎复现、批评与扩展。</p>
+<h2>附录 A 特征词典</h2>
+<p>表 A1 列出本版本使用的全部语言特征及其操作定义。</p>
+<div class="table-block"><p class="table-caption" id="tbl-7-caption"><span class="label">表 A1</span> 完整语言特征词典</p><div class="table-scroll"><table aria-labelledby="tbl-7-caption"><thead><tr><th>特征（代码）</th><th>所属组</th><th>定义</th></tr></thead><tbody><tr><td>平均句长（sentence_len_mean）</td><td>句子结构</td><td>每个句子的平均分析单位数：中文为汉字数，英文为词数。</td></tr><tr><td>句长变异系数（sentence_len_cv）</td><td>句子结构</td><td>句子长度的标准差除以平均句长，衡量句长起伏。</td></tr><tr><td>类符形符比（ttr）</td><td>词汇丰富度</td><td>去重后的类符数除以总形符数。对文本长度敏感，仅作描述。</td></tr><tr><td>移动平均类符形符比（mattr）</td><td>词汇丰富度</td><td>滑动窗口内类符形符比的平均值；中文窗口为 100 字，英文为 50 词。</td></tr><tr><td>单次词比例（hapax_ratio）</td><td>词汇丰富度</td><td>仅出现一次的类符占全部类符的比例。</td></tr><tr><td>Yule 的 K（yule_k）</td><td>词汇丰富度</td><td>词汇重复度指标；数值越高表示词汇越重复、多样性越低。</td></tr><tr><td>逗号率（comma_rate）</td><td>标点使用</td><td>每 1,000 个分析单位中的逗号数。</td></tr><tr><td>问号率（question_rate）</td><td>标点使用</td><td>每 1,000 个分析单位中的问号数。</td></tr><tr><td>感叹号率（exclamation_rate）</td><td>标点使用</td><td>每 1,000 个分析单位中的感叹号数。</td></tr><tr><td>省略号率（ellipsis_rate）</td><td>标点使用</td><td>每 1,000 个分析单位中的省略号序列数（…… 或 ...）。</td></tr><tr><td>破折号率（dash_rate）</td><td>标点使用</td><td>每 1,000 个分析单位中的破折号序列数（——、– 或 --）。</td></tr><tr><td>引号率（quote_rate）</td><td>标点使用</td><td>每 1,000 个分析单位中的成对引号数。</td></tr><tr><td>第一人称单数（pronoun_i）</td><td>心理语言特征</td><td>中文：我；英文：I, me, my, mine, myself 及常见缩写。</td></tr><tr><td>第一人称复数（pronoun_we）</td><td>心理语言特征</td><td>中文：我们、咱们、我辈等；英文：we, us, our 等。</td></tr><tr><td>第二人称代词（pronoun_you）</td><td>心理语言特征</td><td>中文：你、您、你们等；英文：you, your 等。</td></tr><tr><td>第三人称代词（pronoun_third）</td><td>心理语言特征</td><td>中文：他、她、它、他们、别人等；英文：he, she, it, they 及其变体。</td></tr><tr><td>积极情绪词（positive_emotion）</td><td>心理语言特征</td><td>快乐、温暖、希望、美好等表达积极情感的词。</td></tr><tr><td>消极情绪词（negative_emotion）</td><td>心理语言特征</td><td>悲伤、痛苦、孤独、绝望等表达消极情感的词。</td></tr><tr><td>焦虑词（anxiety）</td><td>心理语言特征</td><td>焦虑、不安、恐惧、担忧、紧张等词。</td></tr><tr><td>愤怒词（anger）</td><td>心理语言特征</td><td>愤怒、憎恨、厌恶、指责、咒骂等词。</td></tr><tr><td>认知词（cognitive）</td><td>心理语言特征</td><td>思考、认为、明白、发现、回忆、想象等心理活动词。</td></tr><tr><td>因果词（causal）</td><td>心理语言特征</td><td>因为、所以、因此、导致等表示因果与推断的词。</td></tr><tr><td>推测/犹豫词（tentative）</td><td>心理语言特征</td><td>也许、可能、似乎、大概等表示不确定或推测的词。</td></tr><tr><td>确定性词（certainty）</td><td>心理语言特征</td><td>一定、必然、确实、显然等表示确定性的词。</td></tr><tr><td>否定词（negation）</td><td>心理语言特征</td><td>不、没有、无法、并非等否定表达。</td></tr><tr><td>成就/工作词（achievement）</td><td>心理语言特征</td><td>成功、努力、完成、责任、计划、工作等词。</td></tr><tr><td>社交与关系词（social）</td><td>心理语言特征</td><td>朋友、家人、社会、交往、帮助等指涉人际关系与群体的词。</td></tr><tr><td>感官与自然意象词（sensory）</td><td>心理语言特征</td><td>看、听、声音、颜色、风雨、花草、山水等感官与自然词。</td></tr></tbody></table></div><p class="table-note">词典为项目自建，概念上受 LIWC 等心理语言学工具启发，但不使用其官方词典，也未在其上校准；中文匹配未分词，应视为近似计数。</p></div>
+<h2>附录 B 数据来源、许可与伦理说明</h2>
+<p>演示语料由鲁迅、朱自清、郁达夫发表于 1922–1928 年的 12 篇（组）散文组成。三位作者均于 1949 年前逝世，相关作品在中国已进入公有领域；文本取自公开数字档案（来源见 corpus/demo/SOURCES.md），仅用于方法演示。《温州的踪迹》由四则同类小品组成，作为一组作品处理。</p>
+<p>本项目的代码、词典与模板采用 MIT 许可证；语料的权利状态取决于具体文本，不因本项目的许可证而改变。对作者的分析只针对已发表文本的语言特征，不包含任何个人数据、访谈材料或非公开文本。正式研究应优先使用权威校勘本，并记录版本、页码与文本获取方式。</p>
+<h2>附录 C 复现信息与输出清单</h2>
+<p>软件版本：Author Persona Lab v0.1.0。随机种子：42；分段目标长度：220；Bootstrap 重复：400；置换次数：999；词典片段最低频次：3；语料指纹：<code>44db96f1b3bf5b81e5e1188380bf4def30cd791b99f573ea1188a244dcf9988c</code>。</p>
+<p>复现命令（将尖括号替换为本地路径）：</p>
+<p class="no-indent"><code>persona-paper analyze --corpus &lt;corpus&gt; --out &lt;out&gt; --seed 42 --segment-size 220 --bootstrap 400 --permutations 999</code></p>
+<p>默认输出清单：</p>
+<ul><li>论文：paper.md、paper.html，以及可选的 paper.pdf；</li><li>图表：figures/fig1_pipeline.svg、fig2_radar.svg、fig3_dimension_ci.svg；</li><li>数据：data/author_summary.csv、features_by_author.csv、feature_zscores.csv、segments.csv、dimension_scores.csv、distinctive_ngrams.csv、profile_distances.csv、results.json；</li><li>文献：references.bib。</li></ul>
+<section class="references" aria-labelledby="references-heading"><h2 id="references-heading">参考文献</h2><ol class="ref-list">
+<li>Anderson, M. J. (2001). A new method for non-parametric multivariate analysis of variance. <em>Austral Ecology</em>, <em>26</em>(1), 32–46. <a href="https://doi.org/10.1111/j.1442-9993.2001.01070.pp.x">https://doi.org/10.1111/j.1442-9993.2001.01070.pp.x</a></li>
+<li>Argamon, S., Koppel, M., Pennebaker, J. W., &amp; Schler, J. (2007). Mining the blogosphere: Age, gender and the varieties of self-expression. <em>First Monday</em>, <em>12</em>(9). <a href="https://doi.org/10.5210/fm.v12i9.2003">https://doi.org/10.5210/fm.v12i9.2003</a></li>
+<li>Boyd, R. L., Ashokkumar, A., Seraj, S., &amp; Pennebaker, J. W. (2022). <em>The development and psychometric properties of LIWC-22</em> [Technical report]. University of Texas at Austin. <a href="https://www.liwc.app/static/documents/LIWC-22%20Manual%20-%20Development%20and%20Psychometrics.pdf">https://www.liwc.app/static/documents/LIWC-22%20Manual%20-%20Development%20and%20Psychometrics.pdf</a></li>
+<li>Boyd, R. L., &amp; Pennebaker, J. W. (2015). Did Shakespeare write Double Falsehood? Identifying individuals by creating psychological signatures with text analysis. <em>Psychological Science</em>, <em>26</em>(5), 570–582. <a href="https://doi.org/10.1177/0956797614566658">https://doi.org/10.1177/0956797614566658</a></li>
+<li>Burrows, J. F. (2002). &#x27;Delta&#x27;: A measure of stylistic difference and a guide to likely authorship. <em>Literary and Linguistic Computing</em>, <em>17</em>(3), 267–287. <a href="https://doi.org/10.1093/llc/17.3.267">https://doi.org/10.1093/llc/17.3.267</a></li>
+<li>Goldberg, L. R. (1990). An alternative &#x27;description of personality&#x27;: The Big-Five factor structure. <em>Journal of Personality and Social Psychology</em>, <em>59</em>(6), 1216–1229. <a href="https://doi.org/10.1037/0022-3514.59.6.1216">https://doi.org/10.1037/0022-3514.59.6.1216</a></li>
+<li>Koppel, M., Schler, J., &amp; Argamon, S. (2009). Computational methods in authorship attribution. <em>Journal of the American Society for Information Science and Technology</em>, <em>60</em>(1), 9–26. <a href="https://doi.org/10.1002/asi.20961">https://doi.org/10.1002/asi.20961</a></li>
+<li>Kosinski, M., Stillwell, D., &amp; Graepel, T. (2013). Private traits and attributes are predictable from digital records of human behavior. <em>Proceedings of the National Academy of Sciences</em>, <em>110</em>(15), 5802–5805. <a href="https://doi.org/10.1073/pnas.1218772110">https://doi.org/10.1073/pnas.1218772110</a></li>
+<li>McCrae, R. R., &amp; Costa, P. T., Jr. (1987). Validation of the five-factor model of personality across instruments and observers. <em>Journal of Personality and Social Psychology</em>, <em>52</em>(1), 81–90. <a href="https://doi.org/10.1037/0022-3514.52.1.81">https://doi.org/10.1037/0022-3514.52.1.81</a></li>
+<li>Monroe, B. L., Colaresi, M. P., &amp; Quinn, K. M. (2008). Fightin&#x27; words: Lexical feature selection and evaluation for identifying the content of political conflict. <em>Political Analysis</em>, <em>16</em>(4), 372–403. <a href="https://doi.org/10.1093/pan/mpn018">https://doi.org/10.1093/pan/mpn018</a></li>
+<li>Mosteller, F., &amp; Wallace, D. L. (1964). <em>Inference and disputed authorship: The Federalist</em>. Addison-Wesley.</li>
+<li>Park, G., Schwartz, H. A., Eichstaedt, J. C., Kern, M. L., Kosinski, M., Stillwell, D. J., Ungar, L. H., &amp; Seligman, M. E. P. (2015). Automatic personality assessment through social media language. <em>Journal of Personality and Social Psychology</em>, <em>108</em>(6), 934–952. <a href="https://doi.org/10.1037/pspp0000020">https://doi.org/10.1037/pspp0000020</a></li>
+<li>Pennebaker, J. W., &amp; King, L. A. (1999). Linguistic styles: Language use as an individual difference. <em>Journal of Personality and Social Psychology</em>, <em>77</em>(6), 1296–1312. <a href="https://doi.org/10.1037/0022-3514.77.6.1296">https://doi.org/10.1037/0022-3514.77.6.1296</a></li>
+<li>Pennebaker, J. W., Mehl, M. R., &amp; Niederhoffer, K. G. (2003). Psychological aspects of natural language use: Our words, our selves. <em>Annual Review of Psychology</em>, <em>54</em>, 547–577. <a href="https://doi.org/10.1146/annurev.psych.54.101601.145041">https://doi.org/10.1146/annurev.psych.54.101601.145041</a></li>
+<li>Schwartz, H. A., Eichstaedt, J. C., Kern, M. L., Dziurzynski, L., Ramones, S. M., Agrawal, M., Shah, A., Kosinski, M., Stillwell, D., Seligman, M. E. P., &amp; Ungar, L. H. (2013). Personality, gender, and age in the language of social media: The open-vocabulary approach. <em>PLoS ONE</em>, <em>8</em>(9), e73791. <a href="https://doi.org/10.1371/journal.pone.0073791">https://doi.org/10.1371/journal.pone.0073791</a></li>
+<li>Stamatatos, E. (2009). A survey of modern authorship attribution methods. <em>Journal of the American Society for Information Science and Technology</em>, <em>60</em>(3), 538–556. <a href="https://doi.org/10.1002/asi.21001">https://doi.org/10.1002/asi.21001</a></li>
+<li>Tausczik, Y. R., &amp; Pennebaker, J. W. (2010). The psychological meaning of words: LIWC and computerized text analysis methods. <em>Journal of Language and Social Psychology</em>, <em>29</em>(1), 24–54. <a href="https://doi.org/10.1177/0261927X09351676">https://doi.org/10.1177/0261927X09351676</a></li>
+<li>Youyou, W., Kosinski, M., &amp; Stillwell, D. (2015). Computer-based personality judgments are more accurate than those made by humans. <em>Proceedings of the National Academy of Sciences</em>, <em>112</em>(4), 1036–1040. <a href="https://doi.org/10.1073/pnas.1418680112">https://doi.org/10.1073/pnas.1418680112</a></li>
+</ol></section>
+</main>
+<footer class="colophon"><p>本文件由 Author Persona Lab v0.1.0 自动生成，生成时间为 2026-12-17T18:39:03+08:00；语料指纹为 <code>44db96f1b3bf5b81e5e1188380bf4def30cd791b99f573ea1188a244dcf9988c</code>。自动生成的文字、表格与图表均需经人类研究者核查方法、数据与解释后，方可用于正式发表或决策。</p></footer>
+</div>
+</body>
+</html>

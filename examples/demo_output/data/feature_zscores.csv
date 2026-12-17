@@ -1,0 +1,29 @@
+﻿feature_key,zh_label,en_label,group,unit,鲁迅,朱自清,郁达夫
+sentence_len_mean,平均句长,Mean sentence length,structure,tokens,-0.365377,-1.000474,1.365852
+sentence_len_cv,句长变异系数,Sentence-length coefficient of variation,structure,ratio,0.694490,-1.414139,0.719649
+ttr,类符形符比,Type–token ratio,lexical,ratio,1.335180,-1.071287,-0.263893
+mattr,移动平均类符形符比,Moving-average type–token ratio (MATTR),lexical,ratio,1.328241,-1.084634,-0.243607
+hapax_ratio,单次词比例,Hapax ratio,lexical,ratio,0.480702,-1.392173,0.911471
+yule_k,Yule 的 K,Yule's K,lexical,index,-1.394264,0.492140,0.902124
+comma_rate,逗号率,Comma rate,punctuation,per_1k,0.744420,-1.413545,0.669126
+question_rate,问号率,Question-mark rate,punctuation,per_1k,-0.847359,1.404234,-0.556875
+exclamation_rate,感叹号率,Exclamation-mark rate,punctuation,per_1k,-0.991264,1.369158,-0.377894
+ellipsis_rate,省略号率,Ellipsis rate,punctuation,per_1k,1.386262,-0.935430,-0.450832
+dash_rate,破折号率,Dash rate,punctuation,per_1k,0.677370,0.736432,-1.413802
+quote_rate,引号率,Quotation-mark rate,punctuation,per_1k,1.381034,-0.426778,-0.954256
+pronoun_i,第一人称单数,First-person singular pronouns,psycholinguistic,per_1k,0.102573,-1.272806,1.170233
+pronoun_we,第一人称复数,First-person plural pronouns,psycholinguistic,per_1k,-0.808505,1.409111,-0.600606
+pronoun_you,第二人称代词,Second-person pronouns,psycholinguistic,per_1k,-1.199481,-0.049054,1.248535
+pronoun_third,第三人称代词,Third-person pronouns,psycholinguistic,per_1k,0.638485,0.773577,-1.412061
+positive_emotion,积极情绪词,Positive-emotion words,psycholinguistic,per_1k,0.455408,0.931801,-1.387209
+negative_emotion,消极情绪词,Negative-emotion words,psycholinguistic,per_1k,-1.305477,1.123691,0.181786
+anxiety,焦虑词,Anxiety words,psycholinguistic,per_1k,-0.992014,-0.376880,1.368894
+anger,愤怒词,Anger words,psycholinguistic,per_1k,0.852036,-1.403528,0.551492
+cognitive,认知词,Cognitive words,psycholinguistic,per_1k,1.169039,-1.273730,0.104691
+causal,因果词,Causal words,psycholinguistic,per_1k,1.233035,-0.016753,-1.216283
+tentative,推测/犹豫词,Tentative words,psycholinguistic,per_1k,1.286306,-0.134171,-1.152135
+certainty,确定性词,Certainty words,psycholinguistic,per_1k,1.384239,-0.441297,-0.942942
+negation,否定词,Negation words,psycholinguistic,per_1k,0.992811,0.375802,-1.368612
+achievement,成就/工作词,Achievement and work words,psycholinguistic,per_1k,1.311089,-0.196433,-1.114657
+social,社交与关系词,Social and relational words,psycholinguistic,per_1k,0.260740,1.073379,-1.334119
+sensory,感官与自然意象词,Sensory and nature words,psycholinguistic,per_1k,-1.388491,0.461718,0.926773

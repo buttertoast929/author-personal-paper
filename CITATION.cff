@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "Author Persona Lab: a reproducible pipeline for textual persona-profile papers"
+version: "0.1.0"
+date-released: 2026-12-17
+license: MIT
+authors:
+  - name: "Author Persona Lab Contributors"
+keywords:
+  - stylometry
+  - psycholinguistics
+  - personality
+  - computational stylometry
+  - reproducible research
+  - digital humanities
+abstract: >-
+  Author Persona Lab turns a multi-author corpus into a reproducible,
+  publication-style research paper draft on textual persona profiles. It
+  extracts structural, lexical and psycholinguistic features, maps them onto
+  five Big-Five-inspired exploratory dimensions with explicit weights, and
+  reports bootstrap intervals, rank stability, a permutation MANOVA,
+  profile distances and distinctive n-grams. The software has no third-party
+  runtime dependencies and does not call a language model.

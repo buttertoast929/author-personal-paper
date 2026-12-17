@@ -1,0 +1,93 @@
+{
+  "language": "zh",
+  "paper_title": "文字中的侧影：鲁迅、朱自清、郁达夫文本人格画像的计算文体学比较",
+  "paper_subtitle": "一项基于 1920 年代散文语料的探索性研究",
+  "paper_authors": "Author Persona Lab",
+  "provenance": "演示语料由鲁迅、朱自清、郁达夫发表于 1922–1928 年的 12 篇（组）散文组成。三位作者均于 1949 年前逝世，相关作品在中国已进入公有领域；文本取自公开数字档案（来源见 corpus/demo/SOURCES.md），仅用于方法演示。《温州的踪迹》由四则同类小品组成，作为一组作品处理。",
+  "authors": [
+    {
+      "name": "鲁迅",
+      "meta": {
+        "lifespan": "1881–1936"
+      },
+      "works": [
+        {
+          "path": "works/鲁迅/从百草园到三味书屋.txt",
+          "title": "从百草园到三味书屋",
+          "year": 1926
+        },
+        {
+          "path": "works/鲁迅/藤野先生.txt",
+          "title": "藤野先生",
+          "year": 1926
+        },
+        {
+          "path": "works/鲁迅/阿长与山海经.txt",
+          "title": "阿长与山海经",
+          "year": 1926
+        },
+        {
+          "path": "works/鲁迅/五猖会.txt",
+          "title": "五猖会",
+          "year": 1926
+        }
+      ]
+    },
+    {
+      "name": "朱自清",
+      "meta": {
+        "lifespan": "1898–1948"
+      },
+      "works": [
+        {
+          "path": "works/朱自清/匆匆.txt",
+          "title": "匆匆",
+          "year": 1922
+        },
+        {
+          "path": "works/朱自清/桨声灯影里的秦淮河.txt",
+          "title": "桨声灯影里的秦淮河",
+          "year": 1923
+        },
+        {
+          "path": "works/朱自清/温州的踪迹.txt",
+          "title": "温州的踪迹",
+          "year": 1924
+        },
+        {
+          "path": "works/朱自清/背影.txt",
+          "title": "背影",
+          "year": 1925
+        },
+        {
+          "path": "works/朱自清/儿女.txt",
+          "title": "儿女",
+          "year": 1928
+        }
+      ]
+    },
+    {
+      "name": "郁达夫",
+      "meta": {
+        "lifespan": "1895–1945"
+      },
+      "works": [
+        {
+          "path": "works/郁达夫/还乡后记.txt",
+          "title": "还乡后记",
+          "year": 1923
+        },
+        {
+          "path": "works/郁达夫/小春天气.txt",
+          "title": "小春天气",
+          "year": 1924
+        },
+        {
+          "path": "works/郁达夫/灯蛾埋葬之夜.txt",
+          "title": "灯蛾埋葬之夜",
+          "year": 1928
+        }
+      ]
+    }
+  ]
+}

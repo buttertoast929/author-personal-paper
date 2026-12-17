@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="176" viewBox="0 0 1040 176" role="img" aria-label="分析流程">
+<title>分析流程</title>
+<desc>从多作者语料到分段特征、人格维度、不确定性评估与论文输出的流程。</desc>
+<rect x="0" y="0" width="1040" height="176" fill="#fffdf8"/>
+<g font-family="'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9a8f80"/></marker></defs>
+<rect x="30" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="30" y="38" width="5" height="100" rx="2.5" fill="#2f5679"/>
+<circle cx="54" cy="63" r="11" fill="#2f5679"/>
+<text x="54.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">1</text>
+<text x="73.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">语料输入</text>
+<text x="46.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">作者 × 作品</text>
+<text x="46.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">目录或 manifest</text>
+<line x1="207" y1="88.0" x2="226" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="231" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="231" y="38" width="5" height="100" rx="2.5" fill="#4f7c62"/>
+<circle cx="255" cy="63" r="11" fill="#4f7c62"/>
+<text x="255.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">2</text>
+<text x="274.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">分段与特征</text>
+<text x="247.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">句子 → 段落</text>
+<text x="247.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">结构 · 词汇 · 心理词汇</text>
+<line x1="408" y1="88.0" x2="427" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="432" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="432" y="38" width="5" height="100" rx="2.5" fill="#b5532f"/>
+<circle cx="456" cy="63" r="11" fill="#b5532f"/>
+<text x="456.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">3</text>
+<text x="475.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">维度映射</text>
+<text x="448.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">五个先验量尺</text>
+<text x="448.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">固定权重与方向</text>
+<line x1="609" y1="88.0" x2="628" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="633" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="633" y="38" width="5" height="100" rx="2.5" fill="#7b5aa6"/>
+<circle cx="657" cy="63" r="11" fill="#7b5aa6"/>
+<text x="657.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">4</text>
+<text x="676.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">不确定性</text>
+<text x="649.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">分段 Bootstrap</text>
+<text x="649.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">置换检验</text>
+<line x1="810" y1="88.0" x2="829" y2="88.0" stroke="#9a8f80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="834" y="38" width="172" height="100" rx="13" fill="#fbf7ee" stroke="#ddd5c8" stroke-width="1.2"/>
+<rect x="834" y="38" width="5" height="100" rx="2.5" fill="#3c7e8c"/>
+<circle cx="858" cy="63" r="11" fill="#3c7e8c"/>
+<text x="858.00" y="67.00" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="700">5</text>
+<text x="877.00" y="68.00" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="700">论文与数据</text>
+<text x="850.00" y="96.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">Markdown · HTML</text>
+<text x="850.00" y="113.00" font-size="10.8" text-anchor="start" fill="#6f756f" font-weight="400">CSV · JSON · SVG</text>
+</g>
+</svg>

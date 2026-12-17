@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "author-persona-paper"
+version = "0.1.0"
+description = "Turn a multi-author corpus into a reproducible, publication-style paper on textual persona profiles."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Author Persona Lab Contributors" },
+]
+keywords = [
+  "stylometry",
+  "personality",
+  "psycholinguistics",
+  "computational linguistics",
+  "reproducible research",
+  "digital humanities",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.scripts]
+persona-paper = "author_persona.cli:main"
+
+[tool.setuptools]
+packages = ["author_persona"]

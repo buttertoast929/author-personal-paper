@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="587" viewBox="0 0 920 587" role="img" aria-label="人格画像雷达图">
+<title>人格画像雷达图</title>
+<desc>五个人格维度的语料内相对倾向指数（0–100）。</desc>
+<rect x="0" y="0" width="920" height="587" fill="#fffdf8"/>
+<g font-family="'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif">
+<polygon points="460.00,268.80 495.38,294.50 481.87,336.10 438.13,336.10 424.62,294.50" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,231.60 530.76,283.01 503.73,366.19 416.27,366.19 389.24,283.01" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,194.40 566.14,271.51 525.60,396.29 394.40,396.29 353.86,271.51" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,157.20 601.52,260.02 547.46,426.38 372.54,426.38 318.48,260.02" fill="none" stroke="#ddd5c8" stroke-width="0.9" opacity="0.7"/>
+<polygon points="460.00,120.00 636.90,248.52 569.33,456.48 350.67,456.48 283.10,248.52" fill="none" stroke="#ddd5c8" stroke-width="1.2" opacity="0.95"/>
+<line x1="460.00" y1="306.00" x2="460.00" y2="120.00" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="636.90" y2="248.52" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="569.33" y2="456.48" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="350.67" y2="456.48" stroke="#ddd5c8" stroke-width="0.9"/>
+<line x1="460.00" y1="306.00" x2="283.10" y2="248.52" stroke="#ddd5c8" stroke-width="0.9"/>
+<text x="453.00" y="272.30" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">20</text>
+<text x="453.00" y="235.10" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">40</text>
+<text x="453.00" y="197.90" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">60</text>
+<text x="453.00" y="160.70" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">80</text>
+<text x="453.00" y="123.50" font-size="9.5" text-anchor="end" fill="#6f756f" font-weight="400" opacity="0.9">100</text>
+<text x="460.00" y="77.00" font-size="14.5" text-anchor="middle" fill="#24313a" font-weight="600">开放性</text>
+<text x="673.04" y="236.78" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="600">尽责性</text>
+<text x="591.66" y="501.22" font-size="14.5" text-anchor="start" fill="#24313a" font-weight="600">外向性</text>
+<text x="328.34" y="501.22" font-size="14.5" text-anchor="end" fill="#24313a" font-weight="600">宜人性</text>
+<text x="246.96" y="236.78" font-size="14.5" text-anchor="end" fill="#24313a" font-weight="600">情绪敏感性</text>
+<polygon points="460.00,183.90 580.28,266.92 514.08,380.44 416.50,365.87 404.57,287.99" fill="#2f5679" fill-opacity="0.075" stroke="#2f5679" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="460.00" cy="183.90" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="580.28" cy="266.92" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="514.08" cy="380.44" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="416.50" cy="365.87" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="404.57" cy="287.99" r="3.6" fill="#2f5679" stroke="#fffdf8" stroke-width="1.1"/>
+<polygon points="460.00,246.51 550.47,276.61 554.84,436.54 372.56,426.35 374.32,278.16" fill="#b5532f" fill-opacity="0.075" stroke="#b5532f" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="460.00" cy="246.51" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="550.47" cy="276.61" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="554.84" cy="436.54" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="372.56" cy="426.35" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="374.32" cy="278.16" r="3.6" fill="#b5532f" stroke="#fffdf8" stroke-width="1.1"/>
+<polygon points="460.00,208.15 514.82,288.19 474.80,326.37 429.36,348.17 336.10,265.74" fill="#4f7c62" fill-opacity="0.075" stroke="#4f7c62" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="460.00" cy="208.15" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="514.82" cy="288.19" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="474.80" cy="326.37" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="429.36" cy="348.17" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<circle cx="336.10" cy="265.74" r="3.6" fill="#4f7c62" stroke="#fffdf8" stroke-width="1.1"/>
+<line x1="336.50" y1="544.47" x2="352.50" y2="544.47" stroke="#2f5679" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="344.50" cy="544.47" r="3.2" fill="#2f5679" stroke="#fffdf8" stroke-width="1"/>
+<text x="358.50" y="548.47" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">鲁迅</text>
+<line x1="418.50" y1="544.47" x2="434.50" y2="544.47" stroke="#b5532f" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="426.50" cy="544.47" r="3.2" fill="#b5532f" stroke="#fffdf8" stroke-width="1"/>
+<text x="440.50" y="548.47" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">朱自清</text>
+<line x1="514.00" y1="544.47" x2="530.00" y2="544.47" stroke="#4f7c62" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="522.00" cy="544.47" r="3.2" fill="#4f7c62" stroke="#fffdf8" stroke-width="1"/>
+<text x="536.00" y="548.47" font-size="13.5" text-anchor="start" fill="#24313a" font-weight="400">郁达夫</text>
+</g>
+</svg>
