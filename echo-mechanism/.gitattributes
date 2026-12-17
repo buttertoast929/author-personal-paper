@@ -1,0 +1,13 @@
+# Windows 批处理解析器需要 CRLF 行尾，仓库规范化为 CRLF 检出。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 其余文本保持 LF。
+*.py text eol=lf
+*.ts text eol=lf
+*.vue text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.css text eol=lf
