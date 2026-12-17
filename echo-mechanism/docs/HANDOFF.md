@@ -6,10 +6,15 @@
 
 - **在哪工作**：仓库 `author-personal-paper` 的 `echo-mechanism/` 子项目。外层原有 Author Persona Lab 保持不动。
 - **当前分支**：`feature/echo-mechanism-phase-0-1`，从 `main@56e92fd` 创建；未合并、未发布 Release/新标签。
-- **实现提交/状态**：`（推送后回填）`
+- **阶段 0–1 实现提交**：`9dfb3caf4d22466796cfdb6211ed2a73a26bbc20`；本机分支已跟踪同名远程分支。
+  5 个逻辑提交从旧到新为 `1efc5b8`（docs 初始化）、`a856790`（后端）、`890c7e3`（前端）、`a4f4e5c`（Windows 脚本）、
+  `9dfb3ca`（CI）。同步交接/工作流版本后会有一条仅文档工作流调整的提交，最新提交以 `git log -1` 为准。
 - **Issue/里程碑**：Issue #1（<https://github.com/buttertoast929/author-personal-paper/issues/1>），
   Milestone #1 `Echo Mechanism v0.1.0`。
-- **PR/CI**：`（创建并运行后回填）`
+- **PR**：#2 <https://github.com/buttertoast929/author-personal-paper/pull/2>（open，未合并）。
+- **CI**：实现提交 `9dfb3ca` 的 `Echo Mechanism CI` [运行 50067714373](https://github.com/buttertoast929/author-personal-paper/actions/runs/50067714373)
+  **已通过**（后端“测试与迁移”24s、前端“测试与生产构建”25s 两个 job 均 success）；原有 `tests` 工作流
+  运行 50067714318 也通过。交接同步后最新一次运行由 PR 页面展示，合并不自动发生。
 - **当前能力**：中文首页真实读取后端健康检查；8 张核心表初始迁移；Windows 环境检查/安装/启动/备份脚本；
   31 项后端测试、9 项前端测试通过；前端生产构建通过。
 - **没有做什么**：没有实现登录、原声、回声、审核、权限、时间胶囊等业务；没有真实漂流本接入；没有 AI 调用；
@@ -48,12 +53,13 @@ Rollup WASM override 或 SQLAlchemy 纯 Python 回退。
 - 后端最终 `pytest -q`：**31 passed**；Ruff check/format 通过；`pip check` 无冲突。
 - 前端最终 `npm test`：**9 passed**；`npm run build` 通过；`npm audit --audit-level=moderate` **0 vulnerabilities**。
 - Alembic：单头 `0001_echo_core`；临时中文/空格 SQLite 路径升级、降级、再升级、模型差异为空。
-- Windows 脚本：环境检查、setup、start、backup 均实际运行成功；首页浏览器真实显示“系统已就绪”，SQLite、迁移版本
-  `0001_echo_core`；前端代理健康返回 200；备份通过完整性校验。
+- Windows 脚本：环境检查、已有环境重复 setup（`.env` 哈希不变）、含中文/空格路径的干净副本从零 setup、
+  start、backup 均实际运行成功；首页浏览器真实显示“系统已就绪”，SQLite、迁移版本 `0001_echo_core`；
+  前端代理健康返回 200；备份通过完整性校验。
 - 没有使用真实数据、没有 AI Key/API 调用。
 
 未能验证/尚未运行的事项：业务功能与对应安全测试（尚未实现）；PostgreSQL、Docker、生产部署；真实手机矩阵。
-CI 实际结果见本节开头回填与 PR 页面。
+CI 实际结果见本节开头与 PR 页面。
 
 ## 5. 下一步：阶段 2 核心业务（建议顺序）
 

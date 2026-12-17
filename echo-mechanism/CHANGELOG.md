@@ -29,6 +29,7 @@
 - 项目蓝图页、404 页、响应式纸张/书信风格、键盘焦点和减少动画偏好支持。
 - Windows 脚本：`check_environment.bat`、`setup_windows.bat`、`start_windows.bat`、`backup.bat` 及辅助脚本。
 - GitHub Actions 工作流 `Echo Mechanism CI`：后端 Lint、测试、迁移与真实 ASGI 健康冒烟；前端测试与生产构建。
+  实现提交 `9dfb3ca` 的运行 `50067714373` 已在 Ubuntu 上通过两个 job（24s / 25s）。
 - 自动化测试：31 个后端测试、9 个前端测试；中文及空格路径、迁移往返、约束、备份恢复到独立测试目录。
 
 ### 安全与兼容性
