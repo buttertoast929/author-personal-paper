@@ -17,19 +17,26 @@
 
 ## 当前基线（2026-12-18）
 
-- 当前版本：`v0.3.0`，阶段 0/1/2 已合并（阶段 2 PR #5 合并提交 `93ca29d`）；阶段 3（回声池与内容发现）在
-  `feature/echo-mechanism-phase-3` 开发并验证，已创建 [PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7)
-  （OPEN、初始 CI 通过，等待项目所有者审阅），**未合并、未发标签/Release**。
+- 当前版本：`v0.4.0`，阶段 0/1/2 已合并（阶段 2 PR #5 合并提交 `93ca29d`）；阶段 3 已由所有者确认合并
+  （[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7)，2026-12-18T02:00:12Z，merge `62ee2fe`）；
+  阶段 4（北秋漂流本独立档案导入）在 `feature/echo-mechanism-phase-4` 开发并验证，等待所有者审阅 PR，
+  **未合并、未发标签/Release**。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
 - 后端：Python 3.11+、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、
-  授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台、回声池/标签/推荐权重；
-  当前迁移 `0003_discovery`（14 张业务表）。
+  授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台、回声池/标签/推荐权重、
+  独立档案导入（预览/确认/受保护图片/OCR 两版本/失败记录/去重）；
+  当前迁移 `0004_archive_import`（19 张业务表）。
 - 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态 + 登录注册/原声/回声/胶囊/授权/后台/
   设置/回声池/推荐规则等真实页面，路由守卫；API 客户端带 Cookie 与 CSRF。
 - 阶段 3 已实现：回声池推荐/随机/最新最早、尚无公开回声、历史年份/标签/公开时间筛选、历史上的今天、近期浏览去重、
   六项可配置权重（30/20/15/15/10/10）与公开规则说明、主题偏好；不使用外部 AI/向量库/点赞人气主排序。
-- 当前限制：全文搜索、收藏/举报/通知/附件/导出/后台任务/真实漂流本/AI/生产部署尚未实现；第一个本地空库
+- 阶段 4 已实现：读取北秋预处理 manifest 1.0 与输出目录（可选 OCR 校对目录）→ 只读预览 → 摘要令牌确认导入；
+  档案默认私有/待审/未授权、不创建 Origin、不进回声池；原图/整页/分区图受保护关联、OCR 原文/人工校对分开、
+  历史日期、来源追溯、内容指纹去重、失败/冲突隔离。预处理原脚本只做最小 OpenCV/NumPy 兼容修补，仓库副本及虚构图片测试在
+  `preprocessing/`。**不得导入真实数据到测试/仓库；真实资料的导入须由管理员明确指定本地路径。**
+- 当前限制：全文搜索、收藏/举报/通知/通用附件/导出/后台任务/AI/生产部署尚未实现；档案页人工校对/审核/授权流转与发布、
+  可视化删除/回滚尚未实现；第一个本地空库
   注册用户自动 admin 且同账号可自审（无四眼原则）；限流为单进程内存；`ECHO_COOKIE_SECURE` 默认 false 仅本地 HTTP；
   PostgreSQL 未实测。详见 `docs/13-已知问题.md`。
 
@@ -77,6 +84,10 @@
   `published_at`。以后加通知/任务也必须幂等并复用同一权限策略。
 - **阶段 3 发现规则**：回声池必须先 `publicly_visible_origin` 权限过滤，再做筛选/去重/评分；空候选只能正常空状态，
   不得放宽权限。权重是管理配置、和必须 100；不使用点赞或外部 AI、向量库。规则详见 `docs/14-回声池与推荐规则.md`。
+- **阶段 4 档案规则**：真实档案默认 `visibility=private`、`review_status=pending`、`authorization_status=missing`；
+  上游 `auth_level`/`authorization_status` 只作 `upstream_*` 来源标签，禁止当作 Echo 授权；导入不创建 Origin、不进回声池。
+  先预览再确认（manifest 摘要 + 预览令牌），路径只能落在指定 input/output 根；受保护图片与 OCR 全文仅管理员可读，
+  不写审计/日志；不调用外部 AI。详见 `docs/15`、`docs/16`、`docs/17`。
 - 密码用成熟 `argon2-cffi` Argon2id；会话令牌随机、数据库只存摘要，Cookie HttpOnly/SameSite=Lax，写操作 CSRF；
   本地首个注册用户管理员引导与同账号自审是阶段 2 明确记录的折中，生产前必须替换。
 - FastAPI 文档路径 `/docs`，API 前缀 `/api/v1`，健康检查 `/api/v1/health`。

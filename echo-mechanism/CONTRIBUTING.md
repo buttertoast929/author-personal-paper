@@ -1,8 +1,8 @@
 # 参与贡献
 
-欢迎改进「回声机制」。请先读 [AGENTS.md](AGENTS.md) 与 [开发进度](docs/12-开发进度.md)。阶段 2 已合并；当前阶段 3
-（回声池与内容发现）在功能分支完成，[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7)
-等待所有者审阅，阶段 4 尚未开始；不要直接把本分支改动合并到 `main`。
+欢迎改进「回声机制」。请先读 [AGENTS.md](AGENTS.md) 与 [开发进度](docs/12-开发进度.md)。阶段 2、3 已获所有者确认合并；
+当前阶段 4（北秋漂流本独立档案导入）在 `feature/echo-mechanism-phase-4` 完成并验证，等待 PR 审阅；
+阶段 5 尚未开始；不要直接把本分支改动合并到 `main`。
 
 ## 给新贡献者的工作流程
 
@@ -45,7 +45,8 @@ npm run build
 npm audit --audit-level=moderate
 ```
 
-后端 58 项测试、前端 31 项测试当前通过；前端生产构建通过。不要只读代码就声称已测试。提交 PR 时请如实写明
+后端 64 项测试、前端 33 项测试、预处理兼容 5 项测试当前通过；前端生产构建通过。所有测试只用虚构数据；
+**不得提交真实扫描图片、OCR 正文、数据库、密码或 `.env`**。不要只读代码就声称已测试。提交 PR 时请如实写明
 哪些已运行通过、哪些未运行、哪些当前环境无法运行。
 
 ## 修改依赖时
@@ -54,6 +55,8 @@ npm audit --audit-level=moderate
   安装并验证兼容后，用该虚拟环境重新导出 `backend/requirements.lock`（包含全部传递依赖，排除 pip/setuptools），
   同时更新文档。不要使用未经验证的 `latest`。
 - 前端在 `package.json` 中固定版本并提交 `package-lock.json`；用 `npm ci`、`npm test`、`npm run build` 验证。
+- 预处理兼容脚本的依赖固定在 `preprocessing/requirements.txt` / `requirements-ci.txt`（OpenCV 5.0.0.93、
+  NumPy 2.4.6）；它们不加入后端运行时依赖。改版本请用 `preprocessing/tests` 的虚构图片重新实测。
 - 当前前端为了兼容原生扩展被策略阻止的 Windows 环境，在 `package.json` 的 `overrides` 中把 Rollup 指向
   官方 `@rollup/wasm-node@4.71.1`。这个决定要保留到目标 Windows 环境重新验证；不要无理由删除。
 - `scripts/setup_windows.bat` 在 SQLAlchemy 原生扩展导入失败时自动用官方纯 Python 模式重装同版本，
