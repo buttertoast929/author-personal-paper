@@ -51,7 +51,8 @@
   `.\.venv\Scripts\python.exe -m pytest -q`、`ruff check .`、`ruff format --check .`、`alembic upgrade head`。
 - 前端在 `echo-mechanism/frontend` 运行：`npm test`、`npm run build`。
 - Windows 脚本必须：使用相对脚本位置的路径、兼容中文/空格、不要求管理员、不改系统 PATH、不覆盖已有 `.env`、
-  不删除或重建已有数据库、出错后窗口保留。`.bat` 必须保持 CRLF（`.gitattributes` 已规定）。
+  不删除或重建已有数据库、出错后窗口保留。`.bat` 入口必须**只含 ASCII**、无 BOM、CRLF；中文提示和复杂逻辑
+  由 Python 脚本输出，禁止把中文写回 `.bat`（cmd 在中文代码页下可能把 UTF-8 注释/echo 截断成命令）。
 - 每完成一个模块都要更新 `docs/12-开发进度.md`、`docs/13-已知问题.md`、`docs/HANDOFF.md` 和 `CHANGELOG.md`。
 - 报告测试结果时区分：已运行并通过 / 已运行但失败 / 尚未运行 / 当前环境无法运行；不得把读代码说成已验证。
 - 提交采用 `feat:`、`fix:`、`docs:`、`test:`、`refactor:`、`chore:` 前缀，一次提交一个独立可验证的改动。

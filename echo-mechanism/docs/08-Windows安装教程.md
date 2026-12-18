@@ -32,28 +32,30 @@ npm --version
 确认这个文件夹里能看到 `scripts`、`backend`、`frontend`、`docs` 和 `README.md`；**不是**只看到
 `author_persona` 等旧项目文件的外层文件夹。
 
-### 方法 A：鼠标双击（推荐给初学者）
+### 推荐方法：在 Windows Terminal（终端）运行
 
-1. 打开 `scripts` 文件夹。
-2. 双击 **`check_environment.bat`**。
+1. 按 **Win 键**，搜索并打开 **Windows Terminal**（中文系统通常叫“终端”）。如果任务栏已有终端图标，也可直接打开。
+2. 先进入本项目的 `echo-mechanism` 文件夹。把下面第一行的路径换成你电脑上的实际位置；如果终端已经显示
+   当前就在 `echo-mechanism>`，可跳过第一行。第二行是本次要执行的检查命令：
 
-### 方法 B：在命令窗口运行（想复制错误信息时）
-
-在资源管理器地址栏输入 `cmd` 后回车，或者在项目 `echo-mechanism` 文件夹空白处右键“在终端中打开”。
-然后在命令窗口输入：
-
-```bat
-scripts\check_environment.bat
+```powershell
+cd "C:\你的文件夹位置\echo-mechanism"
+.\scripts\check_environment.bat
 ```
+
+> **为什么推荐终端？** 有些 Windows 电脑启用了“智能应用控制”，会阻止资源管理器通过双击启动 `cmd.exe`，
+> 弹出“智能应用控制已阻止可能不安全的文件”。这不是 Node/Python 没装好。点“正常”关闭提示，**不要关闭安全功能**，
+> 改用在 Windows Terminal 中运行即可。另外，本项目所有 `.bat` 入口只含 ASCII 字符，中文显示和逻辑由 Python 负责，
+> 以避免旧版中文批处理在 cmd 中解析错位。若你的电脑双击 `.bat` 正常，也可以继续双击。
 
 正常应看到：
 
 ```text
-[正常] Python：Python 3.11.x  (使用 py -3)
+[正常] Python：3.11.x
 [正常] Node.js：24.x.x
 [正常] npm：12.2.3
 [通过] 基础环境符合要求。
-下一步：双击 scripts\setup_windows.bat 完成安装与数据库初始化。
+下一步：运行 scripts\setup_windows.bat 完成安装与数据库初始化。
 ```
 
 如果某个版本不满足，窗口会保留中文错误和暂停；按提示升级对应程序。常见文案包括：
@@ -64,8 +66,13 @@ scripts\check_environment.bat
 
 ## 3. 第一次安装与初始化
 
-确认环境检查通过后，在 `scripts` 文件夹双击 **`setup_windows.bat`**（或在 `echo-mechanism` 的命令窗口运行
-`scripts\setup_windows.bat`）。首次运行必须联网下载 Python/npm 包，可能等待几分钟，请保持窗口打开。
+确认环境检查通过后，在同一个 Windows Terminal 窗口中运行 `.\scripts\setup_windows.bat`：
+
+```powershell
+.\scripts\setup_windows.bat
+```
+
+首次运行必须联网下载 Python/npm 包，可能等待几分钟，请保持窗口打开。
 
 脚本按顺序做这些事（输出会显示编号进度）：
 
@@ -81,7 +88,7 @@ scripts\check_environment.bat
 
 ```text
 [完成] 安装和数据库初始化均已成功！
-下一步：双击 scripts\start_windows.bat 启动回声机制。
+下一步：运行 scripts\start_windows.bat 启动回声机制。
 启动后浏览器会打开 http://127.0.0.1:5173
 ```
 
@@ -90,7 +97,7 @@ scripts\check_environment.bat
 
 ## 4. 启动与访问
 
-在 `scripts` 文件夹双击 **`start_windows.bat`**。它会：
+在终端的 `echo-mechanism>` 提示符后运行 `.\scripts\start_windows.bat`。它会：
 
 1. 检查 Python、Node.js、npm 和虚拟环境/前端依赖；没完成安装时提示先运行 setup。
 2. 检查本机 `8000` 与 `5173` 端口是否空闲；被占用时给出中文提示并停止，不会关闭任何已有程序。
@@ -111,7 +118,7 @@ scripts\check_environment.bat
 
 ## 5. 备份数据库
 
-需要保留一份可靠副本时，在 `scripts` 双击 **`backup.bat`**。窗口正常显示：
+需要保留一份可靠副本时，在终端的 `echo-mechanism>` 提示符后运行 `.\scripts\backup.bat`。窗口正常显示：
 
 ```text
 [完成] 备份已保存并通过完整性校验。
@@ -125,13 +132,15 @@ scripts\check_environment.bat
 
 | 现象 | 先检查什么 | 怎么处理 |
 | --- | --- | --- |
-| 双击一闪而过/提示不是内部命令 | 是否在正确的 `echo-mechanism\scripts`；文件是否完整 | 用“方法 B”命令窗口运行看完整中文提示；不要把脚本移到旧项目根目录单独运行 |
+| 双击提示“智能应用控制已阻止可能不安全的文件” | 是否通过资源管理器双击了 `.bat` | 点“正常”关闭提示，不要关闭安全功能；改用上面的 Windows Terminal 方法运行 |
+| 终端输出出现“环境中设置”或“p_windows.bat 不是内部或外部命令” | 是否仍在运行修复前的旧批处理 | 更新到包含批处理编码修复的版本；所有 `.bat` 应为纯 ASCII，中文提示由 Python 输出，然后重新运行 `.\scripts\start_windows.bat` |
+| 双击一闪而过/提示不是内部命令 | 是否在正确的 `echo-mechanism\scripts`；文件是否完整 | 用 Windows Terminal 进入 `echo-mechanism` 后运行 `.\scripts\check_environment.bat` 看完整中文提示；不要把脚本移到旧项目根目录单独运行 |
 | 环境检查说 Python/Node/npm 缺失或过旧 | 按第 1 节在**新的**命令窗口查版本 | 按提示安装/升级，重开窗口后重跑检查。不要用管理员权限硬改系统目录 |
-| 安装时网络错误/pip 超时 | 网络连接、代理/防火墙是否拦截 | 保持网络，稍后重新双击 setup；脚本保留已有文件可重复运行，不会重建数据库 |
+| 安装时网络错误/pip 超时 | 网络连接、代理/防火墙是否拦截 | 保持网络，稍后在终端重新运行 `.\scripts\setup_windows.bat`；脚本保留已有文件可重复运行，不会重建数据库 |
 | 提示 SQLAlchemy 原生扩展被应用控制策略阻止 | 这是脚本自动回退的提示，不一定是错误 | 等它显示“官方纯 Python 安装模式”，完成后应继续并最终成功；若最终失败，记录错误并保留现场 |
 | `npm ci` 报告脚本/权限问题 | 查看 npm 错误原文、磁盘空间、缓存目录写入权限 | 确认 Node 24/npm 12 版本正确且网络可用后重试；不要手动删除 `data` 数据库。公司/学校电脑策略需按管理员指引处理 |
 | 启动提示端口 8000/5173 被占用 | 是否上次的回声机制窗口还开着，或别的程序占用 | 如果已有实例，直接访问现有地址；否则关闭对应程序后再运行 start。脚本不会替你结束进程 |
-| 提示“还没有完成安装或依赖不完整” | 是否成功运行过 setup 并看到完成文案 | 运行 `scripts\setup_windows.bat`，成功后再 start |
+| 提示“还没有完成安装或依赖不完整” | 是否成功运行过 setup 并看到完成文案 | 运行 `.\scripts\setup_windows.bat`，成功后再 start |
 | 后端窗口报数据库/迁移错误 | 查看上方完整错误，确认写入权限、磁盘空间 | 不要删除数据库；保留副本并查看 `docs\13-已知问题.md` / 提 Issue 时用虚构示例。需要修复后再重试 |
 | 启动成功但浏览器没自动打开 | 默认浏览器设置或窗口焦点 | 手动在浏览器地址栏输入 <http://127.0.0.1:5173> |
 | 首页显示“暂时没有收到后端的回应” | 后端窗口是否还开着，8000 端口是否被别的程序替换 | 按页面提示点击“再叩一次门”；保持后端窗口运行，查看后端窗口是否有红色错误。如果提示迁移不匹配，关闭两个窗口后重跑 setup/start |

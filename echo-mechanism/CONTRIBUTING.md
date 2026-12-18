@@ -44,7 +44,7 @@ npm run build
 npm audit --audit-level=moderate
 ```
 
-后端 31 项测试、前端 9 项测试当前通过；前端生产构建通过。不要只读代码就声称已测试。提交 PR 时请如实写明
+后端 33 项测试、前端 9 项测试当前通过；前端生产构建通过。不要只读代码就声称已测试。提交 PR 时请如实写明
 哪些已运行通过、哪些未运行、哪些当前环境无法运行。
 
 ## 修改依赖时
@@ -60,7 +60,9 @@ npm audit --audit-level=moderate
 
 ## 修改 Windows 脚本时
 
-- `.bat` 文件必须保存为 CRLF；`echo-mechanism/.gitattributes` 已声明。不要引入系统 PATH 修改、管理员提权、
+- `.bat` 文件必须**仅含 ASCII 字符**并保存为 CRLF（无 BOM）；`echo-mechanism/.gitattributes` 已声明行尾。
+  中文输出和复杂逻辑放在由入口调用的 Python 脚本中，避免 `cmd.exe` 在中文代码页下解析 UTF-8 批处理错位。
+  不要引入系统 PATH 修改、管理员提权、
   自动删除数据库或覆盖 `.env` 的逻辑。
 - 实际在 Windows 上运行脚本验证，并测试含空格/中文的路径、依赖已存在时的再次运行、端口占用与失败保留窗口。
 - 修改后更新测试结果、进度、已知问题与交接文档。

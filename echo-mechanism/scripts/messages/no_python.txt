@@ -1,0 +1,7 @@
+[错误] 没有找到 Python 3.11 或更高版本。
+请到 https://www.python.org/downloads/windows/ 安装 Python 3.11 或更高版本。
+安装时请勾选“Add python.exe to PATH”，安装后关闭并重新打开本窗口。
+如果已安装多个版本，请确认 Windows Python Launcher（py 命令）可用。
+
+[未通过] 请先解决上面的问题，再重新运行 scripts\check_environment.bat。
+

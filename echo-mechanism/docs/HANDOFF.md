@@ -16,7 +16,7 @@
   **已通过**（后端“测试与迁移”24s、前端“测试与生产构建”25s 两个 job 均 success）；原有 `tests` 工作流
   运行 50067714318 也通过。交接同步后最新一次运行由 PR 页面展示，合并不自动发生。
 - **当前能力**：中文首页真实读取后端健康检查；8 张核心表初始迁移；Windows 环境检查/安装/启动/备份脚本；
-  31 项后端测试、9 项前端测试通过；前端生产构建通过。
+  33 项后端测试、9 项前端测试通过；前端生产构建通过。
 - **没有做什么**：没有实现登录、原声、回声、审核、权限、时间胶囊等业务；没有真实漂流本接入；没有 AI 调用；
   没有 Docker/生产部署；没有合并 main。
 
@@ -44,13 +44,14 @@ git log -5 --oneline --decorate
 - 本地数据：`data/echo-mechanism.db`；备份 `backups/`；二者均忽略。`.env` 本地已由 setup 生成且忽略，模板 `.env.example`。
 - 本地验证命令在 `docs/10-测试方案.md`。后端在 `backend` 用 `.venv\Scripts\python.exe`；前端在 `frontend` 用 `npm`。
 
-注意 `.bat` 由 apply_patch 写入后需要 CRLF（`.gitattributes` 已设定；若工作副本被改成 LF，先恢复 CRLF 再在
-Windows 实际运行）。应用控制策略/DSH 沙箱限制与已验证的兼容设置见 `docs/13-已知问题.md`；不要随意移除
-Rollup WASM override 或 SQLAlchemy 纯 Python 回退。
+注意 `.bat` 入口只允许 ASCII、无 BOM、CRLF；中文输出与复杂逻辑在 `check_environment.py`、`setup_windows.py`、
+`start_windows.py`、`backup_entry.py`、`run_service.py` 中（`.gitattributes` 已声明行尾）。不要把中文写回 `.bat`：
+cmd.exe 在中文代码页下会截断 UTF-8 批处理文本（真实用户终端曾复现），已有 `tests/test_windows_scripts.py` 回归检查。
+应用控制策略/DSH 沙箱限制与已验证的兼容设置见 `docs/13-已知问题.md`；不要随意移除 Rollup WASM override 或 SQLAlchemy 纯 Python 回退。
 
 ## 4. 已验证事实（不要重复猜测）
 
-- 后端最终 `pytest -q`：**31 passed**；Ruff check/format 通过；`pip check` 无冲突。
+- 后端最终 `pytest -q`：**33 passed**；Ruff check/format 通过；`pip check` 无冲突。
 - 前端最终 `npm test`：**9 passed**；`npm run build` 通过；`npm audit --audit-level=moderate` **0 vulnerabilities**。
 - Alembic：单头 `0001_echo_core`；临时中文/空格 SQLite 路径升级、降级、再升级、模型差异为空。
 - Windows 脚本：环境检查、已有环境重复 setup（`.env` 哈希不变）、含中文/空格路径的干净副本从零 setup、
