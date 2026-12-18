@@ -4,6 +4,11 @@
 
 ## [未发布]
 
+### 合并后补丁（PR #10，待审阅）
+
+- 兼容 `ocr_proof` 已归档页面：活动 `annotations` 缺失时回退 `data/archives/batch_*` 的冻结人工校对快照，
+  保存 `archived_at` 与 `engine=ocr_proof_archive`；归档快照无 raw OCR 时不伪造；新增第 7 个后端档案测试（总计 65）。
+
 ### 计划中
 
 - 阶段 3 后续：全文搜索、收藏/举报、通知、个人档案、时间轴。
@@ -13,9 +18,10 @@
 
 ## [0.4.0] - 2026-12-18
 
-阶段 4 · 北秋漂流本独立档案导入。功能分支在本地通过自动化、虚构样例和 Edge 真实页面验证；
-**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已创建、初始 CI（含新增预处理 job）全部通过；
-未发布标签/Release，未合并本阶段分支。真实扫描/OCR/数据库未导入或提交。**
+阶段 4 · 北秋漂流本独立档案导入。已在本地通过自动化、虚构样例和 Edge 真实页面验证；
+**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已由项目所有者合并到 main**
+（mergedAt 2026-12-18T02:36:59Z，merge `a8da7fcc`；合并后 main CI success）；未发布标签/Release。
+真实扫描/OCR/数据库未提交到仓库或测试；真实数据未自动导入。后续 OCR 归档校对快照兼容见 [未发布] PR #10。
 
 ### 新增
 
@@ -31,7 +37,8 @@
 - 文件关联：内容寻址的受保护副本；`original` / `page` / `region` 三类，分区保留 box 与 index，需管理员会话读取。
 - OCR 与人工校对：可选 `ocr_proof/data` 的 `pages`（`merged_text`/`blocks`/`source`）与 `annotations`（`text`/`status`/
   `meta.date`/`meta.auth_level`/`updated_at`）按 page_id 匹配；两种版本分开保存；历史日期支持未知/年/月/日并校验真实日期；
-  没有 OCR 数据时状态为 missing，不伪造原文。
+  没有 OCR 数据时状态为 missing，不伪造原文。活动 annotation 缺失时回退读取 `ocr_proof/data/archives/batch_*/`
+  已归档导出快照（冻结的人工校对终稿），保留 `external_status` 与 `archived_at`；若活动校对稿存在则优先。
 - 去重/失败：内容指纹全局唯一（原始、完整页、分区、OCR/校对、日期、分类/元数据）；重复跳转已有页不重复建档；同 manifest
   摘要下文件/内容变化作为冲突失败；新 manifest 摘要且内容变化允许相同 page_id 新版本，旧版保留。失败/上游错误/重复
   page_id/越界路径/缺文件等都有 `archive_import_failures` 记录与错误代码，正常页继续导入。
@@ -45,7 +52,7 @@
 
 ### 验证
 
-- 后端 `pytest -q` → **64 passed**（阶段 3 的 58 + `test_archive_import.py` 6）；Ruff check/format 通过。
+- 后端 `pytest -q` → **65 passed**（阶段 3 的 58 + `test_archive_import.py` 7）；Ruff check/format 通过。
 - 前端 `npm test` → **10 文件 / 33 passed**；`npm run build`（vue-tsc+Vite）通过；`npm audit` 0。
 - 预处理兼容测试 **5 passed**（虚构合成 PNG/倾斜线/四边形/CLI manifest），系统 Python 实测 OpenCV 5.0.0.93 + NumPy 2.4.6；
   CI 使用同版本 headless 轮子。

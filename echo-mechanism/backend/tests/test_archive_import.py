@@ -533,3 +533,45 @@ def test_invalid_historical_date_fails_only_that_page(
     assert preview["failures"][0]["error_code"] == "historical_date_invalid"
     assert preview["failures"][0]["stage"] == "ocr"
     assert _count(engine, ArchivePage) == 0
+
+
+def test_ocr_archive_snapshot_supplies_proofread_when_working_annotation_gone(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    """ocr_proof 的已归档导出快照仍是人工校对来源；缺工作稿时不能丢掉校对结果。"""
+
+    fixture = build_fictional_archive(tmp_path, with_ocr=True)
+    admin = register_account(client, "Admin")
+    page_id = fixture["page_id"]
+    annotation_path = fixture["ocr_data_dir"] / "annotations" / f"{page_id}.json"
+    snapshot = json.loads(annotation_path.read_text(encoding="utf-8"))
+    snapshot["archived_at"] = "2026-01-03T04:05:06"
+    snapshot["kind"] = "bundle"
+    snapshot["image"] = f"{page_id}.png"
+    snapshot.pop("updated_at", None)
+    archived_path = (
+        fixture["ocr_data_dir"] / "archives" / "batch_001" / f"{page_id}.json"
+    )
+    archived_path.parent.mkdir(parents=True, exist_ok=True)
+    archived_path.write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    annotation_path.unlink()
+
+    payload = import_payload(fixture, use_ocr=True)
+    preview = _preview(admin, payload)
+    assert preview["new_pages"] == 1
+    assert preview["failed_pages"] == 0
+    assert preview["pages"][0]["proofread_status"] == "done"
+    assert _commit(admin, payload, preview).status_code == 201
+
+    with Session(engine) as check:
+        texts = {
+            item.kind: item for item in check.scalars(select(ArchiveTextVersion)).all()
+        }
+        assert set(texts) == {"ocr_raw", "manual_proofread"}
+        proofread = texts["manual_proofread"]
+        assert proofread.text == fixture["proofread_text"]
+        assert proofread.external_status == "done"
+        assert proofread.engine == "ocr_proof_archive"
+        assert proofread.upstream_updated_at == "2026-01-03T04:05:06"

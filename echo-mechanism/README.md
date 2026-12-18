@@ -2,7 +2,7 @@
 
 > 每一段被留下的文字，都有可能在未来得到回应。
 
-**版本：v0.4.0（阶段 4 · 北秋漂流本档案导入）** · **当前状态：阶段 0/1/2 已合并（PR #5，merge `93ca29d`）；阶段 3 已由项目所有者合并（[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7)，merge `62ee2fe`）；阶段 4 的 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已创建、初始 CI 全部通过，等待项目所有者审阅，未合并。**
+**版本：v0.4.0（阶段 4 · 北秋漂流本档案导入）** · **当前状态：阶段 0/1/2/3 已合并；阶段 4 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已由项目所有者合并（merge `a8da7fcc`，2026-12-18T02:36:59Z）；合并后 [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10) 补充 OCR 归档校对快照兼容，等待审阅，未合并。**
 
 「回声机制」是一个为数字记忆、历史文字保存、跨时间回应和内容关联而准备的中文互动系统。
 它开始承接北秋手写漂流本数字化项目的预处理输出，并提供独立、默认私有的档案导入模块。
@@ -34,7 +34,7 @@
   不自动创建原声、不会自动进入回声池；不调用外部 AI。详见 [Windows 批量导入教程](docs/17-Windows批量导入教程.md)。
 - 中文首页继续实时读取后端健康检查；真实业务页面全部调用后端 `/api/v1` 与 SQLite，没有静态假数据。
 - 19 张业务表（阶段 3 的 14 张 + 5 张档案导入表）、迁移 `0004_archive_import`、Windows 启动/备份脚本、
-  后端 64 项、前端 33 项与预处理兼容 5 项自动化测试、Ruff/类型检查/生产构建。
+  后端 65 项、前端 33 项与预处理兼容 5 项自动化测试、Ruff/类型检查/生产构建。
 
 ## 现在还不能做什么
 
