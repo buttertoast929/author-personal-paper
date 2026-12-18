@@ -17,7 +17,7 @@ def test_health_reports_api_and_database_ok(client: TestClient) -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["service"] == "回声机制 API"
-    assert payload["version"] == "0.3.0"
+    assert payload["version"] == "0.4.0"
     parsed = datetime.fromisoformat(payload["checked_at"])
     assert parsed.tzinfo is not None
     assert payload["database"] == {
@@ -51,6 +51,8 @@ def test_root_and_docs_are_available(client: TestClient) -> None:
         "/api/v1/pool/rules",
         "/api/v1/pool/on-this-day",
         "/api/v1/admin/discovery/weights",
+        "/api/v1/admin/archive/imports/preview",
+        "/api/v1/admin/archive/files/{file_id}",
     } <= paths
 
 

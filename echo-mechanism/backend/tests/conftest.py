@@ -49,10 +49,11 @@ def migrated_database_url(database_url: str) -> str:
 
 
 @pytest.fixture
-def test_settings(migrated_database_url: str) -> Settings:
+def test_settings(migrated_database_url: str, tmp_path: Path) -> Settings:
     return Settings(
         environment="test",
         database_url=migrated_database_url,
+        archive_storage_dir=str(tmp_path / "档案 存储"),
         cors_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
     )
 

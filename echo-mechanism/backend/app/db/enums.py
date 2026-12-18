@@ -82,6 +82,26 @@ class AuditOutcome(StrEnum):
     DENIED = "denied"
 
 
+class ArchiveProofreadStatus(StrEnum):
+    """导入页面的人工校对状态；上游文件状态映射，但不会自动审核/授权。"""
+
+    MISSING = "missing"
+    DRAFT = "draft"
+    NEEDS_REVIEW = "needs_review"
+    DONE = "done"
+
+
+class ArchiveFileRole(StrEnum):
+    ORIGINAL = "original"
+    PAGE = "page"
+    REGION = "region"
+
+
+class ArchiveTextKind(StrEnum):
+    OCR_RAW = "ocr_raw"
+    MANUAL_PROOFREAD = "manual_proofread"
+
+
 def values_for(enum_class: type[StrEnum]) -> str:
     """生成供 CHECK 约束使用的 SQL 字符串列表。"""
 

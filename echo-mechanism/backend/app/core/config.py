@@ -21,6 +21,12 @@ def default_database_url() -> str:
     return f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
 
 
+def default_archive_storage_dir() -> str:
+    """本地档案导入的受保护文件存储目录；真实扫描副本不进入版本库。"""
+
+    return str(PROJECT_ROOT / "data" / "archive_files")
+
+
 class Settings(BaseSettings):
     """从 ECHO_ 开头的环境变量和项目根目录 .env 读取配置。"""
 
@@ -33,13 +39,14 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "回声机制 API"
-    app_version: str = "0.3.0"
+    app_version: str = "0.4.0"
     environment: Literal["development", "test", "production"] = "development"
     database_url: str = Field(default_factory=default_database_url)
     session_cookie_name: str = "echo_session"
     session_ttl_hours: int = Field(default=168, ge=1, le=24 * 30)
     cookie_secure: bool = False
     allow_first_user_admin: bool = True
+    archive_storage_dir: str = Field(default_factory=default_archive_storage_dir)
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://127.0.0.1:5173",
@@ -67,6 +74,14 @@ class Settings(BaseSettings):
                 )
             cleaned.append(origin)
         return cleaned
+
+    @field_validator("archive_storage_dir")
+    @classmethod
+    def archive_storage_dir_must_not_be_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("ECHO_ARCHIVE_STORAGE_DIR 不能为空")
+        return value
 
 
 @lru_cache

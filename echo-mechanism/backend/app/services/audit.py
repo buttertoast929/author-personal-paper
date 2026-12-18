@@ -11,7 +11,21 @@ from app.db.enums import AuditOutcome
 from app.db.models import AuditLog
 
 ALLOWED_DETAIL_KEYS = frozenset(
-    {"from", "to", "scope", "decision", "fields", "reason_code", "count", "role"}
+    {
+        "from",
+        "to",
+        "scope",
+        "decision",
+        "fields",
+        "reason_code",
+        "count",
+        "role",
+        "manifest_sha256",
+        "imported_pages",
+        "duplicate_pages",
+        "failed_pages",
+        "total_pages",
+    }
 )
 
 
