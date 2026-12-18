@@ -4,13 +4,19 @@
 
 ## [未发布]
 
-### 我的内容管理列表分页（PR #12，待审阅）
+### 我的内容管理列表分页（PR #12，已合并）
 
 - 修复 P2-07：`MyOriginsView`、`AuthorizationsView`、`MyEchoesView`、`CapsulesView` 不再固定只取第一页 50/100 条，
   新增 `fetchAllPages` 按 `total/limit/offset` 读取全部页（空页/达到 total 即停止；安全页数上限内避免无限请求）。
 - 新增 7 项前端回归（分页工具 3 + 四个真实页面 4）；前端 39→46 passed，build/audit 通过；不改后端、数据库或权限规则。
 - 接管更新：PR #11 已合并（mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；main CI `50262383142`/`50262383257` success）；
   README/ROADMAP/docs 12/13/HANDOFF 的旧“PR #11 待审阅”同步纠正。
+  PR #12 随后已由项目所有者合并：mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI success。
+
+### 独立项目验收（暂停新增功能）
+
+- 新增 docs/14–18 用户要求的验收文档；核实后端 81 passed、全新前端副本 46 passed/build/audit、空库迁移与临时前后端健康连接通过。
+- **本次验收新发现 P1**：全新 Python venv 在 Windows 默认编码按 README 直接安装 `requirements.lock` 会 UnicodeDecodeError（中文注释）；全新 venv 安装未完成，不能宣称新装通过。下一步先修安装可复现性，暂停新功能。
 
 ### 独立质量审计修复（PR #11，已合并）
 
