@@ -13,8 +13,11 @@
   本轮代码/文档/测试都在该分支；未合并 `main`，未发标签/Release。
 - **本轮 Issue / 里程碑**：Issue #4 <https://github.com/buttertoast929/author-personal-paper/issues/4>；
   Milestone #2 `Echo Mechanism v0.2.0`。旧 #1/Milestone #1 保留。
-- **本轮 PR**：由 `feature/echo-mechanism-phase-2` → `main`，提交后创建；**PR 编号、链接、最新 CI run 与绿色结论
-  见 GitHub 页面及随后的文档补充提交**。未经项目所有者确认不得合并。
+- **本轮 PR**：[PR #5](https://github.com/buttertoast929/author-personal-paper/pull/5)（`feature/echo-mechanism-phase-2` → `main`），
+  **OPEN、MERGEABLE，未合并**；未经项目所有者确认不得合并。实现提交 `4a52e97` 的 Echo Mechanism CI PR run
+  [50198184431](https://github.com/buttertoast929/author-personal-paper/actions/runs/50198184431) 与 push run
+  [50198139012](https://github.com/buttertoast929/author-personal-paper/actions/runs/50198139012) 均 success（后端 32s/28s、
+  前端 20s/21s），外层 `tests` 运行 50198184315 / 50198138849 四矩阵也 success；最新文档提交后的检查见 PR 页面。
 - **当前能力**：阶段 2 全栈真实闭环已实现并本地验证：注册/登录/退出、Argon2id/HttpSession/Cookie/CSRF/限流、
   原声、管理员审核、作者授权确认/撤回、公开列表/详情、回声/回复/递归树、匿名、指定成员、私有、延迟时间胶囊、
   授权管理、我的原声/回声、设置和基础审核后台。仅使用虚构测试/联调内容。

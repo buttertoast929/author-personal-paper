@@ -18,7 +18,7 @@
 ## 当前基线（2026-12-18）
 
 - 当前版本：`v0.2.0`，阶段 0/1 已合并，阶段 2（核心业务闭环）在 `feature/echo-mechanism-phase-2` 完成并验证，
-  **等待项目所有者审阅，未合并、未发标签/Release**。PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
+  **[PR #5](https://github.com/buttertoast929/author-personal-paper/pull/5) 等待项目所有者审阅，未合并、未发标签/Release**。PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
 - 后端：Python 3.11+、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、
   授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台；迁移 `0002_user_sessions`。
