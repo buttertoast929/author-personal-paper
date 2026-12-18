@@ -63,7 +63,7 @@ onMounted(() => {
 
         <p class="hero__fineprint">
           <span class="tiny-dot" aria-hidden="true"></span>
-          当前为 v0.3.0 · 阶段 3：回声池、随机发现、历史今天、标签与透明推荐已连接真实数据库。
+          当前为 v0.4.0 · 阶段 4：北秋漂流本独立档案批量导入已接入，所有真实档案默认私有。
         </p>
       </div>
 

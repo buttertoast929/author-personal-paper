@@ -1,6 +1,6 @@
 {
   "name": "echo-mechanism-frontend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "回声机制中文网页界面",

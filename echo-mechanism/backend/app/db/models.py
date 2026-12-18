@@ -16,6 +16,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -34,6 +35,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.enums import (
+    ArchiveFileRole,
+    ArchiveProofreadStatus,
+    ArchiveTextKind,
     AuditOutcome,
     AuthorizationRecordStatus,
     AuthorizationScope,
@@ -756,4 +760,294 @@ class DiscoverySettings(Base):
             "+ long_undiscovered + anniversary + random_exploration = 100",
             name="weights_sum_100",
         ),
+    )
+
+
+class ArchiveSource(Base):
+    """一次档案清单导入的批次与来源指纹。
+
+    真实扫描/OCR 只保存在本地数据库与受保护存储目录；清单绝对路径仅作内部追溯，
+    不由公开接口返回。重复导入不会重复复制页面，而是按页面内容指纹识别。
+    """
+
+    __tablename__ = "archive_sources"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    operator_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    manifest_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    manifest_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    manifest_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    input_dir: Mapped[str | None] = mapped_column(Text, nullable=True)
+    output_dir: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ocr_data_dir: Mapped[str | None] = mapped_column(Text, nullable=True)
+    manifest_pages: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    imported_pages: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicate_pages: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failed_pages: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        CheckConstraint(
+            "length(trim(manifest_name)) > 0", name="manifest_name_not_empty"
+        ),
+        CheckConstraint("length(manifest_sha256) = 64", name="manifest_sha256_length"),
+        CheckConstraint(
+            "length(trim(manifest_version)) > 0", name="manifest_version_not_empty"
+        ),
+        CheckConstraint(
+            "manifest_pages >= 0 AND imported_pages >= 0 "
+            "AND duplicate_pages >= 0 AND failed_pages >= 0",
+            name="archive_source_counts_nonnegative",
+        ),
+        CheckConstraint(
+            "manifest_pages = imported_pages + duplicate_pages + failed_pages",
+            name="archive_source_counts_sum",
+        ),
+        Index("ix_archive_sources_manifest_sha", "manifest_sha256"),
+        Index("ix_archive_sources_created", "created_at"),
+    )
+
+
+class ArchivePage(Base):
+    """独立档案页面；不是 Origin，导入后不会自动进入回声池。"""
+
+    __tablename__ = "archive_pages"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_sources.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    page_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    content_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_file: Mapped[str] = mapped_column(String(1000), nullable=False)
+    processed_file: Mapped[str] = mapped_column(String(1000), nullable=False)
+    page_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    classification_confidence: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )
+    classification_features: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    region_source: Mapped[str] = mapped_column(String(20), nullable=False)
+    preprocess: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+
+    historical_time_precision: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default=TimePrecision.UNKNOWN.value,
+        server_default=TimePrecision.UNKNOWN.value,
+    )
+    historical_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    historical_month: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    historical_day: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+
+    proofread_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=ArchiveProofreadStatus.MISSING.value,
+        server_default=ArchiveProofreadStatus.MISSING.value,
+    )
+    review_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=ModerationStatus.PENDING.value,
+        server_default=ModerationStatus.PENDING.value,
+    )
+    authorization_status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=AuthorizationStatus.MISSING.value,
+        server_default=AuthorizationStatus.MISSING.value,
+    )
+    visibility: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=Visibility.PRIVATE.value,
+        server_default=Visibility.PRIVATE.value,
+    )
+
+    upstream_ocr_status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    upstream_manual_review_status: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    upstream_authorization_status: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    upstream_auth_label: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = _created_at_column()
+    updated_at: Mapped[datetime] = _updated_at_column()
+
+    __table_args__ = (
+        UniqueConstraint(
+            "content_fingerprint", name="uq_archive_pages_content_fingerprint"
+        ),
+        CheckConstraint("length(trim(page_id)) > 0", name="page_id_not_empty"),
+        CheckConstraint("length(page_id) <= 200", name="page_id_length"),
+        CheckConstraint(
+            "length(content_fingerprint) = 64", name="content_fingerprint_length"
+        ),
+        CheckConstraint("length(trim(source_file)) > 0", name="source_file_not_empty"),
+        CheckConstraint(
+            "length(trim(processed_file)) > 0", name="processed_file_not_empty"
+        ),
+        CheckConstraint(
+            "page_type IN ('text', 'mixed', 'image', 'blank')",
+            name="archive_page_type_valid",
+        ),
+        CheckConstraint(
+            "classification_confidence IS NULL OR "
+            "(classification_confidence >= 0 AND classification_confidence <= 1)",
+            name="archive_confidence_range",
+        ),
+        CheckConstraint(
+            "region_source IN ('automatic', 'manual', 'full_page')",
+            name="archive_region_source_valid",
+        ),
+        CheckConstraint(
+            "(historical_time_precision = 'unknown' "
+            "AND historical_year IS NULL AND historical_month IS NULL AND historical_day IS NULL) "
+            "OR (historical_time_precision = 'year' "
+            "AND historical_year IS NOT NULL AND historical_year BETWEEN 1 AND 9999 "
+            "AND historical_month IS NULL AND historical_day IS NULL) "
+            "OR (historical_time_precision = 'month' "
+            "AND historical_year IS NOT NULL AND historical_year BETWEEN 1 AND 9999 "
+            "AND historical_month IS NOT NULL AND historical_month BETWEEN 1 AND 12 "
+            "AND historical_day IS NULL) "
+            "OR (historical_time_precision = 'day' "
+            "AND historical_year IS NOT NULL AND historical_year BETWEEN 1 AND 9999 "
+            "AND historical_month IS NOT NULL AND historical_month BETWEEN 1 AND 12 "
+            "AND historical_day IS NOT NULL AND historical_day BETWEEN 1 AND 31)",
+            name="archive_historical_time_consistent",
+        ),
+        CheckConstraint(
+            f"proofread_status IN ({values_for(ArchiveProofreadStatus)})",
+            name="proofread_status_valid",
+        ),
+        CheckConstraint(
+            f"review_status IN ({values_for(ModerationStatus)})",
+            name="review_status_valid",
+        ),
+        CheckConstraint(
+            f"authorization_status IN ({values_for(AuthorizationStatus)})",
+            name="authorization_status_valid",
+        ),
+        CheckConstraint(
+            f"visibility IN ({values_for(Visibility)})",
+            name="visibility_valid",
+        ),
+        Index("ix_archive_pages_source", "source_id"),
+        Index("ix_archive_pages_page_id", "page_id"),
+    )
+
+
+class ArchiveFile(Base):
+    """受保护档案文件：原图、完整页面图或分区图；磁盘只存内容寻址副本。"""
+
+    __tablename__ = "archive_files"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    archive_page_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    ordinal: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    display_name: Mapped[str] = mapped_column(String(1000), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    media_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    box_x: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    box_y: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    box_width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    box_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint(
+            "archive_page_id", "role", "ordinal", name="uq_archive_files_role_ordinal"
+        ),
+        CheckConstraint(f"role IN ({values_for(ArchiveFileRole)})", name="role_valid"),
+        CheckConstraint("ordinal >= 0", name="ordinal_nonnegative"),
+        CheckConstraint(
+            "length(trim(display_name)) > 0", name="display_name_not_empty"
+        ),
+        CheckConstraint("length(trim(storage_key)) > 0", name="storage_key_not_empty"),
+        CheckConstraint("length(sha256) = 64", name="sha256_length"),
+        CheckConstraint("size_bytes > 0", name="size_positive"),
+        CheckConstraint("length(trim(media_type)) > 0", name="media_type_not_empty"),
+        CheckConstraint(
+            "role <> 'region' OR "
+            "(box_x IS NOT NULL AND box_y IS NOT NULL "
+            "AND box_width IS NOT NULL AND box_height IS NOT NULL "
+            "AND box_x >= 0 AND box_y >= 0 AND box_width > 0 AND box_height > 0)",
+            name="archive_region_box_required",
+        ),
+        Index("ix_archive_files_page", "archive_page_id"),
+    )
+
+
+class ArchiveTextVersion(Base):
+    """OCR 原始文本与人工校对版本分开保存，绝不覆盖原始识别结果。"""
+
+    __tablename__ = "archive_text_versions"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    archive_page_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    blocks: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)
+    engine: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    external_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    upstream_updated_at: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("archive_page_id", "kind", name="uq_archive_text_page_kind"),
+        CheckConstraint(
+            f"kind IN ({values_for(ArchiveTextKind)})", name="text_kind_valid"
+        ),
+        Index("ix_archive_text_page", "archive_page_id"),
+    )
+
+
+class ArchiveImportFailure(Base):
+    """失败页面/文件路径/来源冲突的隔离记录；不创建可展示的 ArchivePage。"""
+
+    __tablename__ = "archive_import_failures"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_sources.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    page_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source_file: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    stage: Mapped[str] = mapped_column(String(32), nullable=False)
+    error_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        CheckConstraint(
+            "page_index IS NULL OR page_index > 0", name="page_index_positive"
+        ),
+        CheckConstraint("length(trim(stage)) > 0", name="stage_not_empty"),
+        CheckConstraint("length(trim(error_code)) > 0", name="error_code_not_empty"),
+        CheckConstraint("length(trim(message)) > 0", name="message_not_empty"),
+        Index("ix_archive_failures_source", "source_id"),
     )

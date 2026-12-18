@@ -7,14 +7,57 @@
 ### 计划中
 
 - 阶段 3 后续：全文搜索、收藏/举报、通知、个人档案、时间轴。
-- 阶段 4：漂流本 manifest 导入、OCR 与人工校对、受保护附件。
+- 阶段 4 后续：真实数据的人工校对/审核/授权及发布工作流、可视化删除/回滚。
 - 阶段 5：生产级部署、PostgreSQL 实测、Docker Compose、全面恢复演练。
 - 阶段 6：可配置 AI 适配器（可选、默认关闭）。
+
+## [0.4.0] - 2026-12-18
+
+阶段 4 · 北秋漂流本独立档案导入。功能分支在本地通过自动化、虚构样例和 Edge 真实页面验证；
+**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已创建、初始 CI（含新增预处理 job）全部通过；
+未发布标签/Release，未合并本阶段分支。真实扫描/OCR/数据库未导入或提交。**
+
+### 新增
+
+- 迁移 `0004_archive_import`：`archive_sources`、`archive_pages`、`archive_files`、`archive_text_versions`、
+  `archive_import_failures`；19 张业务表。
+- 管理员 API：`POST /admin/archive/imports/preview`（只读）、`POST /admin/archive/imports`（确认）、
+  `GET /admin/archive/imports`、`GET /admin/archive/imports/{id}`、`GET /admin/archive/pages`、
+  `GET /admin/archive/pages/{id}`、`GET /admin/archive/files/{id}`（管理员会话的受保护图片）。OpenAPI：35 paths / 43 ops。
+- manifest 1.0 严格校验与只读预览：可定位的版本/字段/类型错误在写库前 422；预览返回 `preview_token`；确认必须带
+  `expected_manifest_sha256` 与 `expected_preview_token`，变化时 409，不写库。
+- 独立私有档案：导入固定 `visibility=private`、`review_status=pending`、`authorization_status=missing`；不创建 Origin，
+  不进回声池；上游 `auth_level`/`authorization_status` 仅作 `upstream_*` 标签，绝不当作授权。
+- 文件关联：内容寻址的受保护副本；`original` / `page` / `region` 三类，分区保留 box 与 index，需管理员会话读取。
+- OCR 与人工校对：可选 `ocr_proof/data` 的 `pages`（`merged_text`/`blocks`/`source`）与 `annotations`（`text`/`status`/
+  `meta.date`/`meta.auth_level`/`updated_at`）按 page_id 匹配；两种版本分开保存；历史日期支持未知/年/月/日并校验真实日期；
+  没有 OCR 数据时状态为 missing，不伪造原文。
+- 去重/失败：内容指纹全局唯一（原始、完整页、分区、OCR/校对、日期、分类/元数据）；重复跳转已有页不重复建档；同 manifest
+  摘要下文件/内容变化作为冲突失败；新 manifest 摘要且内容变化允许相同 page_id 新版本，旧版保留。失败/上游错误/重复
+  page_id/越界路径/缺文件等都有 `archive_import_failures` 记录与错误代码，正常页继续导入。
+- 路径安全与来源追溯：安全相对路径解析、根目录/符号链接越界拒绝、可选 input_dir 重定位；批次/内容指纹/相对路径/哈希/
+  分类/预处理元数据均可追溯；API 不返回本地绝对路径，错误消息清洗已知根目录。
+- 前端：`/admin/archive` 只读预览/确认导入/预览页表/失败原因/最近结果/历史列表；`/admin/archive/pages/:id` 私有档案详情
+  （受保护原图、整页图、分区图；OCR 原文与人工校对文本块）；审核后台入口；版本 `v0.4.0`。
+- 预处理脚本兼容性：对用户提供的原脚本做最小修补（`findNonZero` 掩码 dtype、`findContours` 2/3 返回值、
+  `HoughLinesP` (N,1,4)/(N,4) 形状），留原始备份；仓库审查副本在 `preprocessing/`，固定 OpenCV 5.0.0.93 / NumPy 2.4.6。
+- Windows 初学者教程：`docs/17-Windows批量导入教程.md`；技术分析 `docs/15-预处理脚本审查与兼容性.md`、`docs/16-档案导入模块.md`。
+
+### 验证
+
+- 后端 `pytest -q` → **64 passed**（阶段 3 的 58 + `test_archive_import.py` 6）；Ruff check/format 通过。
+- 前端 `npm test` → **10 文件 / 33 passed**；`npm run build`（vue-tsc+Vite）通过；`npm audit` 0。
+- 预处理兼容测试 **5 passed**（虚构合成 PNG/倾斜线/四边形/CLI manifest），系统 Python 实测 OpenCV 5.0.0.93 + NumPy 2.4.6；
+  CI 使用同版本 headless 轮子。
+- 真实 Edge 用虚构样例验证：管理员 `/admin/archive` 填 manifest/输出/OCR 路径 → 预览“可新增 1 / 失败 2” → 确认导入
+  “新增 1 / 重复 0 / 失败 2” → 详情页显示原图、完整页、分区图、OCR 原文、人工校对、历史日期、私有/待审核/未授权。
+- 真实数据库从 `0003_discovery` 升到 `0004_archive_import`（不删库）；临时库/模型一致性/降级再升级通过。
 
 ## [0.3.0] - 2026-12-18
 
 阶段 3 · 回声池与内容发现。已在功能分支通过本地自动化、虚拟样例和 Edge 真实页面验证；
-**[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7) 已创建、初始 CI 全部通过；未发布标签/Release，未合并本阶段分支。**
+**由项目所有者确认合并：[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7) 于 2026-12-18T02:00:12Z
+合并，merge `62ee2fe`；未发布标签/Release。**
 
 ### 新增
 

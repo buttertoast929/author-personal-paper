@@ -92,8 +92,18 @@ export function authorLabel(author: { display_name: string; username: string } |
 }
 
 export function statusTone(status: string): string {
-  if (["approved", "granted", "active"].includes(status)) return "ok";
+  if (["approved", "granted", "active", "done"].includes(status)) return "ok";
   if (["rejected", "revoked", "archived"].includes(status)) return "danger";
-  if (["pending", "changes_requested", "missing", "expired"].includes(status)) return "warm";
+  if (["pending", "changes_requested", "missing", "expired", "draft", "needs_review"].includes(status)) return "warm";
   return "neutral";
+}
+
+export function proofreadLabel(status: string): string {
+  const labels: Record<string, string> = {
+    missing: "未提供人工校对",
+    draft: "校对草稿",
+    needs_review: "校对存疑",
+    done: "人工校对完成",
+  };
+  return labels[status] ?? status;
 }

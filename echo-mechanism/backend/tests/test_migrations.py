@@ -28,6 +28,11 @@ CORE_TABLES = {
     "user_topic_preferences",
     "origin_views",
     "discovery_settings",
+    "archive_sources",
+    "archive_pages",
+    "archive_files",
+    "archive_text_versions",
+    "archive_import_failures",
 }
 
 

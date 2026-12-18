@@ -6,12 +6,12 @@ import { useSystemStore } from "./system";
 const healthyPayload = {
   status: "ok",
   service: "回声机制 API",
-  version: "0.3.0",
+  version: "0.4.0",
   checked_at: "2026-12-17T12:00:00Z",
   database: {
     status: "ok",
     dialect: "sqlite",
-    schema_revision: "0003_discovery",
+    schema_revision: "0004_archive_import",
     detail: null,
   },
 };

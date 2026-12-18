@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.admin import router as admin_router
+from app.api.archive import router as archive_router
 from app.api.auth import router as auth_router
 from app.api.echoes import router as echoes_router
 from app.api.health import router as health_router
@@ -36,8 +37,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="回声机制 API",
         summary="让每一段被留下的文字，都有可能在未来得到回应。",
         description=(
-            "回声机制阶段 3 API：在账号认证、原声、审核授权、回声关系树与延迟公开之上，"
-            "新增先权限过滤、后评分的回声池与内容发现。所有权限由后端统一判断。"
+            "回声机制阶段 4 API：在账号认证、原声、审核授权、回声关系树、延迟公开与"
+            "回声池内容发现之上，新增北秋漂流本 manifest 独立档案导入（默认私有、预览后导入）。"
         ),
         version=app_settings.app_version,
         lifespan=lifespan,
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(origins_router, prefix="/api/v1")
     application.include_router(echoes_router, prefix="/api/v1")
     application.include_router(admin_router, prefix="/api/v1")
+    application.include_router(archive_router, prefix="/api/v1")
     application.include_router(pool_router, prefix="/api/v1")
     application.include_router(pool_admin_router, prefix="/api/v1")
 
