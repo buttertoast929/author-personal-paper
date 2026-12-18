@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 
-import { apiRequest } from "@/api/client";
-import type { Echo, EchoListResponse } from "@/api/types";
+import { fetchAllPages } from "@/api/pagination";
+import type { Echo } from "@/api/types";
 import {
   formatDateTime,
   moderationLabel,
@@ -59,7 +59,7 @@ async function load(): Promise<void> {
   error.value = "";
   now.value = Date.now();
   try {
-    items.value = (await apiRequest<EchoListResponse>("/echoes/mine?limit=50")).items;
+    items.value = await fetchAllPages<Echo>("/echoes/mine", 50);
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "时间胶囊加载失败。";
   } finally {

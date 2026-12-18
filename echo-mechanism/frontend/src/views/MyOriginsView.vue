@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 
-import { apiRequest } from "@/api/client";
-import type { MyOriginListResponse, OriginDetail } from "@/api/types";
+import { fetchAllPages } from "@/api/pagination";
+import type { OriginDetail } from "@/api/types";
 import {
   authorizationLabel,
   formatDateTime,
@@ -43,7 +43,7 @@ async function load(): Promise<void> {
   loading.value = true;
   error.value = "";
   try {
-    items.value = (await apiRequest<MyOriginListResponse>("/origins/mine?limit=100")).items;
+    items.value = await fetchAllPages<OriginDetail>("/origins/mine", 100);
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "我的原声加载失败。";
   } finally {

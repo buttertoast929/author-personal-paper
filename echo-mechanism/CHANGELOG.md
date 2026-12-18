@@ -4,7 +4,15 @@
 
 ## [未发布]
 
-### 独立质量审计修复（PR #11，待审阅）
+### 我的内容管理列表分页（PR #12，待审阅）
+
+- 修复 P2-07：`MyOriginsView`、`AuthorizationsView`、`MyEchoesView`、`CapsulesView` 不再固定只取第一页 50/100 条，
+  新增 `fetchAllPages` 按 `total/limit/offset` 读取全部页（空页/达到 total 即停止；安全页数上限内避免无限请求）。
+- 新增 7 项前端回归（分页工具 3 + 四个真实页面 4）；前端 39→46 passed，build/audit 通过；不改后端、数据库或权限规则。
+- 接管更新：PR #11 已合并（mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；main CI `50262383142`/`50262383257` success）；
+  README/ROADMAP/docs 12/13/HANDOFF 的旧“PR #11 待审阅”同步纠正。
+
+### 独立质量审计修复（PR #11，已合并）
 
 - P1：修复原声编辑页对非 selected 原声发送空成员名单导致保存 422；后端对空名单宽容，非空成员仍仅 selected 允许。
 - P1：首次本地用户并发注册用 SQLite `BEGIN IMMEDIATE` / PostgreSQL advisory lock 串行化，恰只产生一个 bootstrap admin。
@@ -14,6 +22,7 @@
   修 README 手工命令/Node 25 误放行。
 - P3：偏好接口不再探测私有标签；空白/`#` 标签筛选返回 422 而非 500；docs 补 `npm.cmd`/PowerShell 提示。
 - 新增 16 项后端测试（65→81）、6 项前端测试（33→39）；详见 [测试与修复报告](docs/测试与修复报告.md)。
+  PR #11 已由项目所有者合并：mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；合并后 main CI success。
 
 ### 合并后补丁（PR #10，已合并）
 

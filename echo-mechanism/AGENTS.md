@@ -22,8 +22,10 @@
   阶段 4（北秋漂流本独立档案导入）的 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)（merge `a8da7fcc`）
   及合并后补丁 [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10)（merge `0cabff43`，读 `ocr_proof`
   归档校对快照）均已由所有者合并；合并后 main CI success。
-  **当前待审阅的是**独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11)（分支
-  `fix/quality-audit-phase4`），未合并、未发标签/Release；审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
+  独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11) 已由所有者合并
+  （mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；合并后 main CI success）。
+  **当前待审阅的是**接管后按审计优先级推进的 P2-07 修复 [PR #12](https://github.com/buttertoast929/author-personal-paper/pull/12)
+  （分支 `fix/owned-list-pagination`：我的内容列表读取全部分页），未合并、未发标签/Release；审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
 - 后端：Python 3.11–3.14（本机 3.11/3.12 实测，CI 3.11–3.14）、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、

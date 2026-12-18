@@ -2,10 +2,10 @@
 import { onMounted, ref } from "vue";
 
 import { apiRequest } from "@/api/client";
+import { fetchAllPages } from "@/api/pagination";
 import type {
   Authorization,
   AuthorizationListResponse,
-  MyOriginListResponse,
   OriginDetail,
 } from "@/api/types";
 import {
@@ -26,7 +26,7 @@ const histories = ref<Record<string, Authorization[]>>({});
 
 async function load(): Promise<void> {
   try {
-    origins.value = (await apiRequest<MyOriginListResponse>("/origins/mine?limit=100")).items;
+    origins.value = await fetchAllPages<OriginDetail>("/origins/mine", 100);
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "授权信息加载失败。";
   } finally {
