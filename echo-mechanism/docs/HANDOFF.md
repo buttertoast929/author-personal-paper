@@ -1,6 +1,6 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-18 · 阶段 4 已合并；正在进行/等待审阅的是**独立质量审计修复 PR #11**。
+最后更新：2026-12-18 · 阶段 4 与质量审计修复已合并；当前等待审阅的是**P2-07 列表分页修复 PR #12**（接管后的下一优先级任务）。
 
 ## 1. 三分钟摘要
 
@@ -11,16 +11,20 @@
   - 阶段 2 PR #5：2026-12-18T01:11:29Z，merge `93ca29d`；
   - 阶段 3 PR #7：2026-12-18T02:00:12Z，merge `62ee2fe`；合并后 Echo CI run `50205774272`、tests `50205774169` success；
   - **阶段 4 PR #9**：mergedAt **2026-12-18T02:36:59Z**，merge **`a8da7fccc92c1161bdcc3d1db3e93bd18fd84ca5`**；合并后 Echo CI `50210797546`、tests `50210797549` success；
-  - **OCR 归档快照补丁 PR #10**：mergedAt **2026-12-18T03:25:48Z**，merge **`0cabff4336fe7a2dbfe5cd7005575e2daef3600c`**（当前 main）；
-    合并后 Echo CI push `50217088315`、tests push `50217088370` success。不要再把 PR #10 写成待审阅。
-- **当前待审阅**：分支 **`fix/quality-audit-phase4`** → **[PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11)**
-  `fix: Echo Mechanism 阶段 4 质量审计修复与回归`。基于 main `0cabff43`；**OPEN、未合并、未发 Release/标签**。
-  初始代码 head `e8ffd38` 的 Echo CI 全绿：后端 3.11/3.12/3.13/3.14、前端、预处理、Windows 环境检查 job；
-  后续文档同步提交的最终 head 以 PR #11 最新检查为准（见第 4 节）。
+  - **OCR 归档快照补丁 PR #10**：mergedAt **2026-12-18T03:25:48Z**，merge **`0cabff4336fe7a2dbfe5cd7005575e2daef3600c`**；
+    合并后 Echo CI push `50217088315`、tests push `50217088370` success。
+  - **独立质量审计修复 PR #11**：mergedAt **2026-12-18T09:03:07Z**，merge **`cea104c82e9ea65fbc3dc28a799260314600cb8b`**（当前 main）；
+    合并后 Echo CI `50262383142`、tests `50262383257` success；其最终 head `525098b` 的 22 项检查全部通过。不要再写 PR #11 待审阅。
+- **当前待审阅（接手后下一优先级 P2-07）**：分支 **`fix/owned-list-pagination`** → **[PR #12](https://github.com/buttertoast929/author-personal-paper/pull/12)**
+  `fix: 我的内容管理列表分页加载全部记录`。基于 main `cea104c`；**OPEN、未合并、未发 Release/标签**。
+  四个“我的内容”视图不再固定只取第一页 50/100 条；新增 `api/pagination.ts::fetchAllPages` 按 `total/limit/offset`
+  读取全部分页（空页/到 total/安全页数上限停止）与 7 项前端回归；前端 **13 文件 46 passed**、build/audit 通过。
+  PR 初始代码 head 的 CI 与文档同步后的最终 head 以 PR #12 最新检查为准。
 - **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)；
   Milestone #4 `Echo Mechanism v0.4.0`；旧 Issue #6/Milestone #3 保留。
 - **当前版本/数据**：`v0.4.0`；迁移 `0004_archive_import`，19 张业务表；OpenAPI 35 paths / 43 ops。
-- **本轮审计交付**：[测试与修复报告](测试与修复报告.md)（逐项证据、修复内容、验证命令、实际结果、未解决项）。
+- **交付**：[测试与修复报告](测试与修复报告.md)（逐项证据、修复内容、验证命令、实际结果、未解决项）；
+  接管更新已写入报告顶部。上次全量测试：后端 **81**（Python3.11/3.12）、前端 **46**（13 files）、预处理 **5**。
 
 ## 2. 本轮（独立质量审计）做了什么
 
@@ -44,7 +48,8 @@
   `test_backup.py` 的完整备份恢复+失败清理；前端 `OriginEditorView.spec.ts`（2）、Auth store +2、
   archived/退出 app 级 +2、归档详情 URL 绝对地址断言、`apiUrl` 导出。
 - **真实运行结果**：Python 3.11.3 全套 **81 passed**（40.07s）；Python 3.12.14 临时 venv（本地 App Control
-  阻止 cp312 SQLAlchemy 扩展后按 setup 的纯 Python 回退重装）**81 passed**（39.94s）；前端 **11 文件 39 passed**；
+  阻止 cp312 SQLAlchemy 扩展后按 setup 的纯 Python 回退重装）**81 passed**（39.94s）；审计时前端 **11 文件 39 passed**；
+  接管后 P2-07 修复新增 7 项 → 前端 **13 文件 46 passed**（build 71 modules/734ms、audit 0）。
   build 通过（70 modules，676ms）；npm audit 0；预处理 **5 passed**；Ruff check/format 通过；pip check 无冲突；
   `check_environment.bat --no-pause` 实跑 exit 0；备份/编辑/退出/归档/并发/过滤等定向回归全部通过。
 - **Echo CI（PR #11 初始代码 head e8ffd38）全部 success**：PR run **50219853164**（7 个 job：后端 3.11 37s、
@@ -101,7 +106,7 @@
   上游 `auth_level`/manifest authorization 只作 `upstream_*` 标签，不能授权；不创建 Origin、不进回声池。
 - **质量审计遗留（详见报告 §8）**：
   - P2-01 成员添加 `member_identifiers` 可枚举账号并回显 display_name/username（需邀请令牌/不可枚举 ID 的设计改动，未修）；
-  - P2-07 我的原声/回声等固定 50/100 无分页；P2-08 展示时区只在部分页面生效；
+  - P2-07 原固定 50/100 列表限制已由 PR #12 修复（待审阅）；P2-08 展示时区只在部分页面生效；
   - P2-12 Windows 原生 ARM64 不支持 psycopg-binary（仅 x64 wheel）；P3 `parent_echo_id` 存在性差异、
     stale venv 复用、启动失败前端超时不清理本次后端/日志不落盘、错误与空状态同显、Auth ARIA、对比度、近期浏览静默失败等。
   - 无 coverage.py 百分比；真实浏览器多端/PostgreSQL 并发锁/完整 setup Windows CI 未验证；不要将本地/CI 通过当生产验收。
@@ -110,14 +115,14 @@
 - **预处理脚本局限**（docs/15）：启发式阈值/置信度固定、先裁边后透视可能不触发、倾斜>20°忽略、原脚本某些异常不友好；
   没有改原始扫描；3 处最小兼容修补仍保持。用户真实 OCR 数据仅只读预检 10 页；本轮未重读/输出真实内容。
 - **GitHub 操作**：本地 main/origin ref 可能滞后，远程事实以 GitHub API 为准；不要强推/重置/改写已合并 PR。
-  PR #7/#9/#10 均 MERGED；PR #11 待审阅。Issue #6/#8 关闭状态以 GitHub 为准。
+  PR #7/#9/#10/#11 均 MERGED；PR #12 待审阅。Issue #6/#8 关闭状态以 GitHub 为准。
 - **历史 run 仅作历史**：阶段 2/3/4 各合并后 main CI 均 success（见 §1）；PR #11 初始 head CI success；
   最终同步文档后的 head 结果看 PR 页面。不要引用旧“PR #7 OPEN / PR #9 未合并 / PR #10 待审阅”。
 
 ## 6. 下一步（所有者决定）
 
-1. 审阅是否合并 **PR #11**；未经明确确认不合并、不发标签/Release。合并前看其最终 head CI 是否仍全 pass。
-2. 是否按优先级继续处理：成员邀请/账号探测（P2-01）、分页（P2-07）、时区统一（P2-08）、
+1. 审阅是否合并 **PR #12**（P2-07 列表分页）；未经明确确认不合并、不发标签/Release。合并前看其最终 head CI 是否仍全 pass。
+2. 是否按优先级继续处理：成员邀请/账号探测（P2-01，最高优先级待决；需要邀请令牌/不可枚举 ID 的设计决定）、时区统一（P2-08）、
    Windows ARM64/可选 PostgreSQL 依赖（P2-12），以及低危遗留 P3。
 3. 是否在本机用真实预处理输出试导入（用户自己确认范围；先运行 `backup.bat` 生成包含 DB+档案图片的备份；
    先只读预览再确认；初次建议小批）。本轮不代替所有者做真实数据迁移。

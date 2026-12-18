@@ -3,8 +3,9 @@
 欢迎改进「回声机制」。请先读 [AGENTS.md](AGENTS.md) 与 [开发进度](docs/12-开发进度.md)。阶段 2、3 已获所有者确认合并；
 阶段 4（北秋漂流本独立档案导入）的 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)（merge `a8da7fcc`）
 及 OCR 归档校对快照补丁 [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10)（merge `0cabff43`）均已合并；
-当前待审阅的是独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11)（分支
-`fix/quality-audit-phase4`）。阶段 5 尚未开始；不要直接把任何未确认分支改动合并到 `main`。
+独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11) 已合并（merge `cea104c`）；
+当前待审阅的是接管后 P2-07 修复 [PR #12](https://github.com/buttertoast929/author-personal-paper/pull/12)（分支
+`fix/owned-list-pagination`：我的内容管理列表分页加载全部记录）。阶段 5 尚未开始；不要直接把任何未确认分支改动合并到 `main`。
 
 ## 给新贡献者的工作流程
 
@@ -47,7 +48,7 @@ npm run build
 npm audit --audit-level=moderate
 ```
 
-后端 81 项测试、前端 39 项测试、预处理兼容 5 项测试当前通过；前端生产构建通过。所有测试只用虚构数据；
+后端 81 项测试、前端 46 项测试、预处理兼容 5 项测试当前通过；前端生产构建通过。所有测试只用虚构数据；
 **不得提交真实扫描图片、OCR 正文、数据库、密码或 `.env`**。不要只读代码就声称已测试。提交 PR 时请如实写明
 哪些已运行通过、哪些未运行、哪些当前环境无法运行。
 
