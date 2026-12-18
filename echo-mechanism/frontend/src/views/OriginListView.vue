@@ -84,6 +84,9 @@ onMounted(load);
           </RouterLink>
         </h2>
         <p class="origin-card__excerpt">{{ origin.excerpt }}</p>
+        <div v-if="origin.tags.length" class="tag-row">
+          <span v-for="tag in origin.tags" :key="tag" class="tag-chip">#{{ tag }}</span>
+        </div>
         <div class="origin-card__footer">
           <span>{{ authorLabel(origin.author, origin.is_anonymous) }}</span>
           <span>{{ origin.echo_count }} 条回声</span>

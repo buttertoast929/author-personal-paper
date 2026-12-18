@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 
+import { apiRequest } from "@/api/client";
+import type { TagListResponse, TopicPreferencesResponse } from "@/api/types";
 import { useAuthStore } from "@/stores/auth";
 import { formatDateTime } from "@/utils/format";
 
@@ -13,6 +15,53 @@ const form = reactive({
 const saving = ref(false);
 const message = ref("");
 const error = ref("");
+const availableTopics = ref<{ name: string; count: number }[]>([]);
+const preferredTags = ref<string[]>([]);
+const topicsLoading = ref(true);
+const topicsSaving = ref(false);
+const topicsMessage = ref("");
+const topicsError = ref("");
+const displayedTopics = computed(() => {
+  const counts = new Map(availableTopics.value.map((tag) => [tag.name, tag.count]));
+  for (const name of preferredTags.value) {
+    if (!counts.has(name)) counts.set(name, 0);
+  }
+  return Array.from(counts, ([name, count]) => ({ name, count }));
+});
+
+async function loadTopics(): Promise<void> {
+  topicsError.value = "";
+  try {
+    const [tagData, preferenceData] = await Promise.all([
+      apiRequest<TagListResponse>("/pool/tags"),
+      apiRequest<TopicPreferencesResponse>("/pool/preferences"),
+    ]);
+    availableTopics.value = tagData.items;
+    preferredTags.value = preferenceData.tags;
+  } catch (caught) {
+    topicsError.value = caught instanceof Error ? caught.message : "主题偏好加载失败。";
+  } finally {
+    topicsLoading.value = false;
+  }
+}
+
+async function saveTopics(): Promise<void> {
+  topicsSaving.value = true;
+  topicsMessage.value = "";
+  topicsError.value = "";
+  try {
+    const saved = await apiRequest<TopicPreferencesResponse>("/pool/preferences", {
+      method: "PUT",
+      body: { tags: preferredTags.value },
+    });
+    preferredTags.value = saved.tags;
+    topicsMessage.value = "主题偏好已保存。它只影响已通过权限过滤的公开原声排序，不会改变任何访问权限。";
+  } catch (caught) {
+    topicsError.value = caught instanceof Error ? caught.message : "主题偏好保存失败。";
+  } finally {
+    topicsSaving.value = false;
+  }
+}
 
 async function save(): Promise<void> {
   saving.value = true;
@@ -31,6 +80,8 @@ async function save(): Promise<void> {
     saving.value = false;
   }
 }
+
+onMounted(loadTopics);
 </script>
 
 <template>
@@ -78,6 +129,35 @@ async function save(): Promise<void> {
           <button class="button button--primary" type="submit" :disabled="saving">{{ saving ? "正在保存……" : "保存个人设置" }}</button>
         </div>
       </form>
+    </div>
+
+    <div class="form-card form-card--top-gap">
+      <p class="eyebrow">回声池主题偏好 · DISCOVERY PREFERENCE</p>
+      <h2>我感兴趣的主题</h2>
+      <p class="field-hint">
+        选择已公开原声使用的主题标签（最多 10 个）。推荐会给命中的已授权公开原声加“主题偏好”分；
+        它只参与排序，不是内容授权，也不会让私密或未公开内容进入回声池。
+      </p>
+      <p v-if="topicsMessage" class="form-message form-message--success" role="status">{{ topicsMessage }}</p>
+      <p v-if="topicsError" class="form-message form-message--error" role="alert">{{ topicsError }}</p>
+      <p v-if="topicsLoading" class="loading-line" role="status">正在读取可选择的主题标签……</p>
+      <form v-else-if="displayedTopics.length" class="form-stack" @submit.prevent="saveTopics">
+        <div class="preference-grid">
+          <label v-for="tag in displayedTopics" :key="tag.name" class="checkbox-field preference-option">
+            <input v-model="preferredTags" type="checkbox" :value="tag.name" />
+            <span>#{{ tag.name }} <small>({{ tag.count }} 段公开原声)</small></span>
+          </label>
+        </div>
+        <p class="field-hint">
+          列表来自公开原声当前使用的标签；已保存的偏好即使暂时没有公开原声也会保留，方便以后再次命中。
+        </p>
+        <div class="form-actions">
+          <button class="button button--primary" type="submit" :disabled="topicsSaving">
+            {{ topicsSaving ? "正在保存……" : "保存主题偏好" }}
+          </button>
+        </div>
+      </form>
+      <p v-else class="field-hint">目前还没有公开原声使用任何主题标签，暂时无法选择偏好；可以先去留下并公开一段原声。</p>
     </div>
   </section>
 </template>

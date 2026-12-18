@@ -33,6 +33,7 @@ const baseOrigin: OriginDetail = {
   published_at: "2026-12-18T08:00:00Z",
   created_at: "2026-12-18T07:00:00Z",
   echo_count: 2,
+  tags: [],
   digitized_at: null,
   is_owner: false,
   can_manage: false,

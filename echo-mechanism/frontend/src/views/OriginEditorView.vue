@@ -27,6 +27,7 @@ const form = reactive({
   publishAtLocal: "",
 });
 const identifiersText = ref("");
+const tagsText = ref("");
 
 function parseOptionalNumber(value: string): number | null {
   if (String(value).trim() === "") return null;
@@ -61,6 +62,7 @@ async function loadExisting(): Promise<void> {
     form.day = origin.content_time.day?.toString() ?? "";
     form.publishAtLocal = toLocalInput(origin.publish_at);
     identifiersText.value = origin.management.members.map((member) => member.username).join("\n");
+    tagsText.value = origin.tags.join("\n");
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "原声读取失败。";
   } finally {
@@ -95,6 +97,7 @@ async function submit(): Promise<void> {
         : parseOptionalNumber(form.day),
     publish_at: fromLocalInput(form.publishAtLocal),
     member_identifiers: form.visibility === "selected" ? splitIdentifiers(identifiersText.value) : [],
+    tag_names: splitIdentifiers(tagsText.value),
   };
   submitting.value = true;
   try {
@@ -131,6 +134,13 @@ onMounted(loadExisting);
       <div class="field">
         <label for="origin-body">正文</label>
         <textarea id="origin-body" v-model="form.body" rows="10" maxlength="20000" placeholder="写下真实属于你的文字（请勿在测试中填写真实隐私资料）。" required></textarea>
+      </div>
+      <div class="field">
+        <label for="origin-tags">主题标签（可选）</label>
+        <textarea id="origin-tags" v-model="tagsText" rows="2" placeholder="例如：旧信、记忆、家书（一行一个，或用逗号分隔，最多 8 个）"></textarea>
+        <p class="field-hint">
+          标签会和原声一起公开展示，用于回声池筛选与“主题偏好”推荐；最多 8 个，统一转成小写。修改标签也会重新审核。
+        </p>
       </div>
 
       <div class="form-grid form-grid--two">
@@ -200,7 +210,7 @@ onMounted(loadExisting);
       </div>
 
       <div v-if="editing" class="notice notice--warm">
-        修改标题、正文、来源或历史时间后，原声会重新回到“待审核”，原先的公开授权会自动撤回；需要再次提交审核并确认授权。
+        修改标题、正文、来源、主题标签或历史时间后，原声会重新回到“待审核”，原先的公开授权会自动撤回；需要再次提交审核并确认授权。
       </div>
 
       <div class="form-actions">

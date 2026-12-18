@@ -46,6 +46,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: "公开原声" },
   },
   {
+    path: "/echo-pool",
+    name: "echo-pool",
+    component: () => import("@/views/EchoPoolView.vue"),
+    meta: { title: "回声池" },
+  },
+  {
+    path: "/discovery-rules",
+    name: "discovery-rules",
+    component: () => import("@/views/DiscoveryRulesView.vue"),
+    meta: { title: "回声池推荐规则" },
+  },
+  {
     path: "/origins/new",
     name: "new-origin",
     component: () => import("@/views/OriginEditorView.vue"),
@@ -98,10 +110,6 @@ export const routes: RouteRecordRaw[] = [
     name: "admin",
     component: () => import("@/views/AdminView.vue"),
     meta: { title: "审核后台", requiresAuth: true, adminOnly: true },
-  },
-  {
-    path: "/echo-pool",
-    redirect: { name: "origins" },
   },
   {
     path: "/roadmap",

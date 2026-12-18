@@ -2407,3 +2407,370 @@ main {
     justify-content: flex-start;
   }
 }
+
+/* ---------- 阶段 3：回声池、推荐解释与偏好 ---------- */
+.pool-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.weight-strip {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 13px 17px;
+  align-items: center;
+  gap: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  background: var(--card);
+}
+
+.weight-strip__title {
+  margin-right: 4px;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.weight-chip {
+  display: inline-flex;
+  padding: 4px 9px;
+  align-items: baseline;
+  gap: 4px;
+  border: 1px solid #d8cebe;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  background: var(--paper);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.weight-chip strong {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.pool-filter-card {
+  margin-bottom: 25px;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+
+.pool-filter-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 0.7fr 1fr;
+  gap: 14px 16px;
+}
+
+.pool-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 17px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px 20px;
+}
+
+.pool-result-line {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 17px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.8;
+}
+
+.pool-result-line p {
+  margin: 0;
+}
+
+.pool-result-line strong {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.pool-card {
+  min-height: 340px;
+}
+
+.pool-card .origin-card__meta {
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.pool-card h2 {
+  margin-top: 13px;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  padding: 2px 8px;
+  border: 1px solid #d9d5c9;
+  border-radius: 2px;
+  color: var(--ink-soft);
+  background: var(--paper);
+  font-size: 0.7rem;
+  line-height: 1.7;
+}
+
+.tag-row--paper {
+  margin: 2px 0 18px;
+}
+
+.pool-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -5px 0 13px;
+  gap: 6px;
+}
+
+.recommendation-box {
+  margin: 0 0 15px;
+  padding: 11px 12px;
+  border: 1px solid #e1d7c6;
+  background: #fbf7ef;
+}
+
+.recommendation-box__score {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+}
+
+.recommendation-box__score strong {
+  color: var(--warm-deep);
+  font-family: var(--serif);
+  font-size: 1.18rem;
+  font-weight: 600;
+}
+
+.recommendation-box ul {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.7;
+  list-style: none;
+}
+
+.recommendation-box li::before {
+  margin-right: 5px;
+  color: var(--warm);
+  content: "·";
+}
+
+.pool-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  padding-top: 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  border-top: 1px dashed #d5c9b6;
+}
+
+.pool-footnote p {
+  flex: 1 1 440px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.85;
+}
+
+.pool-footnote .text-button {
+  border: 0;
+  background: transparent;
+}
+
+.rules-section {
+  margin-top: 36px;
+}
+
+.rules-section .section-heading {
+  margin-bottom: 17px;
+}
+
+.rule-step-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 11px;
+  list-style: none;
+}
+
+.rule-step-list li {
+  display: flex;
+  padding: 17px 19px;
+  align-items: flex-start;
+  gap: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.rule-step-list__number {
+  color: var(--warm);
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.rule-step-list p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.9;
+}
+
+.rules-weight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.rule-weight-card {
+  padding: 20px 21px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.rule-weight-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.rule-weight-card h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.04rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.rule-weight-card__top strong {
+  color: var(--warm-deep);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.rule-weight-bar {
+  height: 5px;
+  margin: 12px 0 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--paper-deep);
+}
+
+.rule-weight-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+}
+
+.rule-weight-card p {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+  font-size: 0.79rem;
+  line-height: 1.85;
+}
+
+.rule-weight-card small {
+  color: var(--warm-deep);
+  font-size: 0.7rem;
+}
+
+.rule-param-list {
+  margin-bottom: 17px;
+}
+
+.rule-note-list {
+  margin: 0;
+  padding: 17px 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.95;
+}
+
+.weight-total--invalid {
+  color: var(--error);
+}
+
+.pool-weight-save-row {
+  justify-content: flex-start;
+}
+
+.pool-weight-save-row strong {
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.preference-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.preference-option {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.preference-option small {
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.form-card--top-gap {
+  margin-top: 21px;
+}
+
+.form-card h2 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+@media (max-width: 980px) {
+  .pool-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .pool-filter-grid,
+  .rules-weight-grid,
+  .preference-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pool-card {
+    min-height: auto;
+  }
+}

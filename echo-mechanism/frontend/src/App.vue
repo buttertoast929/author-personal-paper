@@ -37,6 +37,7 @@ async function handleLogout(): Promise<void> {
 
         <nav class="site-nav site-nav--account" aria-label="主导航">
           <RouterLink to="/" exact-active-class="is-current">首页</RouterLink>
+          <RouterLink to="/echo-pool" active-class="is-current">回声池</RouterLink>
           <RouterLink to="/origins" active-class="is-current">公开原声</RouterLink>
           <template v-if="auth.isAuthenticated">
             <RouterLink to="/me/origins" active-class="is-current">我的原声</RouterLink>
@@ -74,7 +75,7 @@ async function handleLogout(): Promise<void> {
           <p class="site-footer__name">回声机制 <span>Echo Mechanism</span></p>
           <p class="site-footer__line">每一段被留下的文字，都有可能在未来得到回应。</p>
         </div>
-        <p class="site-footer__meta">v0.2.0 · 阶段 2 核心业务</p>
+        <p class="site-footer__meta">v0.3.0 · 阶段 3 回声池与发现</p>
       </div>
     </footer>
   </div>

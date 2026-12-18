@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 
 import { apiRequest } from "@/api/client";
-import type { AdminOverview, Echo, OriginDetail } from "@/api/types";
+import type {
+  AdminOverview,
+  DiscoveryRules,
+  DiscoveryWeights,
+  Echo,
+  OriginDetail,
+} from "@/api/types";
 import {
   authorLabel,
   formatDateTime,
@@ -17,15 +23,79 @@ const message = ref("");
 const busyKey = ref("");
 const originReasons = reactive<Record<string, string>>({});
 const echoReasons = reactive<Record<string, string>>({});
+const rules = ref<DiscoveryRules | null>(null);
+const weightForm = reactive<Record<string, number>>({
+  unanswered: 30,
+  historical_distance: 20,
+  topic_preference: 15,
+  long_undiscovered: 15,
+  anniversary: 10,
+  random_exploration: 10,
+});
+const weightKeys = [
+  "unanswered",
+  "historical_distance",
+  "topic_preference",
+  "long_undiscovered",
+  "anniversary",
+  "random_exploration",
+];
+const weightTotal = computed(() =>
+  weightKeys.reduce((sum, key) => sum + (Number(weightForm[key]) || 0), 0),
+);
+const weightsSaving = ref(false);
+const weightsMessage = ref("");
+const weightsError = ref("");
+
+function syncWeights(rulesData: DiscoveryRules): void {
+  rules.value = rulesData;
+  for (const key of weightKeys) {
+    weightForm[key] = rulesData.weights[key as keyof DiscoveryWeights];
+  }
+}
 
 async function load(): Promise<void> {
   error.value = "";
   try {
-    overview.value = await apiRequest<AdminOverview>("/admin/overview");
+    const [overviewData, rulesData] = await Promise.all([
+      apiRequest<AdminOverview>("/admin/overview"),
+      apiRequest<DiscoveryRules>("/pool/rules"),
+    ]);
+    overview.value = overviewData;
+    syncWeights(rulesData);
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "管理后台加载失败。";
   } finally {
     loading.value = false;
+  }
+}
+
+async function saveWeights(): Promise<void> {
+  weightsMessage.value = "";
+  weightsError.value = "";
+  if (weightTotal.value !== 100) {
+    weightsError.value = "六项推荐权重之和必须为 100。";
+    return;
+  }
+  weightsSaving.value = true;
+  try {
+    const updated = await apiRequest<DiscoveryRules>("/admin/discovery/weights", {
+      method: "PUT",
+      body: {
+        unanswered: Number(weightForm.unanswered),
+        historical_distance: Number(weightForm.historical_distance),
+        topic_preference: Number(weightForm.topic_preference),
+        long_undiscovered: Number(weightForm.long_undiscovered),
+        anniversary: Number(weightForm.anniversary),
+        random_exploration: Number(weightForm.random_exploration),
+      },
+    });
+    syncWeights(updated);
+    weightsMessage.value = "推荐权重已保存并写入审计；它只改变公开候选的排序，不影响任何权限判断。";
+  } catch (caught) {
+    weightsError.value = caught instanceof Error ? caught.message : "推荐权重保存失败。";
+  } finally {
+    weightsSaving.value = false;
   }
 }
 
@@ -91,6 +161,45 @@ onMounted(load);
         <div class="stat-card stat-card--warm"><span>待审核原声</span><strong>{{ overview.pending_origins.length }}</strong></div>
         <div class="stat-card stat-card--warm"><span>待审核回声</span><strong>{{ overview.pending_echoes.length }}</strong></div>
       </div>
+
+      <section v-if="rules" class="admin-section" aria-labelledby="discovery-weights-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">回声池配置 · {{ rules.version }}</p>
+            <h2 id="discovery-weights-title">推荐权重</h2>
+          </div>
+          <p class="section-heading__note">
+            先做权限过滤，再按权重计算 0–100 的排序分。权限、授权、审核、公开时间与近期浏览去重不由这里控制。
+            <RouterLink class="inline-link inline-link--small" :to="{ name: 'discovery-rules' }">查看完整规则</RouterLink>
+          </p>
+        </div>
+        <p v-if="weightsMessage" class="form-message form-message--success" role="status">{{ weightsMessage }}</p>
+        <p v-if="weightsError" class="form-message form-message--error" role="alert">{{ weightsError }}</p>
+        <form class="form-card form-stack" @submit.prevent="saveWeights">
+          <div class="form-grid form-grid--three">
+            <div v-for="component in rules.components" :key="component.key" class="field">
+              <label :for="`pool-weight-${component.key}`">{{ component.label }}</label>
+              <input
+                :id="`pool-weight-${component.key}`"
+                v-model.number="weightForm[component.key]"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                :aria-describedby="`pool-weight-hint-${component.key}`"
+              />
+              <p :id="`pool-weight-hint-${component.key}`" class="field-hint">{{ component.description }}</p>
+            </div>
+          </div>
+          <div class="action-row pool-weight-save-row">
+            <strong :class="{ 'weight-total--invalid': weightTotal !== 100 }">合计：{{ weightTotal }}%</strong>
+            <span class="muted-text">六项之和必须恰好为 100；初始权重为 30/20/15/15/10/10。</span>
+            <button class="button button--primary button--small" type="submit" :disabled="weightsSaving || weightTotal !== 100">
+              {{ weightsSaving ? "正在保存……" : "保存推荐权重" }}
+            </button>
+          </div>
+        </form>
+      </section>
 
       <section class="admin-section" aria-labelledby="pending-origins-title">
         <div class="section-heading">
