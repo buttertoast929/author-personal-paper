@@ -1,6 +1,6 @@
 @echo off
-rem 内部辅助脚本：依次尝试 Windows Python Launcher 与 PATH 中的 python。
-rem 成功后在本脚本调用者的环境中设置 PYTHON_CMD 和 PYTHON_VERSION。
+rem Internal helper: prefer the Windows Python Launcher, then python on PATH.
+rem Sets PYTHON_CMD and PYTHON_VERSION in the caller environment.
 set "PYTHON_CHECK=%~dp0python_ok.py"
 set "PYTHON_CMD="
 set "PYTHON_VERSION="

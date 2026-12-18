@@ -15,10 +15,12 @@
 
 若其中记录与代码、Git 或测试结果不一致，先以可验证事实为准并在进度文档说明，不要沿用过期结论。
 
-## 当前基线（2026-12-17）
+## 当前基线（2026-12-18）
 
-- 版本：`v0.1.0`，已完成阶段 0（初始化与文档）和阶段 1（最小可运行系统）。
-- 分支：`feature/echo-mechanism-phase-0-1`；稳定分支是 `main`，未经项目所有者确认不得合并。
+- 版本：`v0.1.0`，已完成阶段 0（初始化与文档）和阶段 1（最小可运行系统）；PR #2 已被项目所有者合并到 `main`
+  （合并提交 `b0d8f7d`）。
+- 当前修复分支：`fix/windows-batch-ascii`（PR #3，修复真实中文终端中的批处理 UTF-8 解析错位）；稳定分支是 `main`，
+  未经项目所有者确认不得合并。PR #3 合并前，使用修复分支或已包含修复的工作副本。
 - 后端：Python 3.11+、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；只有健康检查业务接口。
 - 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态，其余入口是明确标注的计划页。
 - 阶段 2 起才实现注册登录、原声、回声、权限、审核、授权、时间胶囊等核心业务。
@@ -51,7 +53,8 @@
   `.\.venv\Scripts\python.exe -m pytest -q`、`ruff check .`、`ruff format --check .`、`alembic upgrade head`。
 - 前端在 `echo-mechanism/frontend` 运行：`npm test`、`npm run build`。
 - Windows 脚本必须：使用相对脚本位置的路径、兼容中文/空格、不要求管理员、不改系统 PATH、不覆盖已有 `.env`、
-  不删除或重建已有数据库、出错后窗口保留。`.bat` 必须保持 CRLF（`.gitattributes` 已规定）。
+  不删除或重建已有数据库、出错后窗口保留。`.bat` 入口必须**只含 ASCII**、无 BOM、CRLF；中文提示和复杂逻辑
+  由 Python 脚本输出，禁止把中文写回 `.bat`（cmd 在中文代码页下可能把 UTF-8 注释/echo 截断成命令）。
 - 每完成一个模块都要更新 `docs/12-开发进度.md`、`docs/13-已知问题.md`、`docs/HANDOFF.md` 和 `CHANGELOG.md`。
 - 报告测试结果时区分：已运行并通过 / 已运行但失败 / 尚未运行 / 当前环境无法运行；不得把读代码说成已验证。
 - 提交采用 `feat:`、`fix:`、`docs:`、`test:`、`refactor:`、`chore:` 前缀，一次提交一个独立可验证的改动。
