@@ -16,12 +16,15 @@ npm --version
 
 本项目要求：
 
-- **Python 3.11 或更高版本**。推荐安装 python.org 的 Windows 安装包，安装时勾选 “Add python.exe to PATH”。
-  `py -3 --version` 正常类似 `Python 3.11.3`；有多个 Python 时优先用 Windows Python Launcher 选择最新的
-  Python 3，高版本（如 3.12、3.13）也满足要求。
-- **Node.js 24 LTS 或更新版本，最低 24.15.0**，从 <https://nodejs.org/> 下载 Windows 安装包。
+- **Python 3.11–3.14**。推荐安装 python.org 的 Windows 安装包，安装时勾选 “Add python.exe to PATH”。
+  `py -3 --version` 正常类似 `Python 3.11.3`；本机已实测 3.11/3.12，CI 验证 3.11–3.14；更高版本尚未验证。
+  原生 Windows ARM64 目前不在支持范围（PostgreSQL 驱动 wheel 仅提供 x64）。
+- **Node.js 24 LTS（最低 24.15.0）或 Node.js 26 及以上**，从 <https://nodejs.org/> 下载 Windows 安装包。
+  **Node.js 25 被前端依赖（jsdom/vitest/npm）排除**，不要安装 25；若当前是 25，请改为 24 LTS 或 26+。
 - **npm 12.2.3 或更高版本**，通常随新版 Node.js 一起安装。若 `npm --version` 低于 12.2.3，在命令提示符运行：
   `npm install -g npm@12.2.3`。这条命令需要能访问互联网，安装后关闭并重新打开命令窗口。
+  在 Windows PowerShell 中，如果 `npm --version` 报“禁止运行脚本 / npm.ps1”（执行策略），请改用 `npm.cmd --version`
+  和 `npm.cmd install -g npm@12.2.3`，或使用“命令提示符”；**不要**关闭系统执行策略或安全功能。
 
 如果命令显示“不是内部或外部命令”，说明程序没安装或没加入 PATH。重新安装并勾选相应选项，然后**重新打开**
 命令窗口。项目脚本不会自动修改你的系统 PATH，也不会安装 Python/Node 本体。
@@ -61,7 +64,7 @@ cd "C:\你的文件夹位置\echo-mechanism"
 如果某个版本不满足，窗口会保留中文错误和暂停；按提示升级对应程序。常见文案包括：
 
 - “没有找到 Python 3.11 或更高版本”：安装/修复 Python，确保 `py` 或 `python` 可用并重开窗口。
-- “没有找到 Node.js”或“需要 24.15.0 或更高版本”：安装 Node.js 24 LTS 最新版后重开窗口。
+- “没有找到 Node.js”或 Node.js 25/低于 24.15.0：安装 Node.js 24 LTS 最新版（至少 24.15.0）或 26+ 后重开窗口。
 - “没有找到 npm”或“需要 12.2.3 或更高版本”：重装最新版 Node，或运行上面的 npm 升级命令。
 
 ## 3. 第一次安装与初始化
@@ -150,19 +153,22 @@ cd "C:\你的文件夹位置\echo-mechanism"
 
 没有测试数据时，“公开原声”为空是正常；不要为了让列表有内容而填真实资料或直接改数据库。
 
-## 5. 备份数据库
+## 5. 备份数据库与档案图片
 
 需要保留一份可靠副本时，在终端的 `echo-mechanism>` 提示符后运行 `.\scripts\backup.bat`。窗口正常显示：
 
 ```text
 [完成] 备份已保存并通过完整性校验。
-备份文件：...\echo-mechanism\backups\echo-mechanism-YYYYMMDD-HHMMSS.db
+数据库备份：...\echo-mechanism\backups\echo-mechanism-YYYYMMDD-HHMMSS.db
+档案图片副本：...\echo-mechanism\backups\echo-mechanism-YYYYMMDD-HHMMSS-archive_files
+恢复时必须把数据库备份和这个图片目录一起恢复；缺一会导致档案图片无法读取。
 ```
 
-`backup.bat` 只备份 SQLite 数据库；阶段 4 的受保护档案图片副本位于 `data\archive_files`，如需迁移/完整归档，
-请关闭服务后把该目录与数据库快照一起复制保存（两者都要按敏感资料保管，不能提交 Git）。
-
-备份只读取当前 SQLite，不会改动正在使用的内容；`backups` 不提交到 Git。恢复步骤与风险见
+`backup.bat` 通过 SQLite 在线备份生成数据库快照；如数据库有档案图片关联，会校验并复制受保护的
+`data\archive_files`（或 `ECHO_ARCHIVE_STORAGE_DIR`）到同名的 `-archive_files` 目录。任一片缺失、大小或
+SHA-256 不一致会报错并删除半套数据库备份，不会假装成功；没有档案图片时只生成数据库备份。
+备份只读取数据，不会改动正在使用的内容；`backups` 不提交到 Git。恢复时必须把数据库备份和图片目录
+**一起**恢复（两者都要按敏感资料保管，不能提交 Git）。恢复步骤与风险见
 [09 · 部署教程](09-部署教程.md) 的“备份与恢复”。备份可能包含个人数据，请妥善保管，不要上传公开仓库。
 
 ## 6. 常见问题排查

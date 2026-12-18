@@ -2,7 +2,7 @@
 
 > 每一段被留下的文字，都有可能在未来得到回应。
 
-**版本：v0.4.0（阶段 4 · 北秋漂流本档案导入）** · **当前状态：阶段 0/1/2/3 已合并；阶段 4 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已由项目所有者合并（merge `a8da7fcc`，2026-12-18T02:36:59Z）；合并后 [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10) 补充 OCR 归档校对快照兼容，等待审阅，未合并。**
+**版本：v0.4.0（阶段 4 · 北秋漂流本档案导入）** · **当前状态：阶段 0/1/2/3 已合并；阶段 4 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 及合并后补丁 [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10) 均已由项目所有者合并（main `0cabff43`）；独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11) 等待审阅，未合并。详见 [测试与修复报告](docs/测试与修复报告.md)。**
 
 「回声机制」是一个为数字记忆、历史文字保存、跨时间回应和内容关联而准备的中文互动系统。
 它开始承接北秋手写漂流本数字化项目的预处理输出，并提供独立、默认私有的档案导入模块。
@@ -34,7 +34,7 @@
   不自动创建原声、不会自动进入回声池；不调用外部 AI。详见 [Windows 批量导入教程](docs/17-Windows批量导入教程.md)。
 - 中文首页继续实时读取后端健康检查；真实业务页面全部调用后端 `/api/v1` 与 SQLite，没有静态假数据。
 - 19 张业务表（阶段 3 的 14 张 + 5 张档案导入表）、迁移 `0004_archive_import`、Windows 启动/备份脚本、
-  后端 65 项、前端 33 项与预处理兼容 5 项自动化测试、Ruff/类型检查/生产构建。
+  质量审计后后端 81 项、前端 39 项与预处理兼容 5 项自动化测试、Ruff/类型检查/生产构建。
 
 ## 现在还不能做什么
 
@@ -48,8 +48,10 @@
 
 你需要先自行安装：
 
-1. **Python 3.11 或更高版本**（推荐从 python.org 安装，安装时勾选加入 PATH）。
-2. **Node.js 24 LTS 或更新版本，最低 24.15.0**。
+1. **Python 3.11–3.14**（推荐从 python.org 安装，安装时勾选加入 PATH；本机 3.11/3.12 实测，
+   CI 还验证 3.13/3.14；更高版本尚未验证）。Windows 原生 ARM64 目前不在支持范围（PostgreSQL 驱动 wheel 仅 x64）。
+2. **Node.js 24 LTS（最低 24.15.0）或 Node.js 26 及以上**。**不要使用 Node.js 25**：前端依赖明确不支持 25，
+   环境检查会提示改用 24 LTS 或 ≥26。
 3. **npm 12.2.3 或更高版本**（新版 Node.js 通常附带；若版本不够，在安装 Node 后打开新的命令窗口运行
    `npm install -g npm@12.2.3`）。
 
@@ -72,7 +74,8 @@
 | 接口文档 | <http://127.0.0.1:8000/docs> |
 
 要停止服务，分别在后端、前端两个窗口按 `Ctrl+C`，或直接关闭这两个窗口。
-每一步会看到什么、出错怎么办，请按 [Windows 安装教程](docs/08-Windows安装教程.md) 操作。
+   PowerShell 若提示 `npm.ps1` 被执行策略禁止，请用 `npm.cmd`（或改在命令提示符中执行）；不要关闭系统安全功能。
+   每一步会看到什么、出错怎么办，请按 [Windows 安装教程](docs/08-Windows安装教程.md) 操作。
 
 ### 第一次打开后怎样走完一遍
 
@@ -134,7 +137,7 @@ Author Persona Lab 的命令混用。
 后端（在 `echo-mechanism\backend` 目录执行）：
 
 ```powershell
-py -3.11 -m venv .venv
+py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip==26.3.1
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
 .\.venv\Scripts\python.exe -m alembic upgrade head
@@ -147,10 +150,10 @@ py -3.11 -m venv .venv
 前端（在 `echo-mechanism\frontend` 目录执行）：
 
 ```powershell
-npm ci
-npm test
-npm run build
-npm run dev
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+npm.cmd run dev
 ```
 
 预处理脚本的兼容测试（需已安装 OpenCV / NumPy，见其 `requirements.txt`）：
@@ -174,6 +177,7 @@ Ubuntu/Linux 上的等价命令与部署边界见 [部署教程](docs/09-部署�
 - [14 · 回声池与推荐规则](docs/14-回声池与推荐规则.md)：候选顺序、六项权重公式、筛选、去重与可配置规则。
 - [07 · 权限与隐私](docs/07-权限与隐私.md)：公开条件、匿名边界、时间胶囊和实际已验证的保护。
 - [12 · 开发进度](docs/12-开发进度.md)：本轮实际执行了什么、测试结果和下一步。
+- [测试与修复报告](docs/测试与修复报告.md)：20 项质量检查、P0–P3 问题、修复内容、实际结果与尚未解决问题。
 - [HANDOFF](docs/HANDOFF.md)：下一次接手的同事或 AI 应该先做什么。
 
 ## 版本与许可

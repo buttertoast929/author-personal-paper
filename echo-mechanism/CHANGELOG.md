@@ -4,10 +4,22 @@
 
 ## [未发布]
 
-### 合并后补丁（PR #10，待审阅）
+### 独立质量审计修复（PR #11，待审阅）
+
+- P1：修复原声编辑页对非 selected 原声发送空成员名单导致保存 422；后端对空名单宽容，非空成员仍仅 selected 允许。
+- P1：首次本地用户并发注册用 SQLite `BEGIN IMMEDIATE` / PostgreSQL advisory lock 串行化，恰只产生一个 bootstrap admin。
+- P1：备份现在复制并校验档案图片副本；失败删除半套数据库备份，成功时独立目录恢复实测可通过受保护文件接口读取。
+- P2：档案图片 URL 跟随 `VITE_API_BASE_URL`；关系树取满 20 层；编辑加载失败隐藏空白表单；退出失败保留登录态并提示、
+  成功回首页卸载残留管理员视角数据；归档原声隐藏无效按钮/回复表单；CI 加 Python 3.11–3.14 矩阵与 Windows batch job；
+  修 README 手工命令/Node 25 误放行。
+- P3：偏好接口不再探测私有标签；空白/`#` 标签筛选返回 422 而非 500；docs 补 `npm.cmd`/PowerShell 提示。
+- 新增 16 项后端测试（65→81）、6 项前端测试（33→39）；详见 [测试与修复报告](docs/测试与修复报告.md)。
+
+### 合并后补丁（PR #10，已合并）
 
 - 兼容 `ocr_proof` 已归档页面：活动 `annotations` 缺失时回退 `data/archives/batch_*` 的冻结人工校对快照，
-  保存 `archived_at` 与 `engine=ocr_proof_archive`；归档快照无 raw OCR 时不伪造；新增第 7 个后端档案测试（总计 65）。
+  保存 `archived_at` 与 `engine=ocr_proof_archive`；归档快照无 raw OCR 时不伪造；新增第 7 个后端档案测试（当时总计 65）。
+  PR #10 已由项目所有者合并：mergedAt 2026-12-18T03:25:48Z，merge `0cabff43`；合并后 main CI success。
 
 ### 计划中
 

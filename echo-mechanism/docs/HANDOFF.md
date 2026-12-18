@@ -1,132 +1,135 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-18 · 阶段 4 北秋漂流本独立档案导入（已合并；OCR 归档快照补丁 PR #10 待审阅）
+最后更新：2026-12-18 · 阶段 4 已合并；正在进行/等待审阅的是**独立质量审计修复 PR #11**。
 
 ## 1. 三分钟摘要
 
 - **仓库/位置**：`buttertoast929/author-personal-paper` 的 `echo-mechanism/` 子项目；外层 Author Persona Lab 未改。
-  仓库未改名/改可见性/另建仓库。
-- **已合并基线**：PR #2 `b0d8f7d`、PR #3（批处理，2026-12-18T00:29:38Z，main `f77bc14`）、阶段 2 PR #5
-  （2026-12-18T01:11:29Z，merge `93ca29d`）。**阶段 3 PR #7 已由所有者确认合并**：
-  mergedAt **2026-12-18T02:00:12Z（北京时间 10:00:12）**，mergedBy `buttertoast929`，
-  merge **`62ee2fe1240d4066ffd0b065474eabcdcf0134df`**；合并后 main 的 Echo CI run `50205774272` 与原 tests
-  run `50205774169` success。不要再写“PR #7 OPEN/等待审阅”。
-- **阶段 4 已由项目所有者合并**：**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)** 状态
-  **MERGED**，mergedAt **2026-12-18T02:36:59Z**，merge **`a8da7fccc92c1161bdcc3d1db3e93bd18fd84ca5`**（head `bfd9d3ea`）；
-  合并后 main CI Echo run `50210797546`、外层 tests run `50210797549` success；未发标签/Release。
-- **当前开发分支/待审阅 PR**：`fix/echo-archive-ocr-snapshots` → [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10)
-  `fix: 导入 ocr_proof 已归档的人工校对快照`（OPEN，head `3b1f629`，等待项目所有者审阅；**未合并**）。
-  这是合并后只读预检发现归档 OCR 缺口而加的后续兼容修复，基于 main `a8da7fcc`，不改写已合并 PR。
-- **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)
-  `Echo Mechanism 阶段 4：北秋漂流本独立档案导入`；Milestone #4 `Echo Mechanism v0.4.0`。
-  旧 Issue #6/Milestone #3（阶段 3）保留。
-- **当前版本**：`v0.4.0`；后端 65 tests、前端 33 tests、预处理兼容 5 tests；迁移 `0004_archive_import`；19 张表。
+  仓库未改名/改可见性/另建仓库。项目版本仍为 `v0.4.0`，未创建新 Release/标签。
+- **已合并到 main**：
+  - PR #2 `b0d8f7d`，PR #3（批处理 ASCII/CRLF）2026-12-18T00:29:38Z；
+  - 阶段 2 PR #5：2026-12-18T01:11:29Z，merge `93ca29d`；
+  - 阶段 3 PR #7：2026-12-18T02:00:12Z，merge `62ee2fe`；合并后 Echo CI run `50205774272`、tests `50205774169` success；
+  - **阶段 4 PR #9**：mergedAt **2026-12-18T02:36:59Z**，merge **`a8da7fccc92c1161bdcc3d1db3e93bd18fd84ca5`**；合并后 Echo CI `50210797546`、tests `50210797549` success；
+  - **OCR 归档快照补丁 PR #10**：mergedAt **2026-12-18T03:25:48Z**，merge **`0cabff4336fe7a2dbfe5cd7005575e2daef3600c`**（当前 main）；
+    合并后 Echo CI push `50217088315`、tests push `50217088370` success。不要再把 PR #10 写成待审阅。
+- **当前待审阅**：分支 **`fix/quality-audit-phase4`** → **[PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11)**
+  `fix: Echo Mechanism 阶段 4 质量审计修复与回归`。基于 main `0cabff43`；**OPEN、未合并、未发 Release/标签**。
+  初始代码 head `e8ffd38` 的 Echo CI 全绿：后端 3.11/3.12/3.13/3.14、前端、预处理、Windows 环境检查 job；
+  后续文档同步提交的最终 head 以 PR #11 最新检查为准（见第 4 节）。
+- **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)；
+  Milestone #4 `Echo Mechanism v0.4.0`；旧 Issue #6/Milestone #3 保留。
+- **当前版本/数据**：`v0.4.0`；迁移 `0004_archive_import`，19 张业务表；OpenAPI 35 paths / 43 ops。
+- **本轮审计交付**：[测试与修复报告](测试与修复报告.md)（逐项证据、修复内容、验证命令、实际结果、未解决项）。
 
-## 2. 本轮新增能力（代码入口）
+## 2. 本轮（独立质量审计）做了什么
 
-- **预处理审查副本/兼容修补**：`echo-mechanism/preprocessing/预处理扫描文档.py` 与用户原脚本字节一致（修补后）；
-  原目录保留 `预处理扫描文档.py.original-20261218.bak`（原 SHA-256 `F2AC...`）。最小修补：findNonZero uint8 掩码、
-  findContours 2/3 返回 helper、HoughLinesP `(N,1,4)/(N,4)` helper。依赖固定 `preprocessing/requirements.txt` 与
-  `requirements-ci.txt`；虚构图片兼容测试 `preprocessing/tests/test_preprocess_compat.py`（5 项）。
-  完整 10 项分析（流程/读取/黑边/透视/倾斜/分区/分类/manifest/异常/兼容）见 docs/15。
-- **数据库**：`alembic/versions/0004_archive_import.py`（`down_revision=0003_discovery`）新增：
-  `archive_sources`、`archive_pages`、`archive_files`、`archive_text_versions`、`archive_import_failures`；
-  `app/db/models.py`、`enums.py`（ArchiveProofreadStatus/ArchiveFileRole/ArchiveTextKind）、`schema.py` → 0004。
-- **导入服务**：`app/services/archive_import.py`：manifest 1.0 严格校验、安全路径/可选 input_dir 覆盖、OCR 校对目录匹配、
-  只读预览、预览令牌、内容指纹去重、受保护内容寻址副本、单事务写库、管理员列表/详情序列化。
-  `app/schemas/archive.py`、`app/api/archive.py`（前缀 `/admin/archive`），`app/main.py` 已注册；`audit.py` 白名单元数据扩展。
-- **API（6 新 paths / 7 ops）**：`POST /admin/archive/imports/preview`、`POST /admin/archive/imports`（201）、
-  `GET /admin/archive/imports`、`GET /admin/archive/imports/{source_id}`、`GET /admin/archive/pages`、
-  `GET /admin/archive/pages/{record_id}`、`GET /admin/archive/files/{file_id}`（受保护图片，管理员）。
-  总 OpenAPI 35 paths / 43 ops。
-- **配置**：`Settings.archive_storage_dir`（`ECHO_ARCHIVE_STORAGE_DIR`，默认 `echo-mechanism/data/archive_files`，忽略不提交）；
-  `.env.example` 注释已加。测试 `conftest.test_settings` 指向独立 tmp 目录。
-- **前端**：`ArchiveImportView.vue`（`/admin/archive`）、`ArchivePageDetailView.vue`（`/admin/archive/pages/:id`）、
-  router adminOnly 两条路由、`AdminView.vue` 入口、`api/types.ts` 类型、`utils/format.ts` 校对标签；
-  `App.vue` footer 0.4.0；`HomeView` 文案；`RoadmapView` 阶段 4 done；package/lock 0.4.0。
-- **CI**：`.github/workflows/echo-mechanism-ci.yml` 新增 `preprocessing` job（Python 3.11、pip 安装 pinned numpy 2.4.6 +
-  opencv-python-headless 5.0.0.93、运行 `python -m unittest discover -s preprocessing/tests -v`）。这是唯一改动到
-  `echo-mechanism/` 之外的仓库维护文件（专属于 Echo Mechanism CI）；没有触碰外层旧项目代码/数据。
-- **测试**：`backend/tests/test_archive_import.py`（7）、`archive_helpers.py`（纯 stdlib 微型 PNG/虚构 manifest/OCR 工厂）、
-  前端 `PhaseFourArchiveViews.spec.ts`（2）；旧测试版本号/表集合/路径更新。
-- **文档**：README/ROADMAP/CHANGELOG/AGENTS/SECURITY/CONTRIBUTING/.env.example/docs 01–17/HANDOFF；
-  新增 [15](15-预处理脚本审查与兼容性.md)、[16](16-档案导入模块.md)、[17](17-Windows批量导入教程.md)。
+- 按用户 20 项检查实际执行测试/构建/脚本验证，并独立阅读前后端/脚本/CI/文档。未添加新产品功能，未删失败测试、未放宽权限。
+- **已修复 3 个 P1**：
+  1. 原声编辑页对默认私有/公开原声必 422（`member_identifiers: []` 发包与后端非 selected 校验冲突）→
+     前端只在 selected 时发送；后端空名单宽容/清旧名单、非空仍仅 selected；回声同规则。组件+API 回归新增。
+  2. 空库并发注册可产生多个 admin → `register_user` 使用 SQLite `BEGIN IMMEDIATE` / PostgreSQL `advisory_xact_lock`
+     串行化首用户判定；并发 Barrier 回归（修复前 5/5 次两个 admin，修复后恰 1 admin+1 user）。
+  3. 备份遗漏档案图片副本 → `backup_database.py` 生成 DB 备份 + `<名>-archive_files`，按备份库 `archive_files`
+     校验安全路径/存在/大小/SHA-256 后复制；失败不留半套备份；`closing()` 修复 Windows SQLite 连接锁清理；
+     新增独立目录恢复与失败清理回归。`backup_entry.py` 提示同步。
+- **已修复 8 个 P2**：档案图片 URL 跟随 `VITE_API_BASE_URL`；关系树 `max_depth=20`；编辑加载失败不显示空白表单；
+  退出成功必回首页卸载残留管理员视角数据、失败保留登录态并提示（401 才清本地会话）；已归档原声隐藏无效操作和回复表单；
+  Echo CI 加 Python 3.11–3.14 矩阵与 Windows batch job；README 手写 `py -3.11` 改 `py -3`；
+  Node 25 不再被版本门禁/engines 误放行（只接受 24.15+ 的 24.x 或 ≥26）。
+- **已修复 3 个 P3**：私有标签不再可通过 `PUT /pool/preferences` 探测（白名单只取当前公开标签）；
+  `tag="  "`/`"#"` 从 500 改为 422；PowerShell 下 `npm.ps1` 受阻的文档改用 `npm.cmd`/命令提示符说明。
+- **关键新增回归**：`tests/test_quality_regressions.py`（并发管理员、空成员 PATCH、标签偏好探测、空白标签 422）、
+  `tests/test_echo_management.py`（回复/编辑重审/重提/归档端到端）、`test_windows_scripts.py` 的 9 个 Node 门禁参数化、
+  `test_backup.py` 的完整备份恢复+失败清理；前端 `OriginEditorView.spec.ts`（2）、Auth store +2、
+  archived/退出 app 级 +2、归档详情 URL 绝对地址断言、`apiUrl` 导出。
+- **真实运行结果**：Python 3.11.3 全套 **81 passed**（40.07s）；Python 3.12.14 临时 venv（本地 App Control
+  阻止 cp312 SQLAlchemy 扩展后按 setup 的纯 Python 回退重装）**81 passed**（39.94s）；前端 **11 文件 39 passed**；
+  build 通过（70 modules，676ms）；npm audit 0；预处理 **5 passed**；Ruff check/format 通过；pip check 无冲突；
+  `check_environment.bat --no-pause` 实跑 exit 0；备份/编辑/退出/归档/并发/过滤等定向回归全部通过。
+- **Echo CI（PR #11 初始代码 head e8ffd38）全部 success**：PR run **50219853164**（7 个 job：后端 3.11 37s、
+  3.12 38s、3.13 42s、3.14 44s、前端 26s、预处理 12s、**Windows 环境检查批处理入口** 40s）；push run
+  `50219828109` success。`gh pr checks 11` 全部 pass。文档同步后最终 head 以 PR 页面为准。
 
-## 3. 已实际验证（本地最终轮）
+## 3. 上一阶段（已合并）稳定能力与关键入口
 
-- 后端 `pytest -q` → **65 passed**（34.93s；58+7）；Ruff check/form 通过；`pip check` 无冲突。迁移 `0004_archive_import` 单头；
-  临时库升级→base→再升级/模型一致通过；真实本地旧库 `0003→0004` 升级成功（未删库）；OpenAPI 35/43。
-- 前端 `npm test` → **10 文件 33 passed**（1.29s）；`npm run build` 通过（70 modules、0.70s）；npm audit 0；
-  package/package-lock 根 0.4.0。
-- 预处理兼容 `unittest discover -s preprocessing/tests -v`（系统 Python，OpenCV 5.0.0.93 + NumPy 2.4.6）→ **5 passed**
-  （0.296s）；只用虚构合成图片，中文/空格路径/黑边/Hough 两/三维/三返回模拟/透视/倾斜/分类/分区/CLI manifest 好+坏页。
-- 真实 Windows 服务 + Edge（只用虚构样例）：本地旧库已升 0004，重启 `scripts/start_windows.py --no-browser` 后 health
-  `version=0.4.0`/`schema_revision=0004_archive_import`。在 `/admin/archive` 填虚构 manifest/输出/OCR 根 → 只读预览
-  “可新增 1 / 已存在 0 / 失败 2”（`upstream_error` + `processed_missing`）→ 确认导入提示“新增 1，跳过重复 0，失败 2”
-  → 打开“虚构页_001”详情：三张受保护图片真实加载；OCR 原文两行与人工校对文本分开显示；历史日期 1952-03-12；
-  visibility private、校对 done、审核 pending、授权 missing、上游标签“公开（仅来源标签）”；box 4/5/20×24。
-  档案页不出现在公开/回声池（自动测试空库断言 Origin 0/pool 0；本地旧库仍有阶段2/3虚构原声所以不冒充空库）。
-- 本地样例：临时 `.tmp-phase4-demo` 为虚构源（测试后删除）；被导入的虚构档案副本在忽略的 `data/archive_files`，
-  本地 DB 中有 1 个虚构档案页/批次。真实扫描/OCR/数据库未提交，真实数据未导入。
-- 本轮修复：requirements-ci 中文注释导致 Windows pip GBK 解码失败（改纯 ASCII）；前端授权标签测试期望修正；
-  旧阶段服务迁移后 503 已安全重启；临时自动迁移库/测试产物清理。
-- OCR 实际数据联调补充：`ocr_proof` 导出归档会把工作稿移入 `archives/batch_*/`，导入器现会在活动 `annotations`
-  缺失时回退读取这些冻结人工校对快照（活动稿优先；`archived_at` 保存为来源时间、`engine=ocr_proof_archive`），
-  无 raw OCR 时不伪造。新增第 7 个后端档案测试；用真实小目录 10 页做只读预览确认 `proofread_status=done`，
-  未写入真实数据。文档里不记录实际目录名/内容。
-- GitHub Actions（初始实现 head `d1563896`）：Echo Mechanism CI PR run **50210280524**（后端 29s、预处理 14s、
-  前端 26s）success；push run **50210249061**（后端 29s、预处理 17s、前端 23s）success；外层 `tests` PR run
-  **50210280650** / push run **50210249038** 的 Python 3.10–3.13 全部 success；`gh pr checks 9` 全部 pass（含新增
-  `preprocessing` job）。后续仅 PR 元数据文档同步，最终 head 看 PR 页面最新结果。
+- **预处理兼容审查**：`preprocessing/预处理扫描文档.py` 与用户原脚本修补后字节一致；原目录留有
+  `预处理扫描文档.py.original-20261218.bak`。最小修补 findNonZero dtype、findContours 2/3 返回、
+  HoughLinesP `(N,1,4)/(N,4)`；requirements.txt / requirements-ci.txt 固定 OpenCV 5.0.0.93 + NumPy 2.4.6；
+  `preprocessing/tests` 5 项虚构图片测试；详细 10 项分析见 docs/15。
+- **数据库/导入服务**：`alembic/versions/0004_archive_import.py`（down_revision `0003_discovery`）新增
+  `archive_sources/archive_pages/archive_files/archive_text_versions/archive_import_failures`；
+  `app/services/archive_import.py`：manifest 1.0 严格校验、安全路径/可选 input_dir 覆盖、OCR 目录匹配、
+  只读预览/令牌、内容指纹去重、受保护内容寻址副本、单事务写入、失败隔离、管理员查询序列化。
+  OCR 活动 annotation 缺失时回退 `ocr_proof/data/archives/batch_*/*.json` 冻结人工终稿快照（活动稿优先；
+  `archived_at` 保存为来源时间、`engine=ocr_proof_archive`；无 raw 不伪造）。真实数据只做过一次 10 页只读预检查，
+  未写入真实档案；新预处理输出仅保存在用户本地非仓库目录。
+- **API**：`/api/v1/admin/archive` 下 6 paths / 7 ops（preview/commit、批次/页面/文件）；总 OpenAPI 35/43。
+- **配置**：`Settings.archive_storage_dir`（`ECHO_ARCHIVE_STORAGE_DIR`，默认 `echo-mechanism/data/archive_files`，忽略）；
+  测试 `test_settings` 用独立 tmp 目录。**备份现在覆盖 DB + 档案图片副本**（见 P1-1c）。
+- **前端**：`/admin/archive` 导入预览/确认、`/admin/archive/pages/:id` 私有详情；Vue 3 + TS + Vite + Pinia。
+  版本 footer 0.4.0；archive 路由 adminOnly；`apiUrl` 统一 API 基址。
+- **文档**：README/ROADMAP/CHANGELOG/AGENTS/SECURITY/CONTRIBUTING/.env.example/docs 01–17 + 本报告；原脚本分析 docs/15；
+  档案导入 docs/16；Windows 批量教程 docs/17；审计报告 docs/测试与修复报告.md。
 
-## 4. 如何运行与验证
+## 4. 如何运行与验证（当前最新）
 
-- 在 `echo-mechanism`：初学者 `.\scripts\check_environment.bat` → `.\scripts\setup_windows.bat` → `.\scripts\start_windows.bat`；
-  打开 <http://127.0.0.1:5173>。若 8000/5173 被旧版本服务占用，按已核实的本项目 PID 停止/关闭对应服务窗口再启动；
-  **不要删数据库**。启动脚本自动执行 alembic upgrade head。
-- 管理员登录后：审核后台 → “北秋档案批量导入”，教程 [17](17-Windows批量导入教程.md)；或直接 `/admin/archive`。
-  只需填 manifest 路径、输出目录、可选 OCR 根；先只读预览，确认后点导入。真实数据首次建议小批并先备份数据库 + `data/archive_files`。
-- 后端验证（`echo-mechanism\backend`）：`pytest -q`、`ruff check .`、`ruff format --check .`、`alembic current`。
-- 前端（`echo-mechanism\frontend`）：`npm test`、`npm run build`、`npm audit --audit-level=moderate`。
-- 预处理兼容：系统 Python（需 OpenCV 5.0.0.93/NumPy 2.4.6；或按 requirements-ci 安装）运行
-  `py -3 -m unittest discover -s .\preprocessing\tests -v`；CI 有独立 job。
-- 阶段 4 API/行为细节见 docs/16；原脚本分析与 manifest 权威结构见 docs/15；数据模型见 docs/05；接口见 docs/06。
-- 本地虚构样例路径若已删除不会影响档案详情（图片副本在受保护目录）；若要重走预览，重新用虚构工厂生成即可，不要用真实数据练手。
+- 初学者：在 `echo-mechanism` 目录用 **Windows Terminal（PowerShell/cmd）** 运行
+  `.\scripts\check_environment.bat` → `.\scripts\setup_windows.bat` → `.\scripts\start_windows.bat`。
+  Python 3.11–3.14（本机/CI 实测）；**Node 24.15+ 的 24.x 或 ≥26，不要 25**；npm 12.2.3+。
+  需要 Windows x64；原生 ARM64 不在当前依赖支持范围。
+- PowerShell 执行策略阻止 `npm.ps1` 时使用 `npm.cmd`（或命令提示符）；不要关闭系统安全功能。
+- 若 8000/5173 被**本项目之前的服务**占用，先关闭对应日志窗口/核实项目 PID；不要删数据库。脚本自带端口检查，
+  已运行会提示直接访问 <http://127.0.0.1:5173>，不会杀掉已有进程。`start_windows.py --no-browser` 是可用实现。
+- 后端验证（`echo-mechanism\backend`）：`.\.venv\Scripts\python.exe -m pytest -q`；`ruff check . ..\scripts`；
+  `ruff format --check . ..\scripts`；`alembic current`；`pip check`。`pytest` 只用临时库/虚构数据。
+- 前端验证（`echo-mechanism\frontend`）：`npm.cmd test`；`npm.cmd run build`；`npm.cmd audit --audit-level=moderate`。
+- 预处理兼容：系统 Python（OpenCV 5.0.0.93/NumPy 2.4.6）`py -3 -m unittest discover -s .\preprocessing\tests -v`；
+  CI 另有独立 preprocessing job（headless 同版本）。
+- 导出测试/审计前若服务开着写文件冲突，按核实的项目 PID 树停止 `scripts/run_service.py` 的两个 wrapper，
+  编辑完用 `backend\.venv\Scripts\python.exe scripts\start_windows.py --no-browser` 重启；不要强杀无关进程。
+- **备份/恢复**：`scripts\backup.bat` 生成 `backups\echo-mechanism-<stamp>.db` 与（有档案时）
+  `...-archive_files\`；已验证独立目录恢复可读取档案图片。恢复必须在服务停止后同时恢复两者，并把
+  `ECHO_ARCHIVE_STORAGE_DIR` 指向恢复后的图片根（或复制到默认 `data/archive_files`）。只恢复 DB 会 404。
+- 无对应 / 失败 / 被攻击的细节请看 [测试与修复报告](测试与修复报告.md)、docs/10、docs/13。
 
-## 5. 关键边界/未决问题
+## 5. 关键边界与未决问题（不要遗忘）
 
-- **真实数据尚未导入**：只读了用户提供的预处理脚本、目录结构/字段统计；真实扫描、OCR 正文、数据库不在 Git，不写公开
-  Issue/截图。用户本轮明确要求检查/修补并开发模块，但不等于授权把所有真实文件导入；实际使用时由管理员在本地填路径并预览确认。
-- 档案导入全部默认私有/待审/未授权；上游 `auth_level`/manifest 状态只作 `upstream_*` 标签，绝不授权；导入不创建 Origin、
-  不进回声池。**没有**自动发布/自动审核/自动授权/转为原声/发布工作流；**没有**可视化删除/回滚/失败重试；
-  本阶段未实现档案人工校对编辑或多次校对版本历史。
-- 未做真实图片像素校验（仅扩展名/存在/字节/哈希/媒体类型）；源图/页图/分区缺文件/空文件/越界会失败隔离；
-  非空但损坏的图片可能要另由人工确认。`annotation.meta.date` 支持空/不详/unknown/`YYYY`/`YYYY-MM`/`YYYY-MM-DD`，
-  其他格式该页失败不猜测；没有 annotation=校对 missing，不是失败。
-- 去重按 content_fingerprint（含 OCR/校对/日期/分类/元数据）全局唯一；同 manifest 重导跳过；同摘要不同内容冲突失败；
-  新 manifest 摘要新内容同 page_id 当作新版本追加，旧版保留。同一 manifest 中重复 page_id 每条都失败，不静默覆盖。
-- 备份脚本只备份 SQLite，**不含** `data/archive_files`；完整备份需要关闭服务后两者一起复制（教程写明）。
-- 阶段 2 既有折中不变：首注册本地 admin、同账号自审（无四眼）、单内存限流、Cookie Secure 默认 false、
-  PostgreSQL 未实测、无生产 HTTPS/管理员引导。没有外部 AI/SDK 调用。
-- 原脚本已打最小补丁（代码），不是原封不动；原目录备份保留原文件。原脚本本身启发式局限（见 docs/15）没有全部重写解决；
-  原始扫描文件始终未改。当前环境 OpenCV 5.0.0.93/NumPy 2.4.6 实测；其他版本矩阵未跑（CI headless 同版本）。
-- 本机 `main`/`origin/main` 引用可能滞后；本轮用 GitHub API 发布/查询，远程事实以 GitHub 为准；不要强推/重置。
-  旧 Issue #6/阶段 3 是否已关闭以 GitHub 为准；PR #7 已 merged，勿再称 OPEN。
+- **真实数据未自动导入**：本轮测试/修复只用虚构临时数据和合成图；真实本地样例的数据库/档案副本仍只在忽略目录中。
+  不提交真实扫描/OCR/数据库/备份/秘密；不自动调用外部 AI。
+- **真实档案数据仍全默认私有**：`visibility=private`、`review_status=pending`、`authorization_status=missing`；
+  上游 `auth_level`/manifest authorization 只作 `upstream_*` 标签，不能授权；不创建 Origin、不进回声池。
+- **质量审计遗留（详见报告 §8）**：
+  - P2-01 成员添加 `member_identifiers` 可枚举账号并回显 display_name/username（需邀请令牌/不可枚举 ID 的设计改动，未修）；
+  - P2-07 我的原声/回声等固定 50/100 无分页；P2-08 展示时区只在部分页面生效；
+  - P2-12 Windows 原生 ARM64 不支持 psycopg-binary（仅 x64 wheel）；P3 `parent_echo_id` 存在性差异、
+    stale venv 复用、启动失败前端超时不清理本次后端/日志不落盘、错误与空状态同显、Auth ARIA、对比度、近期浏览静默失败等。
+  - 无 coverage.py 百分比；真实浏览器多端/PostgreSQL 并发锁/完整 setup Windows CI 未验证；不要将本地/CI 通过当生产验收。
+- **阶段 2/3 既有折中不变**：首注册本地 admin（并发修复仅保证恰一个 bootstrap admin）、同账号自审无四眼、
+  单进程内存限流、Cookie Secure 默认 false、无 HTTPS/CSP/HSTS、无密码重置/账号注销、PostgreSQL 未实测、无后台调度器。
+- **预处理脚本局限**（docs/15）：启发式阈值/置信度固定、先裁边后透视可能不触发、倾斜>20°忽略、原脚本某些异常不友好；
+  没有改原始扫描；3 处最小兼容修补仍保持。用户真实 OCR 数据仅只读预检 10 页；本轮未重读/输出真实内容。
+- **GitHub 操作**：本地 main/origin ref 可能滞后，远程事实以 GitHub API 为准；不要强推/重置/改写已合并 PR。
+  PR #7/#9/#10 均 MERGED；PR #11 待审阅。Issue #6/#8 关闭状态以 GitHub 为准。
+- **历史 run 仅作历史**：阶段 2/3/4 各合并后 main CI 均 success（见 §1）；PR #11 初始 head CI success；
+  最终同步文档后的 head 结果看 PR 页面。不要引用旧“PR #7 OPEN / PR #9 未合并 / PR #10 待审阅”。
 
 ## 6. 下一步（所有者决定）
 
-1. 审阅并确认是否合并阶段 4 PR；未经明确确认不合并、不发标签/Release。
-2. 是否要在本机用真实输出做小批量试导入（用户自行填路径、先看预览；先备份 DB+archive_files）；本轮没有做真实导入。
-3. 下一优先级：档案人工校对/审核/授权与转为原声/发布工作流；全文搜索/收藏举报/通知；生产加固（管理员引导/四眼、
-   共享限流、HTTPS、PostgreSQL、备份含档案文件）。阶段 6 的 AI 适配器仍可选且默认关闭。
-4. 是否需要把 `data/archive_files` 纳入备份脚本/恢复演练、补批次删除/回滚工具；当前仅文档说明边界。
-5. 是否保留 `preprocessing/` 的审计副本（含用户原脚本 836 行）及 CI 预处理 job；当前只做了最小兼容修补并测试。
+1. 审阅是否合并 **PR #11**；未经明确确认不合并、不发标签/Release。合并前看其最终 head CI 是否仍全 pass。
+2. 是否按优先级继续处理：成员邀请/账号探测（P2-01）、分页（P2-07）、时区统一（P2-08）、
+   Windows ARM64/可选 PostgreSQL 依赖（P2-12），以及低危遗留 P3。
+3. 是否在本机用真实预处理输出试导入（用户自己确认范围；先运行 `backup.bat` 生成包含 DB+档案图片的备份；
+   先只读预览再确认；初次建议小批）。本轮不代替所有者做真实数据迁移。
+4. 是否推进阶段 5 生产加固（管理员引导、四眼、共享限流、HTTPS、PostgreSQL、备份恢复演练），
+   或先做档案人工审核/授权/发布工作流、全文搜索/收藏举报等未实现功能；阶段 6 AI 适配器仍可选默认关闭。
+5. 是否保留 `preprocessing/` 审计副本与 CI job；当前保留，不要无故重写原脚本。
 
 ## 7. 禁止/安全提醒
 
-- 不要删除外层旧项目、已有未提交改动；不要 `git reset --hard`、强推、删除远程分支或重写历史。
-- 未经所有者明确确认：不合并 PR、不发 Release/标签、不改仓库可见性/名称、不生产部署、不接真实资料或外部 AI。
-- 不提交真实漂流本、扫描图片、OCR/人工正文、真实人名/地址、数据库、备份、密码/API Key；`.env`、`data/*` 已忽略。
-- 不要绕过 Alembic 直接 `create_all`；不要绕过 `publicly_visible_origin` 另写发现查询；不要让档案页进入公开出口。
-  不要为了“让预览通过”去修改/覆盖原图、放宽路径根或把私有档案放静态目录。
-- 报告测试状态要区分已运行通过/失败/未运行/无法运行；本地通过不等于 CI；最终以 PR 页面最新 head 的 Actions 结果为准。
+- 不删除外层旧项目/他人未提交修改；不 `git reset --hard`、不强推/删除远程分支/改写历史。
+- 未经所有者明确确认：不合并 PR、不发 Release/标签、不改仓库可见性或名称、不生产部署、不接真实资料/外部 AI。
+- 不提交真实漂流本、扫描图、OCR/人工正文、真实人名/地址、数据库、备份、密码/API Key；`.env`、`data/*`、`backups/*` 已忽略。
+- 不绕过 Alembic 直接 create_all；不绕过 `publicly_visible_origin` 另写发现查询；不让档案进入公开出口；
+  不为了通过预览放宽路径根/覆盖原图/把私有档案放静态目录。
+- 报告测试状态要区分已运行通过/失败/未运行/无法运行；本地通过不等于 CI，最终以 PR 页面最新 head 的 Actions 为准。
