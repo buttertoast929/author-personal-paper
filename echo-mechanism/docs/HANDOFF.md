@@ -1,24 +1,27 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-17 · 本轮完成阶段 0/1
+最后更新：2026-12-18 · 阶段 0/1 已合并，批处理编码修复在 PR #3
 
 ## 1. 给下一位接手者的三分钟摘要
 
 - **在哪工作**：仓库 `author-personal-paper` 的 `echo-mechanism/` 子项目。外层原有 Author Persona Lab 保持不动。
-- **当前分支**：`feature/echo-mechanism-phase-0-1`，从 `main@56e92fd` 创建；未合并、未发布 Release/新标签。
+- **已合并基线**：PR #2 于 2026-12-18 00:07:22 UTC 由项目所有者合并到 `main`，合并提交
+  `b0d8f7d90d8b27c0b699f01a4197a03e74ef414c`；未发布 Release/新标签。
+- **当前修复分支**：`fix/windows-batch-ascii`（PR #3，尚未合并）。从阶段 1 提交 `e798c7e` 继续，修复提交
+  `3abf21608f9ee7fe5cfec8c149a1e96de57302ca`；本机分支已跟踪同名远程分支，最新纯文档同步提交以 `git log -1` 为准。
 - **阶段 0–1 实现提交**：`9dfb3caf4d22466796cfdb6211ed2a73a26bbc20`；本机分支已跟踪同名远程分支。
   5 个逻辑提交从旧到新为 `1efc5b8`（docs 初始化）、`a856790`（后端）、`890c7e3`（前端）、`a4f4e5c`（Windows 脚本）、
   `9dfb3ca`（CI）。同步交接/工作流版本后会有一条仅文档工作流调整的提交，最新提交以 `git log -1` 为准。
 - **Issue/里程碑**：Issue #1（<https://github.com/buttertoast929/author-personal-paper/issues/1>），
   Milestone #1 `Echo Mechanism v0.1.0`。
-- **PR**：#2 <https://github.com/buttertoast929/author-personal-paper/pull/2>（open，未合并）。
-- **CI**：实现提交 `9dfb3ca` 的 `Echo Mechanism CI` [运行 50067714373](https://github.com/buttertoast929/author-personal-paper/actions/runs/50067714373)
-  **已通过**（后端“测试与迁移”24s、前端“测试与生产构建”25s 两个 job 均 success）；原有 `tests` 工作流
-  运行 50067714318 也通过。交接同步后最新一次运行由 PR 页面展示，合并不自动发生。
+- **PR**：#2 <https://github.com/buttertoast929/author-personal-paper/pull/2> **已合并**；修复
+  PR #3 <https://github.com/buttertoast929/author-personal-paper/pull/3> **OPEN，尚未合并**，等待项目所有者确认。
+- **CI**：修复提交 `3abf216` 的 `Echo Mechanism CI` push 运行 `50191584040` 与 PR 运行 `50191608547` 均 **success**；
+  原有 `tests` 工作流运行 `50191584035`、`50191608384` 也全部通过。合并 PR #3 前，请用修复分支的最新文件启动。
 - **当前能力**：中文首页真实读取后端健康检查；8 张核心表初始迁移；Windows 环境检查/安装/启动/备份脚本；
   33 项后端测试、9 项前端测试通过；前端生产构建通过。
 - **没有做什么**：没有实现登录、原声、回声、审核、权限、时间胶囊等业务；没有真实漂流本接入；没有 AI 调用；
-  没有 Docker/生产部署；没有合并 main。
+  没有 Docker/生产部署。PR #2 已经所有者确认合并；PR #3 未合并、不会自动合并。
 
 ## 2. 开始新会话必读与必查
 
@@ -57,6 +60,8 @@ cmd.exe 在中文代码页下会截断 UTF-8 批处理文本（真实用户终�
 - Windows 脚本：环境检查、已有环境重复 setup（`.env` 哈希不变）、含中文/空格路径的干净副本从零 setup、
   start、backup 均实际运行成功；首页浏览器真实显示“系统已就绪”，SQLite、迁移版本 `0001_echo_core`；
   前端代理健康返回 200；备份通过完整性校验。
+- 修复后的批处理：7 个 `.bat` 纯 ASCII+CRLF+无 BOM；33 项 pytest（含编码回归）通过；CP936 终端环境检查、
+  setup（`.env` 保留）、一键启动（health/首页 200）、backup 已重新实测通过；PR #3 CI 全绿。
 - 没有使用真实数据、没有 AI Key/API 调用。
 
 未能验证/尚未运行的事项：业务功能与对应安全测试（尚未实现）；PostgreSQL、Docker、生产部署；真实手机矩阵。
