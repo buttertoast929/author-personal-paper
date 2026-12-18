@@ -12,7 +12,8 @@
   merge **`62ee2fe1240d4066ffd0b065474eabcdcf0134df`**；合并后 main 的 Echo CI run `50205774272` 与原 tests
   run `50205774169` success。不要再写“PR #7 OPEN/等待审阅”。
 - **当前开发分支**：`feature/echo-mechanism-phase-4`，从阶段 3 合并后 main 文件树（同 merge `62ee2fe`）创建。
-  阶段 4 **PR 待创建**（创建后补编号/head/CI）；**未合并、未发标签/Release，等待项目所有者审阅**。
+  阶段 4 已创建 **[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)**（OPEN、MERGEABLE / CLEAN，
+  初始实现 head `d1563896b79f4b3ac05542b70cd61ee2f29d7ef0` 的全部 CI 通过），**未合并、未发标签/Release，等待项目所有者审阅**。
 - **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)
   `Echo Mechanism 阶段 4：北秋漂流本独立档案导入`；Milestone #4 `Echo Mechanism v0.4.0`。
   旧 Issue #6/Milestone #3（阶段 3）保留。
@@ -66,6 +67,10 @@
   本地 DB 中有 1 个虚构档案页/批次。真实扫描/OCR/数据库未提交，真实数据未导入。
 - 本轮修复：requirements-ci 中文注释导致 Windows pip GBK 解码失败（改纯 ASCII）；前端授权标签测试期望修正；
   旧阶段服务迁移后 503 已安全重启；临时自动迁移库/测试产物清理。
+- GitHub Actions（初始实现 head `d1563896`）：Echo Mechanism CI PR run **50210280524**（后端 29s、预处理 14s、
+  前端 26s）success；push run **50210249061**（后端 29s、预处理 17s、前端 23s）success；外层 `tests` PR run
+  **50210280650** / push run **50210249038** 的 Python 3.10–3.13 全部 success；`gh pr checks 9` 全部 pass（含新增
+  `preprocessing` job）。后续仅 PR 元数据文档同步，最终 head 看 PR 页面最新结果。
 
 ## 4. 如何运行与验证
 

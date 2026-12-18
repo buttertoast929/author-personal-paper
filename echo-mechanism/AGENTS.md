@@ -19,7 +19,8 @@
 
 - 当前版本：`v0.4.0`，阶段 0/1/2 已合并（阶段 2 PR #5 合并提交 `93ca29d`）；阶段 3 已由所有者确认合并
   （[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7)，2026-12-18T02:00:12Z，merge `62ee2fe`）；
-  阶段 4（北秋漂流本独立档案导入）在 `feature/echo-mechanism-phase-4` 开发并验证，等待所有者审阅 PR，
+  阶段 4（北秋漂流本独立档案导入）在 `feature/echo-mechanism-phase-4` 开发并验证，已创建
+  [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)（OPEN、初始 CI 全部通过，等待所有者审阅），
   **未合并、未发标签/Release**。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
