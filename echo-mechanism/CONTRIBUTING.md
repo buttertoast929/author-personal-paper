@@ -1,9 +1,9 @@
 # 参与贡献
 
 欢迎改进「回声机制」。请先读 [AGENTS.md](AGENTS.md) 与 [开发进度](docs/12-开发进度.md)。阶段 2、3 已获所有者确认合并；
-当前阶段 4（北秋漂流本独立档案导入）在 `feature/echo-mechanism-phase-4` 完成并验证，
-[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 等待所有者审阅；
-阶段 5 尚未开始；不要直接把本分支改动合并到 `main`。
+阶段 4（北秋漂流本独立档案导入）的 [PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已合并；
+合并后的 OCR 归档校对快照兼容修复是 [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10)（分支 `fix/echo-archive-ocr-snapshots`），
+等待所有者审阅；阶段 5 尚未开始；不要直接把任何未确认分支改动合并到 `main`。
 
 ## 给新贡献者的工作流程
 

@@ -1,6 +1,6 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-18 · 阶段 4 北秋漂流本独立档案导入（分支待审阅，不自动合并）
+最后更新：2026-12-18 · 阶段 4 北秋漂流本独立档案导入（已合并；OCR 归档快照补丁 PR #10 待审阅）
 
 ## 1. 三分钟摘要
 
@@ -11,9 +11,12 @@
   mergedAt **2026-12-18T02:00:12Z（北京时间 10:00:12）**，mergedBy `buttertoast929`，
   merge **`62ee2fe1240d4066ffd0b065474eabcdcf0134df`**；合并后 main 的 Echo CI run `50205774272` 与原 tests
   run `50205774169` success。不要再写“PR #7 OPEN/等待审阅”。
-- **当前开发分支**：`feature/echo-mechanism-phase-4`，从阶段 3 合并后 main 文件树（同 merge `62ee2fe`）创建。
-  阶段 4 已创建 **[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)**（OPEN、MERGEABLE / CLEAN，
-  初始实现 head `d1563896b79f4b3ac05542b70cd61ee2f29d7ef0` 的全部 CI 通过），**未合并、未发标签/Release，等待项目所有者审阅**。
+- **阶段 4 已由项目所有者合并**：**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9)** 状态
+  **MERGED**，mergedAt **2026-12-18T02:36:59Z**，merge **`a8da7fccc92c1161bdcc3d1db3e93bd18fd84ca5`**（head `bfd9d3ea`）；
+  合并后 main CI Echo run `50210797546`、外层 tests run `50210797549` success；未发标签/Release。
+- **当前开发分支/待审阅 PR**：`fix/echo-archive-ocr-snapshots` → [PR #10](https://github.com/buttertoast929/author-personal-paper/pull/10)
+  `fix: 导入 ocr_proof 已归档的人工校对快照`（OPEN，head `3b1f629`，等待项目所有者审阅；**未合并**）。
+  这是合并后只读预检发现归档 OCR 缺口而加的后续兼容修复，基于 main `a8da7fcc`，不改写已合并 PR。
 - **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)
   `Echo Mechanism 阶段 4：北秋漂流本独立档案导入`；Milestone #4 `Echo Mechanism v0.4.0`。
   旧 Issue #6/Milestone #3（阶段 3）保留。

@@ -4,6 +4,11 @@
 
 ## [未发布]
 
+### 合并后补丁（PR #10，待审阅）
+
+- 兼容 `ocr_proof` 已归档页面：活动 `annotations` 缺失时回退 `data/archives/batch_*` 的冻结人工校对快照，
+  保存 `archived_at` 与 `engine=ocr_proof_archive`；归档快照无 raw OCR 时不伪造；新增第 7 个后端档案测试（总计 65）。
+
 ### 计划中
 
 - 阶段 3 后续：全文搜索、收藏/举报、通知、个人档案、时间轴。
@@ -13,9 +18,10 @@
 
 ## [0.4.0] - 2026-12-18
 
-阶段 4 · 北秋漂流本独立档案导入。功能分支在本地通过自动化、虚构样例和 Edge 真实页面验证；
-**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已创建、初始 CI（含新增预处理 job）全部通过；
-未发布标签/Release，未合并本阶段分支。真实扫描/OCR/数据库未导入或提交。**
+阶段 4 · 北秋漂流本独立档案导入。已在本地通过自动化、虚构样例和 Edge 真实页面验证；
+**[PR #9](https://github.com/buttertoast929/author-personal-paper/pull/9) 已由项目所有者合并到 main**
+（mergedAt 2026-12-18T02:36:59Z，merge `a8da7fcc`；合并后 main CI success）；未发布标签/Release。
+真实扫描/OCR/数据库未提交到仓库或测试；真实数据未自动导入。后续 OCR 归档校对快照兼容见 [未发布] PR #10。
 
 ### 新增
 
