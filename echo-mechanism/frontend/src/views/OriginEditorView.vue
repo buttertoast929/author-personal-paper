@@ -11,6 +11,7 @@ const router = useRouter();
 const originId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
 const editing = computed(() => Boolean(originId.value));
 const loading = ref(editing.value);
+const loadedExisting = ref(!editing.value);
 const submitting = ref(false);
 const error = ref("");
 
@@ -45,6 +46,7 @@ function splitIdentifiers(value: string): string[] {
 async function loadExisting(): Promise<void> {
   if (!originId.value) return;
   loading.value = true;
+  loadedExisting.value = false;
   try {
     const origin = await apiRequest<OriginDetail>(`/origins/${originId.value}`);
     if (!origin.can_manage || !origin.management) {
@@ -63,6 +65,7 @@ async function loadExisting(): Promise<void> {
     form.publishAtLocal = toLocalInput(origin.publish_at);
     identifiersText.value = origin.management.members.map((member) => member.username).join("\n");
     tagsText.value = origin.tags.join("\n");
+    loadedExisting.value = true;
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "原声读取失败。";
   } finally {
@@ -96,7 +99,9 @@ async function submit(): Promise<void> {
         ? null
         : parseOptionalNumber(form.day),
     publish_at: fromLocalInput(form.publishAtLocal),
-    member_identifiers: form.visibility === "selected" ? splitIdentifiers(identifiersText.value) : [],
+    ...(form.visibility === "selected"
+      ? { member_identifiers: splitIdentifiers(identifiersText.value) }
+      : {}),
     tag_names: splitIdentifiers(tagsText.value),
   };
   submitting.value = true;
@@ -125,6 +130,13 @@ onMounted(loadExisting);
 
     <p v-if="error" class="form-message form-message--error" role="alert">{{ error }}</p>
     <p v-if="loading" class="loading-line" role="status">正在读取原声……</p>
+
+    <div v-else-if="!loadedExisting" class="notice notice--warm">
+      <p>没有载入可编辑的原声，已隐藏编辑表单，避免误覆盖原内容。</p>
+      <RouterLink class="button button--paper button--small" :to="{ name: 'origin-detail', params: { id: originId } }">
+        返回原声详情
+      </RouterLink>
+    </div>
 
     <form v-else class="form-card form-stack" @submit.prevent="submit">
       <div class="field">

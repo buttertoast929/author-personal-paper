@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
-import { apiRequest } from "@/api/client";
+import { apiRequest, apiUrl } from "@/api/client";
 import type { ArchiveFileOut, ArchivePageDetail } from "@/api/types";
 import {
   authorizationLabel,
@@ -34,7 +34,7 @@ const regionFiles = computed(
 );
 
 function fileUrl(file: ArchiveFileOut): string {
-  return `/api/v1/admin/archive/files/${file.id}`;
+  return apiUrl(`/api/v1/admin/archive/files/${file.id}`);
 }
 
 function pageTypeLabel(value: string): string {

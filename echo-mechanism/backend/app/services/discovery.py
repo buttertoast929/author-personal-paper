@@ -231,10 +231,10 @@ def set_user_topic_preferences(
 ) -> TopicPreferencesOut:
     names = normalize_tag_names(tag_names, max_count=MAX_TOPIC_PREFERENCES)
     if names:
-        existing = set(
-            session.scalars(select(Tag.name).where(Tag.name.in_(names))).all()
-        )
-        missing = [name for name in names if name not in existing]
+        # 只能选择当前公开候选使用的标签。仅检查 Tag 表会泄露私有/未来/已撤权内容
+        # 曾经或正在使用的标签（Tag 行在内容不再公开后仍保留）。
+        public_names = {item.name for item in public_tags(session).items}
+        missing = [name for name in names if name not in public_names]
         if missing:
             raise HTTPException(
                 status_code=422,
@@ -402,7 +402,13 @@ def get_discovery_pool(
     before = ensure_utc(published_before) if published_before is not None else None
     now = utc_now()
     reference_date = _reference_date(viewer, as_of, now)
-    query_tag = normalize_tag_name(tag) if tag is not None else None
+    if tag is not None:
+        try:
+            query_tag = normalize_tag_name(tag)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+    else:
+        query_tag = None
     weights = get_discovery_weights(session)
     preferred_tags = (
         set(get_user_topic_preferences(session, viewer.id))

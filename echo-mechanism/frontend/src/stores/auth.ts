@@ -65,9 +65,16 @@ export const useAuthStore = defineStore("auth", () => {
   async function logout(): Promise<void> {
     try {
       await apiRequest<void>("/auth/logout", { method: "POST" });
-    } finally {
-      clearSession();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        // 会话已在服务端失效；只清理确认已无效的本地状态。
+        clearSession();
+        return;
+      }
+      // 网络错误/CSRF 失败时服务端会话可能仍有效：保留登录态并让界面显示失败。
+      throw error;
     }
+    clearSession();
   }
 
   async function updateProfile(payload: {

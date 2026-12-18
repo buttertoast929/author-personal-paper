@@ -200,13 +200,20 @@ def update_echo(
     if "publish_at" in fields and data.publish_at is not None:
         echo.publish_at = data.publish_at
     final_visibility = Visibility(echo.visibility)
-    if data.member_identifiers is not None:
+    if data.member_identifiers is not None and data.member_identifiers:
         if final_visibility is not Visibility.SELECTED:
             raise HTTPException(
                 status_code=422, detail="只有“指定成员可见”时才能设置成员。"
             )
         _replace_echo_members(session, echo, data.member_identifiers)
+    elif (
+        final_visibility is Visibility.SELECTED and data.member_identifiers is not None
+    ):
+        # 显式空名单且最终范围仍为 selected：清空旧成员。
+        _replace_echo_members(session, echo, [])
     elif final_visibility is not Visibility.SELECTED:
+        # 空名单不构成“设置成员”；旧客户端在非 selected 范围发送 [] 是允许的无操作。
+        # 非空名单仍严格拒绝（只有 selected 才能设置成员）。
         _clear_echo_members(session, echo)
     if content_changed:
         echo.moderation_status = ModerationStatus.PENDING.value

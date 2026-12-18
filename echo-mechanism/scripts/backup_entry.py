@@ -16,7 +16,7 @@ def main() -> int:
         sys.stdout.reconfigure(line_buffering=True)
     print()
     print("=" * 50)
-    print("  回声机制 · 备份本地数据库")
+    print("  回声机制 · 备份本地数据库与档案图片")
     print("=" * 50)
     print()
     if not VENV_PYTHON.exists():
@@ -34,8 +34,9 @@ def main() -> int:
     if result.returncode != 0:
         return result.returncode
     print()
-    print("备份只读取数据库，不会改动正在使用的内容。")
-    print("恢复步骤请查看 docs\\09-部署教程.md 中的“备份与恢复”一节。")
+    print("备份只读取数据，不会改动正在使用的内容。")
+    print("若有档案图片，会在数据库备份旁另存同时间戳的 -archive_files 目录。")
+    print("恢复时数据库备份与图片目录必须一起复制；步骤见 docs\\09-部署教程.md。")
     print()
     return 0
 

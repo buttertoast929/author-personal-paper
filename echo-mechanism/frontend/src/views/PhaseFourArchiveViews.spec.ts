@@ -197,6 +197,7 @@ async function mountAt(path: string): Promise<Mounted> {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   document.body.innerHTML = "";
 });
 
@@ -320,6 +321,8 @@ describe("阶段 4 北秋档案导入页面", () => {
   });
 
   it("私有档案详情显示原图/整页/分区关联、OCR 原文、人工校对与独立的授权状态", async () => {
+    // 预览部署没有 Vite 代理：受保护图片与非 JSON 链接也必须跟随统一的 API 基地址。
+    vi.stubEnv("VITE_API_BASE_URL", "http://127.0.0.1:8000/");
     const fetchMock = archiveFetch();
     vi.stubGlobal("fetch", fetchMock);
     const mounted = await mountAt(`/admin/archive/pages/${pageDetail.id}`);
@@ -336,10 +339,12 @@ describe("阶段 4 北秋档案导入页面", () => {
     expect(host.textContent).toContain("box: x=4, y=5, 20 × 24");
     const images = Array.from(host.querySelectorAll<HTMLImageElement>(".archive-file-card img"));
     expect(images.map((image) => image.getAttribute("src"))).toEqual([
-      "/api/v1/admin/archive/files/file-original",
-      "/api/v1/admin/archive/files/file-page",
-      "/api/v1/admin/archive/files/file-region",
+      "http://127.0.0.1:8000/api/v1/admin/archive/files/file-original",
+      "http://127.0.0.1:8000/api/v1/admin/archive/files/file-page",
+      "http://127.0.0.1:8000/api/v1/admin/archive/files/file-region",
     ]);
+    const links = Array.from(host.querySelectorAll<HTMLAnchorElement>(".archive-file-card a"));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(images.map((image) => image.getAttribute("src")));
     mounted.app.unmount();
     mounted.host.remove();
   });

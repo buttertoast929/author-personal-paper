@@ -300,6 +300,125 @@ describe("阶段 2 真实页面", () => {
     expect(host.querySelector(".management-panel")?.textContent).toContain("已授权");
     unmount(mounted);
   });
+
+  it("已归档原声不显示编辑、授权、归档按钮或回声表单，并请求完整 20 层关系树", async () => {
+    const session = {
+      user: {
+        id: "owner-archived",
+        email: "owner-archived@example.test",
+        username: "owner_archived",
+        display_name: "虚构归档所有者",
+        role: "user",
+        timezone: "Asia/Shanghai",
+        bio: null,
+        is_active: true,
+        created_at: "2026-12-18T06:00:00Z",
+      },
+      csrf_token: "csrf-archived",
+    };
+    const archivedOrigin: OriginDetail = {
+      ...baseOrigin,
+      title: "已归档的虚构原声",
+      is_owner: true,
+      can_manage: true,
+      published_at: null,
+      management: {
+        lifecycle_status: "archived",
+        moderation_status: "approved",
+        authorization_status: "revoked",
+        visibility: "public",
+        is_anonymous: false,
+        content_time_precision: "unknown",
+        members: [],
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/me")) return responseStub(session);
+      if (url.includes("/api/v1/origins/origin-1/echoes?")) {
+        return responseStub({ ...tree, items: [], total: 0, root_total: 0, max_depth: 20 });
+      }
+      if (url.endsWith("/api/v1/origins/origin-1")) return responseStub(archivedOrigin);
+      throw new Error(`unexpected ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const mounted = await mountAt("/origins/origin-1");
+    const { host } = mounted;
+
+    await vi.waitFor(() => {
+      expect(host.querySelector("h1")?.textContent).toBe("已归档的虚构原声");
+    });
+    expect(host.textContent).toContain("生命周期");
+    expect(host.textContent).toContain("已归档");
+    expect(host.textContent).toContain("不能再留下回声");
+    expect(host.querySelector('a[href="/origins/origin-1/edit"]')).toBeNull();
+    expect(host.querySelector("#echo-body")).toBeNull();
+    for (const actionText of ["确认公开授权", "撤回公开授权", "归档这段原声", "重新提交审核"]) {
+      expect(
+        Array.from(host.querySelectorAll("button")).some((button) =>
+          button.textContent?.includes(actionText),
+        ),
+      ).toBe(false);
+    }
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        String(input).includes("/api/v1/origins/origin-1/echoes?") &&
+        String(input).includes("max_depth=20"),
+      ),
+    ).toBe(true);
+    unmount(mounted);
+  });
+
+  it("退出失败保留登录态并显示错误；退出成功卸载当前公开页并回到首页", async () => {
+    let logoutStatus = 503;
+    const session = {
+      user: {
+        id: "admin-logout",
+        email: "admin-logout@example.test",
+        username: "admin_logout",
+        display_name: "虚构退出管理员",
+        role: "admin",
+        timezone: "Asia/Shanghai",
+        bio: null,
+        is_active: true,
+        created_at: "2026-12-18T06:00:00Z",
+      },
+      csrf_token: "csrf-logout",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/me")) return responseStub(session);
+        if (url.endsWith("/api/v1/auth/logout")) {
+          return logoutStatus === 204
+            ? responseStub(null, 204)
+            : responseStub({ detail: "退出接口暂时不可用。" }, logoutStatus);
+        }
+        throw new Error(`unexpected ${url}`);
+      }),
+    );
+    const mounted = await mountAt("/roadmap");
+    const { host } = mounted;
+    await vi.waitFor(() => expect(host.textContent).toContain("虚构退出管理员"));
+    const findLogout = () =>
+      Array.from(host.querySelectorAll("button")).find(
+        (button) => button.textContent?.trim() === "退出",
+      );
+    findLogout()?.click();
+    await vi.waitFor(() => expect(host.textContent).toContain("退出登录没有完成"));
+    expect(host.textContent).toContain("虚构退出管理员");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("退出登录没有完成");
+    expect(mounted.router.currentRoute.value.path).toBe("/roadmap");
+
+    logoutStatus = 204;
+    findLogout()?.click();
+    await vi.waitFor(() => expect(mounted.router.currentRoute.value.path).toBe("/"));
+    expect(host.textContent).not.toContain("虚构退出管理员");
+    expect(host.textContent).toContain("登录 / 注册");
+    expect(findLogout()).toBeUndefined();
+    unmount(mounted);
+  });
 });
 
 function assertPresent<T>(value: T | null | undefined): asserts value is T {
