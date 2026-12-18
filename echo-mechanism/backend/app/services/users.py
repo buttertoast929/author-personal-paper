@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -35,6 +35,22 @@ class IssuedSession:
     record: UserSession
 
 
+def _serialize_first_registration(session: Session) -> None:
+    """串行化首用户管理员判定，避免并发注册各自看到 count==0。
+
+    本地 SQLite 用 BEGIN IMMEDIATE 在判断前取得写锁；PostgreSQL 用事务级
+    advisory lock。锁在 commit/rollback 时释放；本项目本地为单 worker，但数据库
+    层的串行化同样覆盖多进程/多 worker 的首次注册竞争。
+    """
+
+    dialect = session.get_bind().dialect.name
+    if dialect == "sqlite":
+        # 必须在任何 SELECT 之前拿写锁；等待时间由 SQLite busy_timeout 控制。
+        session.execute(text("BEGIN IMMEDIATE"))
+    elif dialect == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(739102641)"))
+
+
 def issue_session(session: Session, user: User, settings: Settings) -> IssuedSession:
     now = utc_now()
     raw_token = generate_secret()
@@ -53,6 +69,7 @@ def issue_session(session: Session, user: User, settings: Settings) -> IssuedSes
 def register_user(
     session: Session, settings: Settings, data: RegisterRequest
 ) -> tuple[User, IssuedSession]:
+    _serialize_first_registration(session)
     existing = session.scalar(
         select(User).where(
             or_(

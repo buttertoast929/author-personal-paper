@@ -257,13 +257,20 @@ def update_origin(
         origin.publish_at = now
 
     final_visibility = Visibility(origin.visibility)
-    if data.member_identifiers is not None:
+    if data.member_identifiers is not None and data.member_identifiers:
         if final_visibility is not Visibility.SELECTED:
             raise HTTPException(
                 status_code=422, detail="只有“指定成员可见”时才能设置成员。"
             )
         _replace_origin_members(session, origin, data.member_identifiers)
+    elif (
+        final_visibility is Visibility.SELECTED and data.member_identifiers is not None
+    ):
+        # 显式空名单且最终范围仍为 selected：清空旧成员。
+        _replace_origin_members(session, origin, [])
     elif final_visibility is not Visibility.SELECTED:
+        # 空名单不构成“设置成员”；旧客户端在非 selected 范围发送 [] 是允许的无操作。
+        # 非空名单仍严格拒绝（只有 selected 才能设置成员）。
         _clear_origin_members(session, origin)
 
     if content_changed:

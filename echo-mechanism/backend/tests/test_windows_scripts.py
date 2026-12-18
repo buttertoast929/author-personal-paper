@@ -1,6 +1,9 @@
 """Windows 批处理入口的编码回归测试。"""
 
+import sys
 from pathlib import Path
+
+import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
@@ -35,3 +38,27 @@ def test_chinese_messages_live_in_utf8_python_scripts() -> None:
         content = (SCRIPTS_DIR / filename).read_bytes()
         assert not content.startswith(b"\xef\xbb\xbf")
         assert "回声机制".encode() in content
+
+
+@pytest.mark.parametrize(
+    ("command", "version", "supported"),
+    [
+        ("node", (24, 15, 0), True),
+        ("node", (24, 40, 1), True),
+        ("node", (26, 0, 0), True),
+        ("node", (27, 1, 0), True),
+        ("node", (24, 14, 9), False),
+        ("node", (25, 0, 0), False),
+        ("node", (23, 9, 0), False),
+        ("npm", (12, 2, 3), True),
+        ("npm", (12, 2, 2), False),
+    ],
+)
+def test_node_version_gate_excludes_unsupported_node_25(
+    command: str, version: tuple[int, int, int], supported: bool
+) -> None:
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    import check_versions
+
+    assert check_versions.version_supported(command, version) is supported
