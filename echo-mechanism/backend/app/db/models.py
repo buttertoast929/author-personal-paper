@@ -1,7 +1,7 @@
-"""阶段 1 核心数据库模型。
+"""回声机制核心数据库模型。
 
 模型定义完整生命周期、审核、授权、可见范围、公开时间、历史时间精度和软删除字段。
-阶段 1 只提供数据库结构与健康检查，不会自动公开任何内容，也不会自动授予授权。
+状态与结构约束由数据库兜底，业务授权与公开规则由服务层统一执行。
 """
 
 from __future__ import annotations
@@ -120,6 +120,37 @@ class User(Base):
         ),
         CheckConstraint("timezone <> ''", name="timezone_not_empty"),
         Index("ix_users_role", "role"),
+    )
+
+
+class UserSession(Base):
+    """登录会话：Cookie 中只保存随机令牌，数据库只保存令牌摘要。"""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = _created_at_column()
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_user_sessions_token_hash"),
+        CheckConstraint("length(token_hash) = 64", name="token_hash_length"),
+        CheckConstraint("length(csrf_token) >= 32", name="csrf_token_length"),
+        Index("ix_user_sessions_user_created", "user_id", "created_at"),
+        Index("ix_user_sessions_expires", "expires_at"),
     )
 
 

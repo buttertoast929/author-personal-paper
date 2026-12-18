@@ -17,8 +17,9 @@ def test_health_reports_api_and_database_ok(client: TestClient) -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["service"] == "回声机制 API"
-    assert payload["version"] == "0.1.0"
-    assert datetime.fromisoformat(payload["checked_at"].replace("Z", "+00:00"))
+    assert payload["version"] == "0.2.0"
+    parsed = datetime.fromisoformat(payload["checked_at"])
+    assert parsed.tzinfo is not None
     assert payload["database"] == {
         "status": "ok",
         "dialect": "sqlite",
@@ -38,8 +39,15 @@ def test_root_and_docs_are_available(client: TestClient) -> None:
 
     schema = client.get("/openapi.json")
     assert schema.status_code == 200
-    # 阶段 1 不暴露任何虚假的业务接口。
-    assert list(schema.json()["paths"]) == ["/api/v1/health"]
+    paths = set(schema.json()["paths"])
+    assert {
+        "/api/v1/health",
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
+        "/api/v1/origins",
+        "/api/v1/origins/{origin_id}/echoes",
+        "/api/v1/admin/overview",
+    } <= paths
 
 
 def test_health_rejects_database_without_migrations(database_url: str) -> None:

@@ -33,9 +33,13 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "回声机制 API"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     environment: Literal["development", "test", "production"] = "development"
     database_url: str = Field(default_factory=default_database_url)
+    session_cookie_name: str = "echo_session"
+    session_ttl_hours: int = Field(default=168, ge=1, le=24 * 30)
+    cookie_secure: bool = False
+    allow_first_user_admin: bool = True
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://127.0.0.1:5173",

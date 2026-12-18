@@ -22,6 +22,7 @@ CORE_TABLES = {
     "content_permissions",
     "moderation_records",
     "audit_logs",
+    "user_sessions",
 }
 
 

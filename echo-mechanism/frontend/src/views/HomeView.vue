@@ -48,7 +48,7 @@ onMounted(() => {
         </p>
 
         <div class="hero__actions" aria-label="开始使用回声机制">
-          <RouterLink class="button button--primary" to="/echo-pool">
+          <RouterLink class="button button--primary" to="/origins">
             寻找一段回声
             <span class="button__arrow" aria-hidden="true">→</span>
           </RouterLink>
@@ -63,7 +63,7 @@ onMounted(() => {
 
         <p class="hero__fineprint">
           <span class="tiny-dot" aria-hidden="true"></span>
-          当前为 v0.1.0 · 阶段 1，只展示真实运行状态，不放置演示内容。
+          当前为 v0.2.0 · 阶段 2：账号、原声、审核、授权、回声树与时间胶囊均已连接真实数据库。
         </p>
       </div>
 

@@ -1,5 +1,11 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
+import {
+  createRouter,
+  createWebHistory,
+  type RouteRecordRaw,
+  type Router,
+} from "vue-router";
 
+import { useAuthStore } from "@/stores/auth";
 import HomeView from "@/views/HomeView.vue";
 
 declare module "vue-router" {
@@ -8,6 +14,9 @@ declare module "vue-router" {
     phase?: string;
     lead?: string;
     planned?: string[];
+    requiresAuth?: boolean;
+    adminOnly?: boolean;
+    guestOnly?: boolean;
   }
 }
 
@@ -19,49 +28,80 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: "回声机制" },
   },
   {
-    path: "/echo-pool",
-    name: "echo-pool",
-    component: () => import("@/views/PlannedView.vue"),
-    meta: {
-      title: "寻找一段回声",
-      phase: "阶段 3 · 完整回声体验",
-      lead: "回声池会收拢那些已经获得授权、通过审核，并真正抵达公开时间的原声。",
-      planned: [
-        "随机发现，并避免短时间内反复遇见同一段文字",
-        "按年份、主题与“尚未收到回声”筛选",
-        "历史上的今天，让旧日的声音与此刻相遇",
-      ],
-    },
+    path: "/login",
+    name: "login",
+    component: () => import("@/views/AuthView.vue"),
+    meta: { title: "登录", guestOnly: true },
+  },
+  {
+    path: "/register",
+    name: "register",
+    component: () => import("@/views/AuthView.vue"),
+    meta: { title: "注册", guestOnly: true },
+  },
+  {
+    path: "/origins",
+    name: "origins",
+    component: () => import("@/views/OriginListView.vue"),
+    meta: { title: "公开原声" },
   },
   {
     path: "/origins/new",
     name: "new-origin",
-    component: () => import("@/views/PlannedView.vue"),
-    meta: {
-      title: "留下我的原声",
-      phase: "阶段 2 · 核心业务",
-      lead: "原声是一段被认真留下的文字。它可以来自此刻，也可以来自一页旧信。",
-      planned: [
-        "写下正文，并如实记录未知、年份、月份或日期精度",
-        "选择私有、指定成员或公开，默认从私有开始",
-        "编辑与归档自己的原声，不丢失历史记录",
-      ],
-    },
+    component: () => import("@/views/OriginEditorView.vue"),
+    meta: { title: "留下我的原声", requiresAuth: true },
+  },
+  {
+    path: "/origins/:id",
+    name: "origin-detail",
+    component: () => import("@/views/OriginDetailView.vue"),
+    meta: { title: "原声详情" },
+  },
+  {
+    path: "/origins/:id/edit",
+    name: "edit-origin",
+    component: () => import("@/views/OriginEditorView.vue"),
+    meta: { title: "编辑原声", requiresAuth: true },
+  },
+  {
+    path: "/me/origins",
+    name: "my-origins",
+    component: () => import("@/views/MyOriginsView.vue"),
+    meta: { title: "我的原声", requiresAuth: true },
+  },
+  {
+    path: "/me/echoes",
+    name: "my-echoes",
+    component: () => import("@/views/MyEchoesView.vue"),
+    meta: { title: "我的回声", requiresAuth: true },
   },
   {
     path: "/capsules",
     name: "capsules",
-    component: () => import("@/views/PlannedView.vue"),
-    meta: {
-      title: "我的时间胶囊",
-      phase: "阶段 2 · 核心业务",
-      lead: "把一段回声托付给未来的某一天。在约定时刻之前，它会安静地留在后端。",
-      planned: [
-        "按 UTC 保存公开时间，按你的时区展示",
-        "未到时间的正文不会出现在页面、接口、搜索或通知中",
-        "到达公开时间后，再由后端依据权限放行",
-      ],
-    },
+    component: () => import("@/views/CapsulesView.vue"),
+    meta: { title: "我的时间胶囊", requiresAuth: true },
+  },
+  {
+    path: "/authorizations",
+    name: "authorizations",
+    component: () => import("@/views/AuthorizationsView.vue"),
+    meta: { title: "授权管理", requiresAuth: true },
+  },
+  {
+    path: "/settings",
+    name: "settings",
+    component: () => import("@/views/SettingsView.vue"),
+    meta: { title: "个人设置", requiresAuth: true },
+  },
+  {
+    path: "/admin",
+    name: "admin",
+    component: () => import("@/views/AdminView.vue"),
+    meta: { title: "审核后台", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/echo-pool",
+    redirect: { name: "origins" },
   },
   {
     path: "/roadmap",
@@ -82,6 +122,21 @@ export const router = createRouter({
   routes,
   scrollBehavior: () => ({ top: 0 }),
 });
+
+export function installAuthGuard(target: Router): void {
+  target.beforeEach(async (to) => {
+    const auth = useAuthStore();
+    if (!auth.initialized) await auth.restore();
+    if (to.meta.requiresAuth && !auth.isAuthenticated) {
+      return { name: "login", query: { redirect: to.fullPath } };
+    }
+    if (to.meta.adminOnly && !auth.isAdmin) return { name: "home" };
+    if (to.meta.guestOnly && auth.isAuthenticated) return { name: "origins" };
+    return true;
+  });
+}
+
+installAuthGuard(router);
 
 router.afterEach((to) => {
   document.title =

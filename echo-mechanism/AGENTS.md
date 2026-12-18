@@ -17,13 +17,16 @@
 
 ## 当前基线（2026-12-18）
 
-- 版本：`v0.1.0`，已完成阶段 0（初始化与文档）和阶段 1（最小可运行系统）；PR #2 已被项目所有者合并到 `main`
-  （合并提交 `b0d8f7d`）。
-- 当前修复分支：`fix/windows-batch-ascii`（PR #3，修复真实中文终端中的批处理 UTF-8 解析错位）；稳定分支是 `main`，
-  未经项目所有者确认不得合并。PR #3 合并前，使用修复分支或已包含修复的工作副本。
-- 后端：Python 3.11+、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；只有健康检查业务接口。
-- 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态，其余入口是明确标注的计划页。
-- 阶段 2 起才实现注册登录、原声、回声、权限、审核、授权、时间胶囊等核心业务。
+- 当前版本：`v0.2.0`，阶段 0/1 已合并，阶段 2（核心业务闭环）在 `feature/echo-mechanism-phase-2` 完成并验证，
+  **[PR #5](https://github.com/buttertoast929/author-personal-paper/pull/5) 等待项目所有者审阅，未合并、未发标签/Release**。PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
+  已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
+- 后端：Python 3.11+、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、
+  授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台；迁移 `0002_user_sessions`。
+- 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态 + 登录注册/原声/回声/胶囊/授权/后台/
+  设置等真实页面，路由守卫；API 客户端带 Cookie 与 CSRF。
+- 当前限制：回声池/搜索/标签/收藏/举报/通知/附件/导出/后台任务/真实漂流本/AI/生产部署尚未实现；第一个本地空库
+  注册用户自动 admin 且同账号可自审（无四眼原则）；限流为单进程内存；`ECHO_COOKIE_SECURE` 默认 false 仅本地 HTTP；
+  PostgreSQL 未实测。详见 `docs/13-已知问题.md`。
 
 ## 不可违反的规则
 
@@ -64,8 +67,11 @@
 
 - 采用“外层旧项目 + `echo-mechanism/` 子目录”的共存方式，不覆盖旧项目。
 - SQLAlchemy 状态用带 CHECK 约束的字符串，UUID 主键，时间用 UTC 存；部分唯一索引用于“同一用途仅一条有效授权”和成员去重。
-- 复合外键阻止回声挂到其他原声的父回声；应用层仍需在阶段 2 加入递归/深度校验防止多级循环。
-- 公开查询基础是后端统一权限判断，后台任务仅作通知/时间戳补充且必须幂等；阶段 1 不启用后台任务。
+- 复合外键阻止跨原声父子；服务层已加完整父链环检查/深度 0–20/树可见集合，API 不接受改父。
+- 公开查询基础是后端统一权限判断（`app/services/access.py`），实际检查有效授权记录；无后台任务，查询时幂等物化
+  `published_at`。以后加通知/任务也必须幂等并复用同一权限策略。
+- 密码用成熟 `argon2-cffi` Argon2id；会话令牌随机、数据库只存摘要，Cookie HttpOnly/SameSite=Lax，写操作 CSRF；
+  本地首个注册用户管理员引导与同账号自审是阶段 2 明确记录的折中，生产前必须替换。
 - FastAPI 文档路径 `/docs`，API 前缀 `/api/v1`，健康检查 `/api/v1/health`。
 - 前端开发服务器仅监听 `127.0.0.1:5173` 并代理 `/api` 到 `127.0.0.1:8000`。
 - 为了让 Windows 受限环境也能运行，前端通过 npm override 使用官方 `@rollup/wasm-node@4.71.1`；
