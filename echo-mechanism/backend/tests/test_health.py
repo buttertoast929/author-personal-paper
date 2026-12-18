@@ -17,7 +17,7 @@ def test_health_reports_api_and_database_ok(client: TestClient) -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["service"] == "回声机制 API"
-    assert payload["version"] == "0.2.0"
+    assert payload["version"] == "0.3.0"
     parsed = datetime.fromisoformat(payload["checked_at"])
     assert parsed.tzinfo is not None
     assert payload["database"] == {
@@ -47,6 +47,10 @@ def test_root_and_docs_are_available(client: TestClient) -> None:
         "/api/v1/origins",
         "/api/v1/origins/{origin_id}/echoes",
         "/api/v1/admin/overview",
+        "/api/v1/pool",
+        "/api/v1/pool/rules",
+        "/api/v1/pool/on-this-day",
+        "/api/v1/admin/discovery/weights",
     } <= paths
 
 
@@ -94,3 +98,17 @@ def test_cors_allows_only_configured_local_frontend(client: TestClient) -> None:
         "/api/v1/health", headers={"Origin": "https://untrusted.example.test"}
     )
     assert "access-control-allow-origin" not in denied.headers
+
+    preflight = client.options(
+        "/api/v1/pool/preferences",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "content-type,x-csrf-token",
+        },
+    )
+    assert preflight.status_code == 200
+    assert (
+        preflight.headers.get("access-control-allow-origin") == "http://127.0.0.1:5173"
+    )
+    assert "PUT" in preflight.headers.get("access-control-allow-methods", "")

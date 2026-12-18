@@ -38,6 +38,7 @@ from app.services.access import (
     materialize_publications,
 )
 from app.services.audit import log_audit
+from app.services.tags import replace_origin_tags
 
 
 def get_origin_or_404(session: Session, origin_id: uuid.UUID) -> Origin:
@@ -167,6 +168,7 @@ def create_origin(session: Session, actor: User, data: OriginCreateRequest) -> O
     )
     session.add(origin)
     session.flush()
+    replace_origin_tags(session, origin.id, data.tag_names)
     if data.visibility is Visibility.SELECTED:
         _replace_origin_members(session, origin, data.member_identifiers)
     log_audit(
@@ -240,6 +242,12 @@ def update_origin(
         origin.digitized_at = data.digitized_at
     if "is_anonymous" in fields and data.is_anonymous is not None:
         origin.is_anonymous = data.is_anonymous
+    if (
+        "tag_names" in fields
+        and data.tag_names is not None
+        and replace_origin_tags(session, origin.id, data.tag_names)
+    ):
+        content_changed = True
 
     if "visibility" in fields and data.visibility is not None:
         origin.visibility = data.visibility.value

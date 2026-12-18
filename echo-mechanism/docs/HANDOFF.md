@@ -1,120 +1,104 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-18 · 阶段 2 核心业务闭环（分支待审阅，不自动合并）
+最后更新：2026-12-18 · 阶段 3 回声池与内容发现（分支待审阅，不自动合并）
 
-## 1. 给下一位接手者的三分钟摘要
+## 1. 三分钟摘要
 
-- **在哪工作**：仓库 `buttertoast929/author-personal-paper` 的 `echo-mechanism/` 子项目；外层原
-  Author Persona Lab 保持不动。仓库没有改名/改可见性/另建仓库。
-- **已合并基线**：PR #2（阶段 0/1）合并提交 `b0d8f7d90d8b27c0b699f01a4197a03e74ef414c`；
-  PR #3（批处理 ASCII/CRLF 修复）已于 **2026-12-18T00:29:38Z 合并**，合并后远端 main 为
-  `f77bc1454af8fa566c35a94b7acec4d2627bcb5a`。旧文档中的“PR #3 OPEN”已纠正。
-- **当前开发分支**：`feature/echo-mechanism-phase-2`，从 `52296d1`（其文件树等同已合并 main）创建。
-  本轮代码/文档/测试都在该分支；未合并 `main`，未发标签/Release。
-- **本轮 Issue / 里程碑**：Issue #4 <https://github.com/buttertoast929/author-personal-paper/issues/4>；
-  Milestone #2 `Echo Mechanism v0.2.0`。旧 #1/Milestone #1 保留。
-- **本轮 PR**：[PR #5](https://github.com/buttertoast929/author-personal-paper/pull/5)（`feature/echo-mechanism-phase-2` → `main`），
-  **OPEN、MERGEABLE，未合并**；未经项目所有者确认不得合并。实现提交 `4a52e97` 的 Echo Mechanism CI PR run
-  [50198184431](https://github.com/buttertoast929/author-personal-paper/actions/runs/50198184431) 与 push run
-  [50198139012](https://github.com/buttertoast929/author-personal-paper/actions/runs/50198139012) 均 success（后端 32s/28s、
-  前端 20s/21s），外层 `tests` 运行 50198184315 / 50198138849 四矩阵也 success；最新文档提交后的检查见 PR 页面。
-- **当前能力**：阶段 2 全栈真实闭环已实现并本地验证：注册/登录/退出、Argon2id/HttpSession/Cookie/CSRF/限流、
-  原声、管理员审核、作者授权确认/撤回、公开列表/详情、回声/回复/递归树、匿名、指定成员、私有、延迟时间胶囊、
-  授权管理、我的原声/回声、设置和基础审核后台。仅使用虚构测试/联调内容。
-- **没有做什么**：回声池/搜索/标签/收藏/举报/通知/附件上传下载/密码重置/账号注销/后台任务/真实漂流本/ AI /
-  PostgreSQL 实测 / Docker / 生产部署。不要把这些说成已完成。
+- **仓库/位置**：`buttertoast929/author-personal-paper` 的 `echo-mechanism/` 子项目；外层 Author Persona Lab 未改。
+  仓库未改名/改可见性/另建仓库。
+- **已合并基线**：阶段 0/1 PR #2（合并 `b0d8f7d`）；批处理修复 PR #3 已合并（2026-12-18T00:29:38Z，main `f77bc14`）；
+  **阶段 2 PR #5 已由所有者确认并合并**（2026-12-18T01:11:29Z，合并人 `buttertoast929`，合并提交
+  `93ca29d9ddfbb25605234fe8ad01cad2b0c828a8`）。合并树与 `f9bf3b7` 一致；合并后 main 的 Echo Mechanism CI
+  run 50199012149 与原 `tests` run 50199012158 均 success。不要再写“PR #5 OPEN”。
+- **当前开发分支**：`feature/echo-mechanism-phase-3`，基于 `f9bf3b7`（文件树等同合并后的 main）。阶段 3 已创建
+  **PR [#7](https://github.com/buttertoast929/author-personal-paper/pull/7)**（OPEN、MERGEABLE / CLEAN，等待项目所有者审阅），
+  **未合并、未发标签/Release**。初始实现 head `3a7d9b6437a72e86389fe7e21ce00ed930ffbeea` 的全部 CI 检查 success。
+- **Issue / Milestone**：Issue [#6](https://github.com/buttertoast929/author-personal-paper/issues/6)
+  `Echo Mechanism 阶段 3：回声池与内容发现`；Milestone #3 `Echo Mechanism v0.3.0`。旧 Issue #1/#4、Milestone #1/#2 保留。
+- **当前版本**：`v0.3.0`。已实现阶段 3 的回声池、随机、筛选、历史今天、近期浏览去重、标签/主题偏好、
+  可配置六项推荐权重与规则说明；**仍只做本地开发和虚构数据，不接真实扫描图片、不调用 AI**。
 
-## 2. 开始新会话必读与必查
+## 2. 本轮新增能力（代码入口）
 
-先读 `AGENTS.md`、`README.md`、`ROADMAP.md`、`docs/12-开发进度.md`、`docs/13-已知问题.md` 和本文件。
-在仓库根只读运行：
+- `app/core/discovery.py`：默认权重 30/20/15/15/10/10、六项 key/label/formula 文案、窗口/上限常量。
+- `app/db/models.py`：新增 `Tag`、`OriginTag`、`UserTopicPreference`、`OriginView`、`DiscoverySettings`；
+  `alembic/versions/0003_discovery.py` 建表、约束、默认权重行；`schema.py` → `0003_discovery`。
+- `app/services/tags.py`：标签规范化/替换（最多 8）、公开标签统计。
+- `app/services/discovery.py`：`public_candidate_origins`（统一先权限过滤）、`get_discovery_pool`（筛选→去重→打分→排序→
+  分页）、`_compute_recommendation`（六项分量/加权分/理由）、`discovery_rules`、主题偏好、浏览记录、权重更新/审计。
+- `app/api/pool.py`：`GET /pool`、`/pool/on-this-day`、`/pool/tags`、`/pool/rules`、GET/PUT `/pool/preferences`、
+  POST/DELETE `/pool/views`；管理员 `PUT /admin/discovery/weights`。新 schema 在 `app/schemas/pool.py`。
+- `app/schemas/origin.py`、`services/origins.py`、`services/presenters.py`：原声 `tag_names` 输入、`tags` 响应；
+  标签变化与内容编辑一样回待审核并撤权；摘要带 `tags`。
+- 前端：`views/EchoPoolView.vue`（真实回声池）、`views/DiscoveryRulesView.vue`（公开规则页）、
+  `utils/recentViews.ts`（72h localStorage）、`AdminView.vue`（权重表单）、`SettingsView.vue`（主题偏好）、
+  `OriginEditorView.vue`（标签输入）、`OriginDetailView.vue`（标签/浏览记录）、`OriginListView.vue` 标签；
+  `router` 恢复真实 `/echo-pool` 并新增 `/discovery-rules`；首页/导航/版权版本 v0.3.0。
+- 测试：`backend/tests/test_discovery.py`（8 项）与新增/更新测试；前端
+  `EchoPoolView.spec.ts`、`PhaseThreeAdminSettings.spec.ts`、`utils/recentViews.spec.ts` 等。
 
-```powershell
-git status --short --branch
-git log -5 --oneline --decorate
-git branch --show-current
-```
+## 3. 已实际验证（本地最终轮）
 
-确认没有新的用户未提交修改；不要覆盖/重置/强推/删除远程分支。阶段 3 从最新合并结果新建 `feature/*`，
-不得在 `main` 直接开发；本阶段 PR 未获确认前不合并，也不开始改写已发布迁移历史。
+- 后端 `pytest -q` → **58 passed**；`ruff check .` All checks passed；`ruff format --check .` 通过；`pip check` 无冲突。
+- Alembic 单头 `0003_discovery`；临时库升级/降级/再升级/模型一致；真实本地 DB 从 `0002_user_sessions` 升到 `0003_discovery`，
+  `alembic current` = `0003_discovery (head)`（未删/重建库）；OpenAPI 实测 **29 paths / 36 operations**。
+- 前端 `npm test` → **9 文件 / 31 passed**；`npm run build`（vue-tsc+Vite）通过（66 modules）；`npm audit` 0；
+  package.json 与 package-lock 根版本 0.3.0。
+- Windows 启动脚本的 Python 实现 `scripts/start_windows.py --no-browser` 实际启动 8000/5173 并健康（`.bat` 入口同一实现）。
+- Edge 真实页面联调：本地数据库新建 3 段带标签/历史日期的虚构公开原声（1998-12-18、2012 年、2025-12）、
+  1 段私有、1 段未到期公开胶囊，设置管理员主题偏好 ["旧信"]；`/echo-pool` 显示默认六权重、4 段通过权限过滤的候选
+  （1998-12-18 83.7、2012 56.2、2025-12 33.7、原有公开 4.7），私有/未来胶囊不出现；点“历史上的今天”只剩 1998-12-18
+  那 1 段；打开该原声再返回后显示“权限过滤后 4 段 · 近期浏览避让 1 段 · 当前可发现 3 段”；规则页正常显示
+  “先有权限，才有推荐”、五步、六项权重和“不使用外部 AI/向量数据库/点赞排行”。
+- 发现并修复：开发中 vue-tsc 对 `PUT` 方法和两个新测试的严格类型问题已修；最终浏览器/测试均通过。
+  （本地真实库被添加了额外虚构样例并调整了部分 `published_at` 仅供页面演示；数据库/备份未提交）
+- GitHub Actions（初始实现 head `3a7d9b6`）：Echo Mechanism CI PR run **50203609345**（后端 37s、前端 26s）success；
+  push run **50203565348** success；外层 `tests` PR run **50203609249** / push run **50203565224** 的 Python 3.10–3.13
+  全部 success；`gh pr checks 7` 全部 pass。后续仅 PR 元数据文档同步，最终 head 看 PR 页面最新结果。
 
-## 3. 系统在哪里、怎么启动
+## 4. 如何运行和验证
 
-- 后端入口：`backend/app/main.py`（`create_app`，挂 6 个 router，OpenAPI 22 paths/27 ops）；
-  配置 `backend/app/core/config.py`；模型 `backend/app/db/models.py`；迁移 `backend/alembic/versions/0002_user_sessions.py`。
-- 关键服务：`app/services/access.py`（统一权限/有效授权/树可见集合/幂等 published_at）、
-  `origins.py`（原声/授权事务）、`echoes.py`（回声/回复/环与深度/树/我的）、`moderation.py`（审核）、
-  `presenters.py`（匿名/管理字段序列化）、`users.py`（注册/登录/会话/资料）、`audit.py`（白名单审计）。
-- API：`app/api/{auth,users,origins,echoes,admin,deps}.py`；请求/响应模型 `app/schemas/`。
-- 前端入口：`frontend/src/main.ts`、`App.vue`、`router/index.ts`（导出 `installAuthGuard` 供测试安装真实守卫）、
-  `api/client.ts`、`api/types.ts`、`stores/auth.ts`、`stores/system.ts`、`components/EchoNode.vue`、各真实页面。
-- Windows 用户入口：`scripts/check_environment.bat` → `setup_windows.bat` → `start_windows.bat`；备份 `backup.bat`。
-  本次本地联调通过 `scripts/start_windows.py --no-browser`（相同中文逻辑）执行并已实际启动/升级库。
-- 地址：前端 <http://127.0.0.1:5173>，后端 <http://127.0.0.1:8000>，接口文档 <http://127.0.0.1:8000/docs>。
-- 本地数据：`data/echo-mechanism.db`（已升 0002，含本轮虚构联调账号/内容）；备份 `backups/`。两者均 gitignore；
-  `.env` 被忽略，模板 `.env.example` 已同步新配置。不要提交数据库/备份/密钥。
+在 `echo-mechanism`：
+- 初学者：`.\scripts\check_environment.bat` → `.\scripts\setup_windows.bat` → `.\scripts\start_windows.bat`，打开 <http://127.0.0.1:5173>。
+  本地数据服务在 5173/8000；如果 8000 旧服务占用，按 docs/08 的说明关闭对应窗口后重跑 start。**不要删数据库。**
+- 登录本地虚构管理员 `echo.admin@example.test` / `EchoAdmin2026!`（仅本机忽略库，不提交；密码可在代码外自行管理）。
+  真实数据/生产环境不要使用这个虚构密码。
+- 后台验证（`echo-mechanism\backend`）：
+  `.\.venv\Scripts\python.exe -m pytest -q`、`ruff check .`、`ruff format --check .`、`alembic current`。
+- 前端（`echo-mechanism\frontend`）：`npm test`、`npm run build`、`npm audit --audit-level=moderate`。
+- 详情与规则：`docs/14-回声池与推荐规则.md` 是发现规则权威说明；`docs/06` 为 API；`docs/10` 为测试矩阵与最终记录；
+  `docs/12` 为进度；`docs/13` 为限制；`docs/08` 为 Windows 教程。
+- 本地演示：从导航“回声池”→ 看权重/推荐分/理由/标签 → 历史今天 → 筛选（年份/标签/公开时间/尚无回声）→
+  打开卡片再返回看“近期浏览避让” → “读懂推荐规则”；管理员后台底部“推荐权重”（合计 100 才能保存）；
+  “个人设置”底部“我感兴趣的主题”。
 
-`.bat` 入口只允许 ASCII、无 BOM、CRLF；中文输出与复杂逻辑在 `check_environment.py`、`setup_windows.py`、
-`start_windows.py`、`backup_entry.py`、`run_service.py` 中。不要恢复中文 `.bat`（真实用户终端曾复现解析截断）。
-SQLAlchemy 纯 Python 自动回退与 `@rollup/wasm-node` 保留，除非目标环境重新验证。
+## 5. 已知边界/未决问题
 
-## 4. 已验证事实（本地，当前分支）
+- **没有**全文搜索、点赞/收藏/举报、通知、时间轴/年度回顾、附件、账号重置/注销/导出、后台任务、真实漂流本导入、
+  AI/向量库或生产部署。推荐不用点赞/人气；`long_undiscovered` 用公开时长代理（没有曝光/点击埋点，不存浏览总量）。
+- 阶段 2 折中仍存在：空库首个本地注册用户自动 admin、同账号可自审（无四眼）、单进程内存限流、Cookie Secure
+  默认 false（本地 HTTP）、无生产管理员引导/密码重置、PostgreSQL 未实测。生产前需替换/加固。
+- 匿名本地 recent 仅当前浏览器；登录后服务端 `origin_views` 72h，可清除；不记录原始 IP/UA。用户可传 `exclude_ids`，
+  但这只能减少已授权公开候选，不能扩大候选。空候选正常 200，不降级权限。
+- **预处理扫描文档**：用户此前提供了位置，但用户说先记下、后续再改；目前只记录不处理。本轮未打开/执行/导入真实扫描图片，
+  未修改原脚本。阶段 4 尚未开始，需所有者明确确认范围/只读输入/独立输出/授权与脱敏后另开任务；真实资料不进公开仓库。
+- 本机 `main`/`origin/main` 引用可能滞后（Git 直连 github.com 受限，本轮用 GitHub API 发布）；远程事实以 GitHub 为准，
+  不要强推/重置。GitHub Issue #4 可能仍 open，阶段 2 PR #5 实际已 merged。
 
-- 后端最终 `pytest -q`：**50 passed**（原 33 + test_auth 6 + test_echo_rules 4 + test_permissions 6 + test_workflow 1）。
-  `ruff check .` / `ruff format --check .` 通过；`pip check` 无冲突。
-- Alembic：单头 `0002_user_sessions`；临时库升级/降级/再升级、模型 `compare_metadata` 无差异；真实本地
-  `0001_echo_core → 0002_user_sessions` 由启动脚本升级（未删/重建库）；`alembic current` 0002_user_sessions (head)。
-- 前端：`npm test` → **6 文件 / 22 passed**；`npm run build` 通过（vue-tsc + Vite，61 modules）；`npm audit` 0。
-- 依赖：backend requirements.lock 新增 argon2-cffi 25.1.0 / argon2-cffi-bindings 26.2.0 / cffi 2.1.1 / pycparser 3.12；
-  本机实际 import、hash、verify 成功；前端 package/lock 根版本 0.2.0，无新增前端依赖。
-- 真实浏览器（Edge）：注册虚构管理员 → 创建公开原声（年份精度）→ 确认授权 → 后台填说明并通过 → 公开列表 →
-  提交公开回声 → 审核 → 点击“回复这条回声”提交嵌套回复 → 审核 → 详情显示两层树 → 创建未来匿名胶囊并审核 →
-  时间胶囊页显示尚未到时间 → 退出 → 匿名访客详情只显示 2 条公开回声、未来胶囊正文不可见；页面时间显示已由
-  修复后的 UTC `Z` 正确转成 Asia/Shanghai。多用户/指定成员/越权由自动化测试覆盖。
-- 发现并修复：响应 naive datetime 不带 Z 导致浏览器显示早 8 小时（`UtcDatetime`）；测试 Router 未安装守卫
-  （`installAuthGuard`）；vue-tsc 对新增测试 mock 的严格类型（已修正后重跑通过）。
-- 仅 SQLite 备份恢复自动测试通过（`test_backup.py`）；没有运行 PostgreSQL、Docker、Linux 正式服务器、真实手机矩阵。
+## 6. 下一步（需要所有者决定）
 
-## 5. 如何运行
+1. 审阅并确认是否合并阶段 3 PR；未经明确确认不合并、不发标签/Release。
+2. 下一阶段优先级：是补全文搜索/收藏/举报/通知，还是先做阶段 4 预处理扫描文档接入，或先生产加固
+   （管理员引导/四眼、共享限流、HTTPS/安全头、PostgreSQL 实测、会话清理）。
+3. 阶段 4 若要处理真实数据：请明确输入目录、独立输出目录、允许的处理范围、授权/脱敏政策；不得提交真实原文/图片，
+   先做只读清单、校验、dry-run 与虚构样例测试。
+4. 是否调整“长时间未被发现=公开时长”代理或引入曝光埋点；是否接受默认权重/管理员权重配置方式。
+5. 是否未来拆分独立 `echo-mechanism` 仓库或改名；目前保留原仓库+子目录，不擅自变更。
 
-后端（`echo-mechanism\backend`）：
+## 7. 风险提醒与禁止事项
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-前端（`echo-mechanism\frontend`）：`npm test`、`npm run build`、`npm run dev`。
-Windows 初学者按 `docs/08-Windows安装教程.md`；先 check → setup → start（脚本不会删除数据库/覆盖 .env），
-在浏览器注册本地首个账号并用虚构内容走流程。`docs/10-测试方案.md` 记录结果与 22 项对照。
-
-## 6. 待项目所有者确认 / 未决问题
-
-1. **是否合并本轮阶段 2 PR**？未明确确认前保持开放，不自动合并、不发 Release/标签。
-2. 是否接受“首个本地空库注册用户自动管理员 + 同账号可审核自己的内容”只作为阶段 2 本地折中；生产前要改为
-   显式安全管理员引导、四眼/分权审批、HTTPS/Secure Cookie、共享限流、账号生命周期（目前均未实现）。
-3. 阶段 3 是否按 ROADMAP 开工（回声池/随机/搜索/标签等），还是优先附件/生产加固？阶段 4 仍需所有者提供
-   原预处理脚本与授权/脱敏样本，不能编造或提交真实资料。
-4. 是否未来独立为 `echo-mechanism` 仓库或重命名现仓库？当前保留原仓库 + 子目录，不改可见性/名称。
-
-## 7. 下一步（若要继续开发）
-
-1. 先等 PR review/检查；确认合并后再从最新 main 建功能分支。查看 GitHub（API）而不是只看滞后本地 main 引用。
-2. 阶段 3 先复用 `app/services/access.py` 做回声池/搜索/随机/导出等所有出口，补“未授权/未审核/未到期/已撤回/
-   匿名/指定成员”泄露对抗测试；不要另写一套可见性 if。
-3. 生产加固建议优先：管理员引导与角色管理、四眼审核、真实 HTTPS/安全头、共享限流、会话过期清理、密码重置、
-   附件受保护上传下载、PostgreSQL 实测和备份恢复演练。
-4. 每次模块完成更新 12/13/HANDOFF/CHANGELOG；报告区分已运行通过 / 失败 / 尚未运行 / 无法运行。
-
-## 8. 禁止事项与风险提醒
-
-- 不要删除外层旧项目、已有未提交修改；不要 `git reset --hard`、强推、删除远程分支或重写历史。
-- 不要在没有项目所有者明确确认时合并 PR、发布 Release/标签、改仓库可见性/名称、生产部署或使用真实数据/AI。
-- 不要把真实漂流本、真实人物资料、密码、API Key、数据库或备份提交 Git/Issue/日志；只用虚构内容。
-- 不要绕过 Alembic `create_all` 或删除数据库解决冲突；新迁移必须检查 SQLite 默认值/PostgreSQL 可移植性。
-- 不要把本地测试/计划当 CI 结论或“已完成”；最终以 GitHub PR 实际检查为准并如实记录。
-- Git 直连 github.com 在本环境受限；本阶段发布使用 `gh` 认证 GitHub Git Data API。`main`/`origin/main` 可能滞后，
-  远程事实以 GitHub 网页/API 为准；不要强推。未经确认不要改仓库定义或发布。
+- 不要删除外层旧项目、已有未提交改动；不要 `git reset --hard`、强推、删除远程分支或重写历史。
+- 未经所有者明确确认：不合并 PR、不发 Release/标签、不改仓库可见性/名称、不生产部署、不接真实资料或外部 AI。
+- 不提交真实漂流本、人物资料、数据库/备份、密码/API Key；测试只用虚构数据。不要绕过 Alembic 直接 `create_all`
+  或删库重建；不要绕过 `publicly_visible_origin` 另写发现查询。
+- 报告测试状态要区分已运行通过/失败/未运行/无法运行；本地通过不等于 CI；最终以 PR 页面 Actions 为准。

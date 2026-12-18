@@ -22,6 +22,7 @@ from app.services.access import (
     now_utc,
     visible_echoes_for_origin,
 )
+from app.services.tags import origin_tag_names
 
 
 def author_out(user: User) -> AuthorOut:
@@ -105,6 +106,7 @@ def origin_summary(
         published_at=origin.published_at,
         created_at=origin.created_at,
         echo_count=len(visible_echoes),
+        tags=origin_tag_names(session, origin.id),
     )
 
 

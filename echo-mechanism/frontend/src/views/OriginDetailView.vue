@@ -11,6 +11,7 @@ import type {
 } from "@/api/types";
 import EchoNode from "@/components/EchoNode.vue";
 import { useAuthStore } from "@/stores/auth";
+import { rememberOriginView } from "@/utils/recentViews";
 import {
   authorLabel,
   authorizationLabel,
@@ -43,6 +44,7 @@ const echoForm = reactive({
   publishAtLocal: "",
   membersText: "",
 });
+const viewsRecorded = new Set<string>();
 
 const originId = computed(() => String(route.params.id ?? ""));
 const timeZone = computed(() => auth.user?.timezone ?? "Asia/Shanghai");
@@ -71,6 +73,16 @@ async function load(showLoading = true): Promise<void> {
     ]);
     origin.value = detail;
     tree.value = treeData;
+    if (detail.published_at && !viewsRecorded.has(detail.id)) {
+      viewsRecorded.add(detail.id);
+      rememberOriginView(detail.id);
+      if (auth.isAuthenticated) {
+        void apiRequest<void>("/pool/views", {
+          method: "POST",
+          body: { origin_id: detail.id },
+        }).catch(() => undefined);
+      }
+    }
   } catch (caught) {
     origin.value = null;
     error.value =
@@ -236,6 +248,9 @@ async function submitEcho(): Promise<void> {
             <span><small>数字化时间</small>{{ formatDateTime(origin.digitized_at, timeZone) }}</span>
             <span><small>存入时间</small>{{ formatDateTime(origin.created_at, timeZone) }}</span>
             <span v-if="origin.published_at"><small>公开时间</small>{{ formatDateTime(origin.published_at, timeZone) }}</span>
+          </div>
+          <div v-if="origin.tags.length" class="tag-row tag-row--paper" aria-label="主题标签">
+            <span v-for="tag in origin.tags" :key="tag" class="tag-chip">#{{ tag }}</span>
           </div>
           <div class="paper-sheet__rule" aria-hidden="true"></div>
           <div class="paper-sheet__body">{{ origin.body }}</div>

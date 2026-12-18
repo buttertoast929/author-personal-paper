@@ -53,6 +53,7 @@ export interface OriginSummary {
   published_at: string | null;
   created_at: string;
   echo_count: number;
+  tags: string[];
 }
 
 export interface OriginDetail extends OriginSummary {
@@ -147,4 +148,74 @@ export interface AdminOverview {
   total_users: number;
   total_origins: number;
   total_echoes: number;
+}
+
+export interface DiscoveryWeights {
+  unanswered: number;
+  historical_distance: number;
+  topic_preference: number;
+  long_undiscovered: number;
+  anniversary: number;
+  random_exploration: number;
+}
+
+export interface WeightRule {
+  key: string;
+  label: string;
+  weight: number;
+  default_weight: number;
+  description: string;
+}
+
+export interface DiscoveryRules {
+  version: string;
+  weights: DiscoveryWeights;
+  default_weights: DiscoveryWeights;
+  recent_view_window_hours: number;
+  long_undiscovered_days: number;
+  history_distance_years: number;
+  max_topic_preferences: number;
+  components: WeightRule[];
+  steps: string[];
+  notes: string[];
+}
+
+export interface PoolRecommendation {
+  score: number;
+  components: Record<string, number>;
+  weighted: Record<string, number>;
+  reasons: string[];
+}
+
+export interface PoolOrigin extends OriginSummary {
+  is_anniversary: boolean;
+  recommendation: PoolRecommendation | null;
+}
+
+export interface DiscoveryPoolResponse {
+  items: PoolOrigin[];
+  total: number;
+  limit: number;
+  offset: number;
+  mode: string;
+  seed: string;
+  generated_at: string;
+  reference_date: string;
+  weights: DiscoveryWeights;
+  filtered_total: number;
+  excluded_recent: number;
+}
+
+export interface TagCount {
+  name: string;
+  count: number;
+}
+
+export interface TagListResponse {
+  items: TagCount[];
+  total: number;
+}
+
+export interface TopicPreferencesResponse {
+  tags: string[];
 }
