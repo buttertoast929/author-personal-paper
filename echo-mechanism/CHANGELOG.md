@@ -31,7 +31,8 @@
 - 文件关联：内容寻址的受保护副本；`original` / `page` / `region` 三类，分区保留 box 与 index，需管理员会话读取。
 - OCR 与人工校对：可选 `ocr_proof/data` 的 `pages`（`merged_text`/`blocks`/`source`）与 `annotations`（`text`/`status`/
   `meta.date`/`meta.auth_level`/`updated_at`）按 page_id 匹配；两种版本分开保存；历史日期支持未知/年/月/日并校验真实日期；
-  没有 OCR 数据时状态为 missing，不伪造原文。
+  没有 OCR 数据时状态为 missing，不伪造原文。活动 annotation 缺失时回退读取 `ocr_proof/data/archives/batch_*/`
+  已归档导出快照（冻结的人工校对终稿），保留 `external_status` 与 `archived_at`；若活动校对稿存在则优先。
 - 去重/失败：内容指纹全局唯一（原始、完整页、分区、OCR/校对、日期、分类/元数据）；重复跳转已有页不重复建档；同 manifest
   摘要下文件/内容变化作为冲突失败；新 manifest 摘要且内容变化允许相同 page_id 新版本，旧版保留。失败/上游错误/重复
   page_id/越界路径/缺文件等都有 `archive_import_failures` 记录与错误代码，正常页继续导入。
@@ -45,7 +46,7 @@
 
 ### 验证
 
-- 后端 `pytest -q` → **64 passed**（阶段 3 的 58 + `test_archive_import.py` 6）；Ruff check/format 通过。
+- 后端 `pytest -q` → **65 passed**（阶段 3 的 58 + `test_archive_import.py` 7）；Ruff check/format 通过。
 - 前端 `npm test` → **10 文件 / 33 passed**；`npm run build`（vue-tsc+Vite）通过；`npm audit` 0。
 - 预处理兼容测试 **5 passed**（虚构合成 PNG/倾斜线/四边形/CLI manifest），系统 Python 实测 OpenCV 5.0.0.93 + NumPy 2.4.6；
   CI 使用同版本 headless 轮子。

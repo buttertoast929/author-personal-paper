@@ -17,7 +17,7 @@
 - **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)
   `Echo Mechanism 阶段 4：北秋漂流本独立档案导入`；Milestone #4 `Echo Mechanism v0.4.0`。
   旧 Issue #6/Milestone #3（阶段 3）保留。
-- **当前版本**：`v0.4.0`；后端 64 tests、前端 33 tests、预处理兼容 5 tests；迁移 `0004_archive_import`；19 张表。
+- **当前版本**：`v0.4.0`；后端 65 tests、前端 33 tests、预处理兼容 5 tests；迁移 `0004_archive_import`；19 张表。
 
 ## 2. 本轮新增能力（代码入口）
 
@@ -44,14 +44,14 @@
 - **CI**：`.github/workflows/echo-mechanism-ci.yml` 新增 `preprocessing` job（Python 3.11、pip 安装 pinned numpy 2.4.6 +
   opencv-python-headless 5.0.0.93、运行 `python -m unittest discover -s preprocessing/tests -v`）。这是唯一改动到
   `echo-mechanism/` 之外的仓库维护文件（专属于 Echo Mechanism CI）；没有触碰外层旧项目代码/数据。
-- **测试**：`backend/tests/test_archive_import.py`（6）、`archive_helpers.py`（纯 stdlib 微型 PNG/虚构 manifest/OCR 工厂）、
+- **测试**：`backend/tests/test_archive_import.py`（7）、`archive_helpers.py`（纯 stdlib 微型 PNG/虚构 manifest/OCR 工厂）、
   前端 `PhaseFourArchiveViews.spec.ts`（2）；旧测试版本号/表集合/路径更新。
 - **文档**：README/ROADMAP/CHANGELOG/AGENTS/SECURITY/CONTRIBUTING/.env.example/docs 01–17/HANDOFF；
   新增 [15](15-预处理脚本审查与兼容性.md)、[16](16-档案导入模块.md)、[17](17-Windows批量导入教程.md)。
 
 ## 3. 已实际验证（本地最终轮）
 
-- 后端 `pytest -q` → **64 passed**（36.32s；58+6）；Ruff check/form 通过；`pip check` 无冲突。迁移 `0004_archive_import` 单头；
+- 后端 `pytest -q` → **65 passed**（34.93s；58+7）；Ruff check/form 通过；`pip check` 无冲突。迁移 `0004_archive_import` 单头；
   临时库升级→base→再升级/模型一致通过；真实本地旧库 `0003→0004` 升级成功（未删库）；OpenAPI 35/43。
 - 前端 `npm test` → **10 文件 33 passed**（1.29s）；`npm run build` 通过（70 modules、0.70s）；npm audit 0；
   package/package-lock 根 0.4.0。
@@ -67,6 +67,10 @@
   本地 DB 中有 1 个虚构档案页/批次。真实扫描/OCR/数据库未提交，真实数据未导入。
 - 本轮修复：requirements-ci 中文注释导致 Windows pip GBK 解码失败（改纯 ASCII）；前端授权标签测试期望修正；
   旧阶段服务迁移后 503 已安全重启；临时自动迁移库/测试产物清理。
+- OCR 实际数据联调补充：`ocr_proof` 导出归档会把工作稿移入 `archives/batch_*/`，导入器现会在活动 `annotations`
+  缺失时回退读取这些冻结人工校对快照（活动稿优先；`archived_at` 保存为来源时间、`engine=ocr_proof_archive`），
+  无 raw OCR 时不伪造。新增第 7 个后端档案测试；用真实小目录 10 页做只读预览确认 `proofread_status=done`，
+  未写入真实数据。文档里不记录实际目录名/内容。
 - GitHub Actions（初始实现 head `d1563896`）：Echo Mechanism CI PR run **50210280524**（后端 29s、预处理 14s、
   前端 26s）success；push run **50210249061**（后端 29s、预处理 17s、前端 23s）success；外层 `tests` PR run
   **50210280650** / push run **50210249038** 的 Python 3.10–3.13 全部 success；`gh pr checks 9` 全部 pass（含新增

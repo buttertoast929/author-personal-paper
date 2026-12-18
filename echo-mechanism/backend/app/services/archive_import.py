@@ -610,6 +610,52 @@ def _load_ocr_json_dir(directory: Path, label: str) -> dict[str, dict[str, Any]]
     return result
 
 
+def _load_ocr_archive_snapshots(archives_dir: Path) -> dict[str, dict[str, Any]]:
+    """读取 ocr_proof 的导出归档快照（archives/batch_*/<page_id>.json）。
+
+    归档快照是导出时冻结的人工校对文本（archive.py 会从 annotations/pages 移出工作稿）；
+    同一 page_id 出现在多个批次时按目录顺序后者覆盖前者；活动 annotations 仍优先。
+    """
+
+    if not archives_dir.is_dir():
+        return {}
+    batch_dirs = sorted(
+        path
+        for path in archives_dir.iterdir()
+        if path.is_dir() and not path.name.startswith(".")
+    )
+    paths = [
+        path for batch_dir in batch_dirs for path in sorted(batch_dir.glob("*.json"))
+    ]
+    if len(paths) > MAX_OCR_FILES:
+        raise HTTPException(status_code=422, detail="OCR 归档校对文件数量超过上限。")
+    result: dict[str, dict[str, Any]] = {}
+    for path in paths:
+        try:
+            if path.stat().st_size > MAX_OCR_FILE_BYTES:
+                raise HTTPException(
+                    status_code=422, detail=f"OCR 归档校对文件过大：{path.name}"
+                )
+            document = json.loads(path.read_text(encoding="utf-8-sig"))
+        except HTTPException:
+            raise
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise HTTPException(
+                status_code=422, detail=f"OCR 归档校对文件无法解析：{path.name}"
+            ) from error
+        if not isinstance(document, dict):
+            raise HTTPException(
+                status_code=422, detail=f"OCR 归档校对文件顶层应为对象：{path.name}"
+            )
+        page_id = document.get("page_id", path.stem)
+        if not isinstance(page_id, str) or not page_id.strip():
+            raise HTTPException(
+                status_code=422, detail=f"OCR 归档校对文件缺少 page_id：{path.name}"
+            )
+        result[page_id.strip()] = document
+    return result
+
+
 def _prepare_manifest_context(request: ArchiveImportRequest) -> _ManifestContext:
     manifest_path = _resolve_existing_file(
         request.manifest_path, "指定的 manifest.json 文件"
@@ -649,9 +695,13 @@ def _prepare_manifest_context(request: ArchiveImportRequest) -> _ManifestContext
                 detail="OCR 数据目录下找不到 pages 子目录；可填写 ocr_proof 或 ocr_proof/data。",
             )
         ocr_data_dir = data_root
+        annotations = _load_ocr_json_dir(data_root / "annotations", "人工校对")
+        archived_annotations = _load_ocr_archive_snapshots(data_root / "archives")
+        for page_id, annotation_document in archived_annotations.items():
+            annotations.setdefault(page_id, annotation_document)
         ocr_index = _OcrIndex(
             pages=_load_ocr_json_dir(data_root / "pages", "原始文本"),
-            annotations=_load_ocr_json_dir(data_root / "annotations", "人工校对"),
+            annotations=annotations,
         )
     manifest_name = manifest_path.name
     if len(manifest_name) > 255:
@@ -765,14 +815,18 @@ def _parse_proofread_ocr(
         else None
     )
     updated = annotation.get("updated_at")
+    if not isinstance(updated, str) or not updated.strip():
+        # ocr_proof 导出归档快照没有 updated_at，但有 archived_at；保存原值作为来源时间。
+        updated = annotation.get("archived_at")
     updated_text = (
         updated.strip()[:100] if isinstance(updated, str) and updated.strip() else None
     )
+    is_archived_snapshot = isinstance(annotation.get("archived_at"), str)
     plan = ArchiveTextPlan(
         kind=ArchiveTextKind.MANUAL_PROOFREAD.value,
         text=text,
         blocks=None,
-        engine=None,
+        engine="ocr_proof_archive" if is_archived_snapshot else None,
         external_status=(
             external_status.strip()[:32]
             if external_status and external_status.strip()
