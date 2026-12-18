@@ -1,0 +1,70 @@
+"""环境配置。
+
+所有秘密信息只从环境变量或未提交的 .env 读取；不在代码中提供默认密码。
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "echo-mechanism.db"
+
+
+def default_database_url() -> str:
+    """返回独立的本地 SQLite 地址；不依赖启动时的工作目录。"""
+
+    return f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+
+
+class Settings(BaseSettings):
+    """从 ECHO_ 开头的环境变量和项目根目录 .env 读取配置。"""
+
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8",
+        env_prefix="ECHO_",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    app_name: str = "回声机制 API"
+    app_version: str = "0.1.0"
+    environment: Literal["development", "test", "production"] = "development"
+    database_url: str = Field(default_factory=default_database_url)
+    cors_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://127.0.0.1:5173",
+            "http://localhost:5173",
+        ]
+    )
+
+    @field_validator("database_url")
+    @classmethod
+    def database_url_must_not_be_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("ECHO_DATABASE_URL 不能为空")
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_cors_origins(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for origin in value:
+            origin = origin.strip().rstrip("/")
+            if not origin.startswith(("http://", "https://")) or origin == "*":
+                raise ValueError(
+                    "ECHO_CORS_ORIGINS 必须是明确的 http(s) 来源列表，开发环境不要使用通配符"
+                )
+            cleaned.append(origin)
+        return cleaned
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

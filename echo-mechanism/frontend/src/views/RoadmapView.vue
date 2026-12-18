@@ -1,0 +1,89 @@
+<script setup lang="ts">
+const phases = [
+  {
+    number: "00",
+    title: "项目初始化",
+    state: "done",
+    label: "本阶段已完成",
+    text: "保留原有项目、建立独立目录与功能分支；补齐中文文档、项目规则、环境模板与安全清单。",
+  },
+  {
+    number: "01",
+    title: "最小可运行系统",
+    state: "done",
+    label: "本阶段已完成",
+    text: "FastAPI、SQLite、Alembic 初始迁移、Vue 中文首页与真实健康回执，以及 Windows 安装和启动脚本。",
+  },
+  {
+    number: "02",
+    title: "核心业务",
+    state: "next",
+    label: "下一步",
+    text: "注册登录、原声、回声与关系树、三种可见范围、审核、授权撤回和时间胶囊。所有限制都由后端执行。",
+  },
+  {
+    number: "03",
+    title: "完整回声体验",
+    state: "planned",
+    label: "规划中",
+    text: "回声池、随机发现、搜索与标签、个人档案、时间轴、内容撤回与导出流程。",
+  },
+  {
+    number: "04",
+    title: "漂流本数字档案接入",
+    state: "planned",
+    label: "等待真实资料与原始脚本",
+    text: "manifest 校验、预览与 dry-run、去重、错误报告、OCR 校对与人工授权。本轮没有读取或接入真实资料。",
+  },
+  {
+    number: "05",
+    title: "发布准备",
+    state: "planned",
+    label: "规划中",
+    text: "全面权限检查、备份恢复演练、Docker 部署、持续集成与适合初学者的完整手册。",
+  },
+  {
+    number: "06",
+    title: "AI 辅助",
+    state: "planned",
+    label: "可选且默认关闭",
+    text: "可配置模型适配器、主题建议与语义关联；没有密钥时核心功能照常可用，用户内容不会自动发送给第三方。",
+  },
+];
+</script>
+
+<template>
+  <section class="subpage roadmap">
+    <div class="subpage__inner">
+      <p class="eyebrow">项目蓝图 · ROADMAP</p>
+      <h1>让每一段回声，<br />都有迹可循。</h1>
+      <p class="subpage__lead">
+        我们先把地基铺稳，再一件一件把功能交到你手里。这里如实标出已经完成的内容，
+        也老实说明哪些还在路上。
+      </p>
+
+      <ol class="phase-list">
+        <li
+          v-for="item in phases"
+          :key="item.number"
+          class="phase-item"
+          :class="`phase-item--${item.state}`"
+        >
+          <span class="phase-item__number">{{ item.number }}</span>
+          <div class="phase-item__body">
+            <div class="phase-item__heading">
+              <h2>{{ item.title }}</h2>
+              <span class="phase-state">{{ item.label }}</span>
+            </div>
+            <p>{{ item.text }}</p>
+          </div>
+        </li>
+      </ol>
+
+      <RouterLink class="button button--paper" to="/">
+        <span aria-hidden="true">←</span>
+        回到首页
+      </RouterLink>
+    </div>
+  </section>
+</template>

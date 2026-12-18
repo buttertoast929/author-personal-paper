@@ -1,0 +1,132 @@
+import { createPinia } from "pinia";
+import { createApp, nextTick, type App as VueApp } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createMemoryHistory,
+  createRouter,
+  type Router,
+} from "vue-router";
+
+import App from "@/App.vue";
+import { routes } from "@/router";
+
+const healthyPayload = {
+  status: "ok",
+  service: "回声机制 API",
+  version: "0.1.0",
+  checked_at: "2026-12-17T12:00:00Z",
+  database: {
+    status: "ok",
+    dialect: "sqlite",
+    schema_revision: "0001_echo_core",
+    detail: null,
+  },
+};
+
+function responseStub(payload: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: vi.fn().mockResolvedValue(payload),
+  } as unknown as Response;
+}
+
+async function flushPromises(): Promise<void> {
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  await nextTick();
+}
+
+interface MountedHome {
+  host: HTMLElement;
+  router: Router;
+  app: VueApp<Element>;
+}
+
+async function mountHome(): Promise<MountedHome> {
+  const router = createRouter({ history: createMemoryHistory(), routes });
+  await router.push("/");
+  await router.isReady();
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const app = createApp(App);
+  app.use(createPinia());
+  app.use(router);
+  app.mount(host);
+  await flushPromises();
+  await flushPromises();
+  return { host, router, app };
+}
+
+function unmountHome(mounted: MountedHome): void {
+  mounted.app.unmount();
+  mounted.host.remove();
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+describe("中文首页", () => {
+  it("展示指定标题、副标题、三个入口和真实健康回执", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(responseStub(healthyPayload)));
+
+    const mounted = await mountHome();
+    const { host } = mounted;
+
+    expect(host.querySelector("h1")?.textContent?.trim()).toBe("回声");
+    expect(host.textContent).toContain("有些声音，需要很久才能抵达。");
+    const actions = Array.from(host.querySelectorAll<HTMLAnchorElement>(".hero__actions a"));
+    expect(actions).toHaveLength(3);
+    expect(actions[0].textContent).toContain("寻找一段回声");
+    expect(actions[0].getAttribute("href")).toBe("/echo-pool");
+    expect(actions[1].textContent).toContain("留下我的原声");
+    expect(actions[1].getAttribute("href")).toBe("/origins/new");
+    expect(actions[2].textContent).toContain("查看我的时间胶囊");
+    expect(actions[2].getAttribute("href")).toBe("/capsules");
+    expect(host.textContent).toContain("系统已就绪");
+    expect(host.textContent).toContain("SQLite · 本地开发数据库");
+    expect(host.textContent).toContain("0001_echo_core");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    unmountHome(mounted);
+  });
+
+  it("后端不可用时显示错误状态，点击重试后恢复", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(responseStub(healthyPayload));
+    vi.stubGlobal("fetch", fetchMock);
+    const mounted = await mountHome();
+    const { host } = mounted;
+
+    expect(host.querySelector('[role="alert"]')).not.toBeNull();
+    expect(host.textContent).toContain("暂时没有收到后端的回应");
+    expect(host.textContent).toContain("无法连接到后端服务");
+
+    (host.querySelector(".text-button--error") as HTMLButtonElement).click();
+    await flushPromises();
+    expect(host.textContent).toContain("系统已就绪");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    unmountHome(mounted);
+  });
+
+  it("首页入口会进入明确标注的计划页，而不是空白或假功能", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(responseStub(healthyPayload)));
+    const mounted = await mountHome();
+    const { host, router } = mounted;
+
+    host.querySelector<HTMLAnchorElement>(".hero__actions a")?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
+    );
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe("/echo-pool");
+    });
+    await flushPromises();
+    await flushPromises();
+
+    expect(host.textContent).toContain("尚未开放");
+    expect(host.textContent).toContain("没有可用的业务接口");
+    unmountHome(mounted);
+  });
+});

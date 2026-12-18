@@ -1,0 +1,33 @@
+# 本地环境与秘密
+.env
+.env.*
+!.env.example
+
+# Python 缓存、虚拟环境与测试产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+backend/.venv/
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# 本地数据、备份和日志（不要误提交真实记忆数据）
+data/*
+!data/.gitkeep
+backups/*
+!backups/.gitkeep
+*.log
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

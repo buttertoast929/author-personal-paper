@@ -1,0 +1,91 @@
+name: Echo Mechanism CI
+
+on:
+  push:
+    paths:
+      - "echo-mechanism/**"
+      - ".github/workflows/echo-mechanism-ci.yml"
+  pull_request:
+    paths:
+      - "echo-mechanism/**"
+      - ".github/workflows/echo-mechanism-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: 后端 · 测试与迁移
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: echo-mechanism/backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: echo-mechanism/backend/requirements.lock
+
+      - name: Install locked backend dependencies
+        run: |
+          python -m pip install --upgrade pip==26.3.1
+          python -m pip install --requirement requirements.lock
+
+      - name: Lint and format check
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: Run backend tests
+        run: python -m pytest -q
+
+      - name: Verify Alembic CLI from an empty database
+        env:
+          ECHO_DATABASE_URL: sqlite:///${{ github.workspace }}/echo-mechanism/data/ci-verification.db
+        run: |
+          python -m alembic upgrade head
+          python -m alembic current
+
+      - name: Smoke-test the real ASGI app without AI keys
+        env:
+          ECHO_DATABASE_URL: sqlite:///${{ github.workspace }}/echo-mechanism/data/ci-verification.db
+        run: |
+          python -c "from fastapi.testclient import TestClient; from app.main import app; client=TestClient(app); response=client.get('/api/v1/health'); assert response.status_code == 200, response.text; assert response.json()['database']['status'] == 'ok'; print('health ok')"
+
+  frontend:
+    name: 前端 · 测试与生产构建
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: echo-mechanism/frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: echo-mechanism/frontend/package-lock.json
+
+      - name: Ensure required npm version
+        run: |
+          npm install --global npm@12.2.3
+          node --version
+          npm --version
+
+      - name: Install locked frontend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run frontend tests
+        run: npm test
+
+      - name: Type-check and build production bundle
+        run: npm run build
