@@ -5,12 +5,12 @@ import { fetchHealth, HealthRequestError } from "./health";
 const healthyPayload = {
   status: "ok",
   service: "回声机制 API",
-  version: "0.1.0",
+  version: "0.2.0",
   checked_at: "2026-12-17T12:00:00Z",
   database: {
     status: "ok",
     dialect: "sqlite",
-    schema_revision: "0001_echo_core",
+    schema_revision: "0002_user_sessions",
     detail: null,
   },
 };
@@ -35,7 +35,7 @@ describe("fetchHealth", () => {
     const result = await fetchHealth();
 
     expect(result.status).toBe("ok");
-    expect(result.database.schema_revision).toBe("0001_echo_core");
+    expect(result.database.schema_revision).toBe("0002_user_sessions");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/health",
       expect.objectContaining({ headers: { Accept: "application/json" } }),
