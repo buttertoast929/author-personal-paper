@@ -2774,3 +2774,189 @@ main {
     min-height: auto;
   }
 }
+
+/* ---------- 阶段 4：北秋漂流本独立档案导入 ---------- */
+.form-message--warm {
+  border-color: #e6d6bb;
+  color: #7b5a2e;
+  background: #fff7e8;
+}
+
+.archive-top-actions {
+  margin: -3px 0 19px;
+  justify-content: space-between;
+}
+
+.archive-preview {
+  margin-top: 10px;
+}
+
+.archive-preview .stat-grid {
+  margin-top: 17px;
+  margin-bottom: 17px;
+}
+
+.archive-confirm-row {
+  margin: 12px 0 21px;
+  align-items: center;
+}
+
+.archive-table {
+  margin: 9px 0 22px;
+}
+
+.archive-table table {
+  min-width: 760px;
+}
+
+.archive-table th,
+.archive-table td {
+  vertical-align: top;
+  line-height: 1.65;
+}
+
+.archive-table td {
+  font-size: 0.78rem;
+}
+
+.archive-path-cell {
+  max-width: 290px;
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.archive-status-grid {
+  margin-bottom: 23px;
+}
+
+.archive-file-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 21px;
+}
+
+.archive-file-grid--regions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.archive-file-card {
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.archive-file-card h3,
+.archive-file-card h4 {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.archive-file-card a {
+  display: block;
+  margin-bottom: 11px;
+}
+
+.archive-file-card img {
+  display: block;
+  width: 100%;
+  max-height: 470px;
+  border: 1px solid #d6cbbb;
+  background: #ece9e0;
+  object-fit: contain;
+}
+
+.archive-file-card p {
+  margin: 0 0 5px;
+}
+
+.archive-file-card small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.archive-text-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.archive-text-card {
+  min-width: 0;
+  padding: 16px 17px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.archive-text-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.archive-text-card .muted-text {
+  margin: 0 0 9px;
+  font-size: 0.72rem;
+  line-height: 1.75;
+}
+
+.archive-text {
+  margin: 0;
+  padding: 12px 13px;
+  max-height: 460px;
+  overflow: auto;
+  border: 1px solid #ddd5c5;
+  background: #fbf8f1;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.76rem;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.archive-details {
+  margin: 10px 0;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.archive-details summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.archive-details[open] summary {
+  margin-bottom: 9px;
+}
+
+@media (max-width: 900px) {
+  .archive-file-grid--regions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .archive-file-grid,
+  .archive-file-grid--regions,
+  .archive-text-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .archive-top-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

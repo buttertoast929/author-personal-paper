@@ -219,3 +219,137 @@ export interface TagListResponse {
 export interface TopicPreferencesResponse {
   tags: string[];
 }
+
+export interface ArchiveImportRequest {
+  manifest_path: string;
+  output_dir: string;
+  input_dir?: string | null;
+  ocr_data_dir?: string | null;
+}
+
+export interface ArchiveFailure {
+  page_index: number;
+  page_id: string | null;
+  source_file: string | null;
+  stage: string;
+  error_code: string;
+  message: string;
+}
+
+export interface ArchivePreviewPage {
+  page_index: number;
+  page_id: string;
+  source_file: string | null;
+  page_type: string | null;
+  classification_confidence: number | null;
+  region_count: number;
+  proofread_status: string;
+  historical_date: ContentTime;
+  upstream_auth_label: string | null;
+  status: "new" | "duplicate";
+  existing_page_record_id: string | null;
+}
+
+export interface ArchivePreview {
+  manifest_name: string;
+  manifest_sha256: string;
+  manifest_version: string;
+  preview_token: string;
+  total_pages: number;
+  new_pages: number;
+  duplicate_pages: number;
+  failed_pages: number;
+  pages: ArchivePreviewPage[];
+  failures: ArchiveFailure[];
+}
+
+export interface ArchiveSource {
+  id: string;
+  operator_user_id: string | null;
+  manifest_name: string;
+  manifest_sha256: string;
+  manifest_version: string;
+  manifest_pages: number;
+  imported_pages: number;
+  duplicate_pages: number;
+  failed_pages: number;
+  created_at: string;
+}
+
+export interface ArchiveImportDetail extends ArchiveSource {
+  failures: ArchiveFailure[];
+}
+
+export interface ArchiveSourceListResponse {
+  items: ArchiveSource[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ArchiveBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ArchiveFileOut {
+  id: string;
+  role: "original" | "page" | "region";
+  ordinal: number;
+  display_name: string;
+  media_type: string;
+  size_bytes: number;
+  sha256: string;
+  box: ArchiveBox | null;
+}
+
+export interface ArchiveTextOut {
+  kind: string;
+  text: string;
+  blocks: unknown[] | null;
+  engine: string | null;
+  external_status: string | null;
+  upstream_updated_at: string | null;
+  created_at: string;
+}
+
+export interface ArchivePageSummary {
+  id: string;
+  source_id: string;
+  page_id: string;
+  source_file: string;
+  processed_file: string;
+  page_type: string;
+  classification_confidence: number | null;
+  region_source: string;
+  region_count: number;
+  historical_date: ContentTime;
+  proofread_status: string;
+  review_status: string;
+  authorization_status: string;
+  visibility: string;
+  upstream_ocr_status: string | null;
+  upstream_manual_review_status: string | null;
+  upstream_authorization_status: string | null;
+  upstream_auth_label: string | null;
+  created_at: string;
+}
+
+export interface ArchivePageDetail extends ArchivePageSummary {
+  manifest_name: string;
+  manifest_sha256: string;
+  classification_features: Record<string, unknown> | null;
+  preprocess: Record<string, unknown> | null;
+  files: ArchiveFileOut[];
+  ocr_raw: ArchiveTextOut | null;
+  proofread: ArchiveTextOut | null;
+}
+
+export interface ArchivePageListResponse {
+  items: ArchivePageSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}

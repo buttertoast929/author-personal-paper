@@ -148,6 +148,12 @@ onMounted(load);
       审核、授权、生命周期、可见范围和时间是分开的状态。在这里通过审核，<strong>不等于</strong>自动获得作者授权；
       管理员也不能绕过作者撤回授权的决定。审核说明和决定会记入审核记录与审计。
     </p>
+    <div class="action-row">
+      <RouterLink class="button button--paper button--small" :to="{ name: 'archive-import' }">
+        北秋档案批量导入 <span aria-hidden="true">→</span>
+      </RouterLink>
+      <span class="muted-text">独立私有档案库：先只读预览 manifest 与预处理输出，再确认导入；不是公开原声。</span>
+    </div>
 
     <p v-if="message" class="form-message form-message--success" role="status">{{ message }}</p>
     <p v-if="error" class="form-message form-message--error" role="alert">{{ error }}</p>

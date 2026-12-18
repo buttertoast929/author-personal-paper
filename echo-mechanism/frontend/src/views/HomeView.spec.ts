@@ -9,12 +9,12 @@ import { installAuthGuard, routes } from "@/router";
 const healthyPayload = {
   status: "ok",
   service: "回声机制 API",
-  version: "0.3.0",
+  version: "0.4.0",
   checked_at: "2026-12-18T08:00:00Z",
   database: {
     status: "ok",
     dialect: "sqlite",
-    schema_revision: "0003_discovery",
+    schema_revision: "0004_archive_import",
     detail: null,
   },
 };
@@ -160,7 +160,7 @@ describe("中文首页", () => {
     expect(actions[2].getAttribute("href")).toBe("/capsules");
     expect(host.textContent).toContain("系统已就绪");
     expect(host.textContent).toContain("SQLite · 本地开发数据库");
-    expect(host.textContent).toContain("0003_discovery");
+    expect(host.textContent).toContain("0004_archive_import");
     expect(host.querySelector('[role="alert"]')).toBeNull();
     unmountHome(mounted);
   });

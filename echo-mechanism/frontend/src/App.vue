@@ -75,7 +75,7 @@ async function handleLogout(): Promise<void> {
           <p class="site-footer__name">回声机制 <span>Echo Mechanism</span></p>
           <p class="site-footer__line">每一段被留下的文字，都有可能在未来得到回应。</p>
         </div>
-        <p class="site-footer__meta">v0.3.0 · 阶段 3 回声池与发现</p>
+        <p class="site-footer__meta">v0.4.0 · 阶段 4 北秋档案导入</p>
       </div>
     </footer>
   </div>
