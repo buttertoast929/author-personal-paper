@@ -14,7 +14,7 @@
 ## [0.3.0] - 2026-12-18
 
 阶段 3 · 回声池与内容发现。已在功能分支通过本地自动化、虚拟样例和 Edge 真实页面验证；
-**未发布标签/Release，未合并本阶段分支。**
+**[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7) 已创建、初始 CI 全部通过；未发布标签/Release，未合并本阶段分支。**
 
 ### 新增
 

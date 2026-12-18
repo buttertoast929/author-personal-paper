@@ -10,8 +10,9 @@
   **阶段 2 PR #5 已由所有者确认并合并**（2026-12-18T01:11:29Z，合并人 `buttertoast929`，合并提交
   `93ca29d9ddfbb25605234fe8ad01cad2b0c828a8`）。合并树与 `f9bf3b7` 一致；合并后 main 的 Echo Mechanism CI
   run 50199012149 与原 `tests` run 50199012158 均 success。不要再写“PR #5 OPEN”。
-- **当前开发分支**：`feature/echo-mechanism-phase-3`，基于 `f9bf3b7`（文件树等同合并后的 main）。阶段 3 在
-  **PR 待创建/审阅**（提交后补编号），**未合并、未发标签/Release**。
+- **当前开发分支**：`feature/echo-mechanism-phase-3`，基于 `f9bf3b7`（文件树等同合并后的 main）。阶段 3 已创建
+  **PR [#7](https://github.com/buttertoast929/author-personal-paper/pull/7)**（OPEN、MERGEABLE / CLEAN，等待项目所有者审阅），
+  **未合并、未发标签/Release**。初始实现 head `3a7d9b6437a72e86389fe7e21ce00ed930ffbeea` 的全部 CI 检查 success。
 - **Issue / Milestone**：Issue [#6](https://github.com/buttertoast929/author-personal-paper/issues/6)
   `Echo Mechanism 阶段 3：回声池与内容发现`；Milestone #3 `Echo Mechanism v0.3.0`。旧 Issue #1/#4、Milestone #1/#2 保留。
 - **当前版本**：`v0.3.0`。已实现阶段 3 的回声池、随机、筛选、历史今天、近期浏览去重、标签/主题偏好、
@@ -51,6 +52,9 @@
   “先有权限，才有推荐”、五步、六项权重和“不使用外部 AI/向量数据库/点赞排行”。
 - 发现并修复：开发中 vue-tsc 对 `PUT` 方法和两个新测试的严格类型问题已修；最终浏览器/测试均通过。
   （本地真实库被添加了额外虚构样例并调整了部分 `published_at` 仅供页面演示；数据库/备份未提交）
+- GitHub Actions（初始实现 head `3a7d9b6`）：Echo Mechanism CI PR run **50203609345**（后端 37s、前端 26s）success；
+  push run **50203565348** success；外层 `tests` PR run **50203609249** / push run **50203565224** 的 Python 3.10–3.13
+  全部 success；`gh pr checks 7` 全部 pass。后续仅 PR 元数据文档同步，最终 head 看 PR 页面最新结果。
 
 ## 4. 如何运行和验证
 
