@@ -23,6 +23,11 @@ CORE_TABLES = {
     "moderation_records",
     "audit_logs",
     "user_sessions",
+    "tags",
+    "origin_tags",
+    "user_topic_preferences",
+    "origin_views",
+    "discovery_settings",
 }
 
 

@@ -13,6 +13,8 @@ from app.api.auth import router as auth_router
 from app.api.echoes import router as echoes_router
 from app.api.health import router as health_router
 from app.api.origins import router as origins_router
+from app.api.pool import admin_router as pool_admin_router
+from app.api.pool import router as pool_router
 from app.api.users import router as users_router
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import RateLimiter
@@ -34,8 +36,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="回声机制 API",
         summary="让每一段被留下的文字，都有可能在未来得到回应。",
         description=(
-            "回声机制阶段 2 核心业务 API：账号认证、原声、审核与授权、"
-            "回声关系树、匿名、可见范围和延迟公开。所有权限由后端统一判断。"
+            "回声机制阶段 3 API：在账号认证、原声、审核授权、回声关系树与延迟公开之上，"
+            "新增先权限过滤、后评分的回声池与内容发现。所有权限由后端统一判断。"
         ),
         version=app_settings.app_version,
         lifespan=lifespan,
@@ -64,7 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=app_settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Accept", "Content-Type", "X-CSRF-Token"],
     )
     application.include_router(health_router, prefix="/api/v1")
@@ -73,6 +75,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(origins_router, prefix="/api/v1")
     application.include_router(echoes_router, prefix="/api/v1")
     application.include_router(admin_router, prefix="/api/v1")
+    application.include_router(pool_router, prefix="/api/v1")
+    application.include_router(pool_admin_router, prefix="/api/v1")
 
     @application.get("/", include_in_schema=False)
     def api_index() -> dict[str, str]:

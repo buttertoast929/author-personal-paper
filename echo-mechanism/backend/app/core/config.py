@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "回声机制 API"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     environment: Literal["development", "test", "production"] = "development"
     database_url: str = Field(default_factory=default_database_url)
     session_cookie_name: str = "echo_session"

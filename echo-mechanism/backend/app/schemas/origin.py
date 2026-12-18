@@ -47,6 +47,7 @@ class OriginSummaryOut(ApiModel):
     published_at: UtcDatetime | None
     created_at: UtcDatetime
     echo_count: int
+    tags: list[str] = Field(default_factory=list)
 
 
 class OriginDetailOut(OriginSummaryOut):
@@ -84,6 +85,7 @@ class OriginCreateRequest(ApiModel):
     digitized_at: datetime | None = None
     publish_at: datetime | None = None
     member_identifiers: list[str] = Field(default_factory=list, max_length=50)
+    tag_names: list[str] = Field(default_factory=list)
 
     @field_validator("title")
     @classmethod
@@ -135,6 +137,7 @@ class OriginUpdateRequest(ApiModel):
     digitized_at: datetime | None = None
     publish_at: datetime | None = None
     member_identifiers: list[str] | None = Field(default=None, max_length=50)
+    tag_names: list[str] | None = None
 
     @field_validator("title")
     @classmethod

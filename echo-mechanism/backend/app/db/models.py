@@ -19,6 +19,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     SmallInteger,
     String,
     Text,
@@ -615,4 +616,144 @@ class AuditLog(Base):
         Index("ix_audit_logs_actor_created", "actor_user_id", "created_at"),
         Index("ix_audit_logs_resource", "resource_type", "resource_id", "created_at"),
         Index("ix_audit_logs_created", "created_at"),
+    )
+
+
+class Tag(Base):
+    """用户可选的公开主题标签；名称由服务层统一小写并去重。"""
+
+    __tablename__ = "tags"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    name: Mapped[str] = mapped_column(String(30), nullable=False)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_tags_name"),
+        CheckConstraint("length(trim(name)) > 0", name="name_not_empty"),
+        CheckConstraint("length(name) <= 30", name="name_length"),
+    )
+
+
+class OriginTag(Base):
+    __tablename__ = "origin_tags"
+
+    origin_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("origins.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tag_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tags.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        Index("ix_origin_tags_tag", "tag_id"),
+        Index("ix_origin_tags_origin", "origin_id"),
+    )
+
+
+class UserTopicPreference(Base):
+    __tablename__ = "user_topic_preferences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tag_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tags.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (Index("ix_user_topic_preferences_tag", "tag_id"),)
+
+
+class OriginView(Base):
+    """登录用户最近公开浏览记录；每个用户与原声只保留最新时间。"""
+
+    __tablename__ = "origin_views"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    origin_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("origins.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    viewed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=func.now(),
+    )
+
+    __table_args__ = (
+        Index("ix_origin_views_viewed_at", "viewed_at"),
+        Index("ix_origin_views_origin", "origin_id"),
+    )
+
+
+class DiscoverySettings(Base):
+    """单行推荐权重配置；数据库 CHECK 保证六项权重之和为 100。"""
+
+    __tablename__ = "discovery_settings"
+
+    id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, default=1, server_default="1"
+    )
+    unanswered: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=30, server_default="30"
+    )
+    historical_distance: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=20, server_default="20"
+    )
+    topic_preference: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=15, server_default="15"
+    )
+    long_undiscovered: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=15, server_default="15"
+    )
+    anniversary: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=10, server_default="10"
+    )
+    random_exploration: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=10, server_default="10"
+    )
+    updated_at: Mapped[datetime] = _updated_at_column()
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    __table_args__ = (
+        CheckConstraint("id = 1", name="single_row"),
+        CheckConstraint("unanswered BETWEEN 0 AND 100", name="unanswered_range"),
+        CheckConstraint(
+            "historical_distance BETWEEN 0 AND 100",
+            name="historical_distance_range",
+        ),
+        CheckConstraint(
+            "topic_preference BETWEEN 0 AND 100", name="topic_preference_range"
+        ),
+        CheckConstraint(
+            "long_undiscovered BETWEEN 0 AND 100", name="long_undiscovered_range"
+        ),
+        CheckConstraint("anniversary BETWEEN 0 AND 100", name="anniversary_range"),
+        CheckConstraint(
+            "random_exploration BETWEEN 0 AND 100",
+            name="random_exploration_range",
+        ),
+        CheckConstraint(
+            "unanswered + historical_distance + topic_preference "
+            "+ long_undiscovered + anniversary + random_exploration = 100",
+            name="weights_sum_100",
+        ),
     )
