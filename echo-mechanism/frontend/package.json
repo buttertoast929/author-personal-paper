@@ -5,7 +5,7 @@
   "type": "module",
   "description": "回声机制中文网页界面",
   "engines": {
-    "node": ">=24.15.0",
+    "node": "^24.15.0 || >=26.0.0",
     "npm": ">=12.2.3"
   },
   "scripts": {

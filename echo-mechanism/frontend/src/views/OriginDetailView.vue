@@ -48,7 +48,11 @@ const viewsRecorded = new Set<string>();
 
 const originId = computed(() => String(route.params.id ?? ""));
 const timeZone = computed(() => auth.user?.timezone ?? "Asia/Shanghai");
-const canReply = computed(() => auth.isAuthenticated && origin.value !== null);
+// 公开访客收不到 management，但公开详情本身只可能是 active；所有者/管理员会收到真实生命周期。
+const originIsActive = computed(
+  () => origin.value !== null && (!origin.value.management || origin.value.management.lifecycle_status === "active"),
+);
+const canReply = computed(() => auth.isAuthenticated && originIsActive.value);
 const sourceLabel = computed(() =>
   origin.value?.source_type === "historical_message" ? "历史留言 / 旧信" : "此刻写下的文字",
 );
@@ -68,7 +72,7 @@ async function load(showLoading = true): Promise<void> {
     const [detail, treeData] = await Promise.all([
       apiRequest<OriginDetail>(`/origins/${originId.value}`),
       apiRequest<EchoTreeResponse>(
-        `/origins/${originId.value}/echoes?limit=${treeLimit}&offset=${treeOffset.value}&max_depth=8`,
+        `/origins/${originId.value}/echoes?limit=${treeLimit}&offset=${treeOffset.value}&max_depth=20`,
       ),
     ]);
     origin.value = detail;
@@ -257,7 +261,7 @@ async function submitEcho(): Promise<void> {
           <footer class="paper-sheet__foot">
             <span>已有 {{ origin.echo_count }} 条可见回声</span>
             <RouterLink
-              v-if="origin.is_owner"
+              v-if="origin.is_owner && originIsActive"
               class="inline-link inline-link--small"
               :to="{ name: 'edit-origin', params: { id: origin.id } }"
             >
@@ -301,7 +305,10 @@ async function submitEcho(): Promise<void> {
             正在等待时，访问详情会得到“找不到”，而不是提前泄露正文。
           </p>
 
-          <div v-if="origin.can_manage" class="action-stack">
+          <p v-if="origin.can_manage && !originIsActive" class="field-hint">
+            这段原声已归档，不能再编辑、提交审核、授权或留下新的回声。
+          </p>
+          <div v-else-if="origin.can_manage" class="action-stack">
             <p v-if="origin.management.visibility !== 'public'" class="field-hint">
               当前不是公开范围。要公开，请先在“编辑原声”中改为公开，再完成审核与授权。
             </p>
@@ -403,6 +410,9 @@ async function submitEcho(): Promise<void> {
               后可以留下一段回声，也可以把回声设为未来的时间胶囊。
             </p>
           </div>
+          <p v-else-if="!originIsActive" class="notice notice--warm">
+            这段原声已归档，不能再留下回声。
+          </p>
           <form v-else class="form-card form-stack" @submit.prevent="submitEcho">
             <div class="echo-composer__heading">
               <div>

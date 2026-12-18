@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useAuthStore } from "@/stores/auth";
@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/auth";
 const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
+const logoutError = ref("");
 const apiDocsUrl =
   import.meta.env.VITE_API_DOCS_URL ?? "http://127.0.0.1:8000/docs";
 const loginTarget = computed(() =>
@@ -16,8 +17,15 @@ const loginTarget = computed(() =>
 );
 
 async function handleLogout(): Promise<void> {
-  await auth.logout();
-  if (route.meta.requiresAuth) await router.push({ name: "home" });
+  logoutError.value = "";
+  try {
+    await auth.logout();
+    // 无论原来在公开页还是受保护页，退出后都离开当前页面，卸载残留的管理员视角数据。
+    await router.replace({ name: "home" });
+  } catch (caught) {
+    logoutError.value =
+      caught instanceof Error ? caught.message : "退出登录失败，请检查网络后重试。";
+  }
 }
 </script>
 
@@ -63,6 +71,9 @@ async function handleLogout(): Promise<void> {
 
     <p v-if="auth.restoreError" class="global-notice" role="alert">
       {{ auth.restoreError }}
+    </p>
+    <p v-if="logoutError" class="global-notice" role="alert">
+      退出登录没有完成：{{ logoutError }} 当前仍保持登录状态，请稍后重试。
     </p>
 
     <main id="main-content">

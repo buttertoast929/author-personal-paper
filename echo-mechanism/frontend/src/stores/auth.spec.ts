@@ -117,4 +117,44 @@ describe("auth store", () => {
     expect(auth.isAuthenticated).toBe(false);
     expect(auth.user).toBeNull();
   });
+
+  it("退出接口失败时保留登录态并抛出错误，不能假装已退出", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/login")) return responseStub(session);
+      if (url.endsWith("/auth/logout")) {
+        return responseStub({ detail: "后端暂时无法完成退出，请稍后再试。" }, 503);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const auth = useAuthStore();
+    await auth.login("reader@example.test", "FictionalPass123!");
+
+    await expect(auth.logout()).rejects.toThrow("后端暂时无法完成退出");
+
+    expect(auth.isAuthenticated).toBe(true);
+    expect(auth.user?.username).toBe("test_reader");
+    expect(auth.csrfToken).toBe("csrf-from-server");
+  });
+
+  it("退出接口返回 401 时只清理已确认失效的本地会话", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/login")) return responseStub(session);
+      if (url.endsWith("/auth/logout")) {
+        return responseStub({ detail: "请先登录后再继续。" }, 401);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const auth = useAuthStore();
+    await auth.login("reader@example.test", "FictionalPass123!");
+
+    await auth.logout();
+
+    expect(auth.isAuthenticated).toBe(false);
+    expect(auth.user).toBeNull();
+    expect(auth.csrfToken).toBe("");
+  });
 });
