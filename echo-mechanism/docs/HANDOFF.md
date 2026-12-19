@@ -1,7 +1,19 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-19 · **R1.1 Alpha 验收收尾完成（待所有者审阅，不自动合并）；基线远程 main `5743440289320d911a789087bcfb9fde303abb19`；R1.1 修复分支 `fix/alpha-acceptance-followup`，独立 worktree `../alpha-r1.1-fix`。暂停新增功能；当前版本状态入口见 [CURRENT_STATUS.md](../CURRENT_STATUS.md)。**
+最后更新：2026-12-20（Asia/Shanghai） · **新交付：《未寄出的四季》独立 Alpha 虚构体验环境（仅演示工具，待审阅 PR；不改正式业务）。当前已验证 remote main `03391670a9eb27cae60805d2598092245b2e54e7`（PR #24 R1.1 已合并）；体验开发分支 `feat/alpha-demo-experience`，独立 worktree `../alpha-demo-experience`。保持电脑唤醒并让两个体验服务继续运行；所有者明天验收。**
 
+## 0. 《未寄出的四季》Alpha 虚构体验环境最新交接
+
+- **要双击什么**：到 `echo-mechanism` 目录（本机：`default-workspace\alpha-demo-experience\echo-mechanism`）双击 `Demo-3-启动完整体验.bat` → 浏览器 http://127.0.0.1:5182；要亲手从零做用 `Demo-2-启动从零体验.bat` → http://127.0.0.1:5181；停止 `Demo-4-停止演示.bat`；重置 `Demo-5-重置演示.bat`（须输入“确认重置”）；账号密码用 `Demo-6-查看账号说明.bat` 打开本机文件；模式A三条路径用 `Demo-7-查看体验路径.bat`。`Demo-1-创建体验环境.bat` 幂等，已存在不覆盖。
+- **当前运行状态**：本次已在独立 worktree 创建并启动两演示（A 8101/5181，B 8102/5182），均有顶部深棕“演示环境·全部虚构”横幅（由 VITE_DEMO_LABEL 条件渲染；正式不显示）；模式A只有13账号与模拟样本/模拟 OCR，业务表全零；模式B完整；A/B DB/附件/配置/Cookie独立、都在 gitignored `demo/runtime`；正式 DB `author-persona-paper/echo-mechanism/data/echo-mechanism.db` 仍0004未动，原用户文件未动。保持唤醒是独立标准 SetThreadExecutionState 进程（临时，PID见 `%TEMP%/echo-keep-awake.pid`），不改电源策略。
+- **生成规模（实测）**：《未寄出的四季》**24页/32分区**（Pillow+Windows中文字体模拟纸张，中文正常；页眉页脚+全虚构声明）；**24处模拟OCR错误**（明确不是真实OCR）；**27条目/30来源/25原声/40回声/5时间胶囊/12虚构参与者+1管理员**；**4组多层回声**（最长4层节点）、**3组跨页条目**（P04+05/P10+11/P15+16）、**5页多作者**（P06/P09/P14/P18/P21）。原声：3私有待审缺失、22 public/approved/granted（其中20当前实际公开、1未来预约、1来源授权撤回被闸门隐藏）；回声：33公开已到时、5未来胶囊 approved、1私有approved、1公开pending。模式B账号、页面、知识、校对、审核、授权、生成、公开、回声全部由正式 API 创建（无直接DB写入），验证明仅只读SQLite。
+- **体验数据**：书、《未寄出的四季》，封面P01、说明P02、春P03-07、夏P08-12、秋P13-18、冬P19-22、空白P23、后记P24；P19未获公开授权、P20部分授权4/8、P22匿名、P17无日期、P12/P18仅年份；作者林秋、参与者小禾、无关联小松、其余9虚构user；5胶囊属于林秋1/小禾2/知夏1/拾光1（当前模型是未来公开的回声）。管理员云舟兼任档案整理（当前仅admin/user角色，无独立整理角色）。
+- **工具/文档**：`demo/`（fictional_book/generate_fixture/seed_demo/manage_demo/verify_demo）；根 `Demo-1..7*.bat`；三份人工文档 [Alpha-虚构漂流本体验教程](Alpha-虚构漂流本体验教程.md)、[Alpha-人工验收任务卡](Alpha-人工验收任务卡.md)、[Alpha-演示账号使用说明](Alpha-演示账号使用说明.md)、[Alpha-虚构体验环境验收报告](Alpha-虚构体验环境验收报告.md)。账号密码仅在本机 `demo/runtime/演示账号-请勿提交.txt`，不提交 Git；`demo/runtime/` 已 ignore。可选校对答案只在本地 fixture 根的 `校对参考-全虚构.json`。
+- **验证**：`demo.verify_demo --live` 全部 checks=true（两 live 健康/服务名、A公开0页业务0、B公开20/24页/27条/25原声/40回声/5胶囊/4多层/3跨页/5多作者/DB附件隔离/邮箱全部example.test）。实际调用 `.bat`：幂等创建、停止两演示（8101/8102停）、重启两模式成功；`reset --yes` 只重建 runtime/a,b 后重种子成功；正式库仍0004。R1.1后既有回归最终：`scripts/run_tests.py` 四套件全 PASS：后端106 passed/96.55s、预处理5 passed、前端21 files/75 passed、build93 modules/1.23s；`ruff check demo`/compileall通过。浏览器实际打开两环境确认横幅、B工作台1/24/27、A只读预览24页新增且未写库。
+- **未新增正式功能**：只在 App.vue/main.css 增加 VITE_DEMO_LABEL 条件横幅、Vite端口支持环境变量（默认5173/8000不变），无新API/迁移/角色/权限；附件/通知/删除等产品边界未变（L04+有效）；仅本地虚构数据，不接真实/不对外；禁止用真实资料。展示生成原声当前所有者仍是管理员（现有 M4 行为）。
+- **下一步**：所有者按教程/任务卡体验并验收；本分支形成可审阅 PR 不自动合并（前一轮 R1.1 PR #24 已由所有者明确合并）。以下 R1.1 记录为上一轮历史，仍留作审计。
+
+---
 ## 0. R1.1 最新交接（当前状态以本节为准）
 - **R1 文档已合并**：PR #23 已合并，main `5743440`；Alpha 业务候选/已合并代码 `e4ec2536d25c610ab2e76c5d50d72d93c4801e0b`（PR #22）。R1.1 修复尚未合并：分支从最新 origin/main 建立，代码+回归+验收文档待审阅 PR，不自动合并/标签/Release/部署。
 - **已修复**：Alpha-L01 授权误导（档案 8 项标签现在按真实 permissions 计数/范围；原声 coarse 状态独立 `originAuthorizationCoarseLabel`，不再声称全部8项；关联卡新增当前档案公开闸门是否满足的提示，区分原声自身字段 vs 实际公开）；Alpha-L02 当前状态文档滞后（CURRENT_STATUS.md 权威入口；README/AGENTS/CHANGELOG/docs10/12/13/HANDOFF 更新；历史验收报告保留原日期/记录）；Alpha-L03 测试收集（根 `pytest.ini` 仅收后端；`scripts/run_tests.py` 独立环境统一入口，不删除预处理测试）。

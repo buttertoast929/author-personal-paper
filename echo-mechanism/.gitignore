@@ -26,6 +26,10 @@ backups/*
 !backups/.gitkeep
 *.log
 
+# 《未寄出的四季》独立 Alpha 体验环境的本机数据（样本、账号密码、两个独立数据库/附件、日志）
+# 只保留工具源码；运行时目录由 Demo-1 脚本在本地生成，绝不提交。
+demo/runtime/
+
 # 编辑器与系统文件
 .vscode/
 .idea/

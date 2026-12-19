@@ -4,6 +4,11 @@
 
 ## [未发布]
 
+### Alpha 独立虚构体验环境《未寄出的四季》（feat/alpha-demo-experience，待审阅）
+- 新增独立体验工具（非正式产品功能）：Pillow 本地生成 24 页/32 分区全虚构样本图片、24 处模拟 OCR 错误的 manifest 与模拟 OCR；不读真实北秋资料、不调用真实 OCR/付费 AI。
+- 新增 `demo/` 的创建/启动/停止/重置/只读验证工具；两个独立 DB/附件/配置/Cookie，端口 8101/5181 与 8102/5182；根目录 `Demo-1..7*.bat`；`demo/runtime/` gitignore；本地随机演示密码不入库。
+- 模式 A 仅13虚构账号与样本文件（业务零预置）；模式 B 通过正式 HTTP API 完整生成 27条目/25原声/40回声（5未来时间胶囊）/27审核/26档案授权版本/3跨页/5多作者页/4组多层关系。页面顶部条件显示全虚构横幅；未改 API/迁移/角色/业务功能。
+- 新增体验教程、人工验收任务卡、演示账号说明、体验环境验收报告；未自动合并/未发布。
 ### R1.1 Alpha 验收收尾（`fix/alpha-acceptance-followup`，待审阅）
 - 修复 Alpha-L01：原声关联卡不再把原声自身 coarse granted 显示成档案“全部 8 项”授权；新增 `originAuthorizationCoarseLabel` 与带 permissions 的 `archiveAuthorizationStatusLabel`，按真实权限计数/范围显示；新增授权标签回归测试（未授权、仅公开展示、部分、完整、撤回、两模型不同范围）和原声预览视图回归测试；未修改授权数据/后端权限。
 - 修复 Alpha-L02：新增 `CURRENT_STATUS.md` 当前版本入口；更新 README/AGENTS/CHANGELOG/docs12/docs13/HANDOFF 的合并状态与测试数量，历史验收报告保留原始日期/结论。

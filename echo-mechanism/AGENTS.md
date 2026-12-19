@@ -28,7 +28,7 @@
   PR #12（P2-07 分页）、PR #13（独立验收文档）、PR #14（Windows 全新安装修复）、PR #15（成员邀请隐私修复）、
   PR #16/#17/#18（H1-A/H1-B/H1-C）、档案闭环 M1 [PR #19](https://github.com/buttertoast929/author-personal-paper/pull/19)
   M2 [PR #20](https://github.com/buttertoast929/author-personal-paper/pull/20)、M3 [PR #21](https://github.com/buttertoast929/author-personal-paper/pull/21) 与 M4 [PR #22](https://github.com/buttertoast929/author-personal-paper/pull/22) 已由所有者合并；Alpha 验收文档 PR #23 已合并。当前远程 main `5743440289320d911a789087bcfb9fde303abb19`。
-  **当前待审阅的是** R1.1 Alpha 验收收尾（分支 `fix/alpha-acceptance-followup`，独立 worktree `../alpha-r1.1-fix`；修 L01/L02/L03+完整浏览器正向验收；不新增业务功能），未合并、未发标签/Release；
+  **R1.1 Alpha 验收收尾已合并 PR #24（main `0339167`）**。当前新的待审阅分支是 `feat/alpha-demo-experience`（独立 worktree `../alpha-demo-experience`，仅演示工具/文档）：《未寄出的四季》独立虚构体验环境，不新增正式产品功能、不改迁移/权限/真实库；未合并、未发标签/Release。体验入口见 `Demo-3-启动完整体验.bat`/`Demo-2-启动从零体验.bat` 与 docs/Alpha-虚构漂流本体验教程.md；
   附件上传/下载/通知/解除关联删除等仍未实施。当前状态以 `CURRENT_STATUS.md` 和 docs/HANDOFF.md 为准。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
