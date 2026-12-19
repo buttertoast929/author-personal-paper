@@ -263,7 +263,7 @@ onMounted(async () => {
         </div>
         <div class="archive-authorization-target-summary">
           <span class="field-hint">当前版权限的粗粒度状态：{{ authorizationLabel(targetCoarseStatus) }}（详细状态与历史以下方最新授权版本为准）</span>
-          <span v-if="latestRecord" class="status-tag" :class="statusClass(latestRecord.status)">最新第 {{ latestRecord.version_no }} 版：{{ archiveAuthorizationStatusLabel(latestRecord.status) }}</span>
+          <span v-if="latestRecord" class="status-tag" :class="statusClass(latestRecord.status)">最新第 {{ latestRecord.version_no }} 版：{{ archiveAuthorizationStatusLabel(latestRecord.status, latestRecord.permissions) }}</span>
           <span v-else class="status-tag status-tag--neutral">尚无授权登记（未知/未授权）</span>
           <span v-if="selectedEntry" class="status-tag status-tag--neutral">审核：{{ moderationLabel(selectedEntry.review_status) }}</span>
           <span v-if="selectedPage" class="status-tag status-tag--neutral">审核：{{ moderationLabel(selectedPage.review_status) }}</span>
@@ -339,7 +339,7 @@ onMounted(async () => {
             <article v-for="record in records" :key="record.id" class="archive-auth-record">
               <div class="archive-auth-record__head">
                 <strong>第 {{ record.version_no }} 版</strong>
-                <span class="status-tag" :class="statusClass(record.status)">{{ archiveAuthorizationStatusLabel(record.status) }}</span>
+                <span class="status-tag" :class="statusClass(record.status)">{{ archiveAuthorizationStatusLabel(record.status, record.permissions) }}</span>
               </div>
               <p class="field-hint">{{ formatDateTime(record.created_at) }} · 登记人：{{ record.recorded_by?.display_name ?? "操作人已删除" }}</p>
               <div class="archive-auth-record__permissions">

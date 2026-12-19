@@ -1,18 +1,16 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-19 · **Alpha 集成验收完成；候选远程 main `e4ec2536d25c610ab2e76c5d50d72d93c4801e0b`；暂停新增产品功能，验收文档独立分支不自动合并。**
+最后更新：2026-12-19 · **R1.1 Alpha 验收收尾完成（待所有者审阅，不自动合并）；基线远程 main `5743440289320d911a789087bcfb9fde303abb19`；R1.1 修复分支 `fix/alpha-acceptance-followup`，独立 worktree `../alpha-r1.1-fix`。暂停新增功能；当前版本状态入口见 [CURRENT_STATUS.md](../CURRENT_STATUS.md)。**
 
-## 0. Alpha 集成验收最新交接
-
-- **验收结论**：G3-M4 已在候选全新环境形成完整 API 业务闭环（20/20 步通过）；全新 Python venv/npm、Windows setup/start、空白库迁移 0001→0009、旧版 0005 库迁移到 0009、105 后端 + 67 前端测试、构建、服务重启持久化均实际通过。真实数据库未触碰（仍旧版 0004）；原独立演示库也未在本次写入，当前 5173/8000 是**候选临时环境**（`%TEMP%\EchoAlpha 验收 20261219\author-personal-paper-e4ec...\echo-mechanism`）的服务，数据全部虚构，路径含中文空格，可随时停止/删除临时目录；不要把该目录当正式数据库。
-- **GitHub 状态**：远程 main `e4ec2536d25c610ab2e76c5d50d72d93c4801e0b`（PR #22 merge）；main 合并后 `tests` run 50502854848 与 Echo CI run 50502854867 均 success；全部 18 个 PR MERGED，无 OPEN PR。本地 `feature/archive-origin-m4` 的 HEAD `118a6fb...` 树等于远程 main 树 `131be350...`；本地 main/origin/main 引用仍旧 `6ee7beb`，未 fetch 更新（不能把它当候选）；顶层用户未提交文件未动，G3-M4 无本地未提交业务代码。
-- **迁移**：`alembic heads` 单头 `0009_archive_origin_links`；0001→0009 线性无分叉；29 业务表；真实库仍 `0004_archive_import`。
-- **全新环境验收证据**：候选归档来自 codeload e4ec，解压至中文/空格目录；`scripts\setup_windows.bat` exit0（Python3.11.3/Node26.15.1，全新venv+139 npm packages；空库迁移）；`scripts\start_windows.bat --no-browser --no-pause` exit0（前端200/后端health ok）；从候选 `backend` 目录 pytest：**105 passed/86.03s/0 failed/0 skipped**；frontend `npm test` **20 files/67 passed/3.13s**；build **93 modules/1.02s pass**；停掉候选7进程→启动脚本重启→新PID/health ok/data仍存。旧版0005→0009迁移：旧 raw/manual 原文不变，回填v1 submitted，29表。**注意**：从 echo-mechanism 根直接 pytest 会因 preprocessing tests 包名冲突产生1个 collection error；文档规定在 backend 目录运行不受影响（Alpha-L03，未修业务/测试）。
-- **完整业务闭环（候选全新独立空库，全虚构四账号：管理员甲/虚构作者林秋/普通参与者小禾/无关联小松）**：两页虚构 manifest（原图/处理图/分区/OCR raw/人工校对）→ page1 校对 v1–v6（v2/v4草稿、v1/v3/v5/v6正式，恢复v1生成v6，raw未变）→ collection 同页两条目 + 跨页主条目 `ARC-EFE7AAC2B9`（sources order 虚构页_001 v6、虚构页_002 v1，author_user_id=作者）→ review approved→auth v1 partial(8中5 true: internal_view/public_display/generate_origin/allow_echo/allow_recommendation)→生成 origin `24255881-e431-4040-a435-1b5bed75fb06`（私有/待审核/未授权，快照2来源/授权v1）→原声审核通过+public授权+public可见（匿名200）→参与者回声→作者回复→双方经审核/关系树→作者1天后时间胶囊（审核+授权后到期前匿名404）→撤回档案授权v2→匿名原声/回声/关系树404→重启后数据/版本/关系仍在（具体数量见 docs/Alpha-业务闭环验证记录）。**浏览器实际**：管理员 library/校对历史6版/条目2/原声关联预览/审核1/授权2版，参与者与匿名404页面；正向创建/编辑全流程未逐项用浏览器，只通过实时API（浏览器完整E2E=部分通过，见报告）。
-- **数据一致性/发现问题**：OCR raw 保留、校对版本可追溯、原声保留来源条目/校对版本、重复导入 preview new0/dup2 页仍2、重复生成409、跨页顺序正确、同页另一条仍 pending/missing 独立授权、编辑条目后原声body不变/快照不变且条目自身回pending、历史unknown与digitized_at区分；档案撤回同步隐藏原声/回声/关系树（附件未实现）。**非阻断 UI 缺陷**：原声关联卡把 origin coarse `granted` 显示成“已授权（全部8项）”，实际只授予原声 public_display（Alpha-L01，中，待修复）。文档过期状态（README/AGENTS/CHANGELOG/docs12/docs13 仍把PR22当待审阅；docs31预计计数）Alpha-L02；根 pytest Alpha-L03。附件/通知/解除关联/删除、allow_echo/recommendation/download/external_ai 逐出口强制、浏览器完整正向E2E、PostgreSQL、生产安全等均为明确未实现/未验证（见 Alpha-遗留问题清单）。
-- **交付文档**（都在 echo-mechanism/docs）：[Alpha-完整集成验收报告](Alpha-完整集成验收报告.md)、[Alpha-功能与提交对应表](Alpha-功能与提交对应表.md)、[Alpha-业务闭环验证记录](Alpha-业务闭环验证记录.md)、[Alpha-遗留问题清单](Alpha-遗留问题清单.md)。本节为最新交接，旧段为历史资料，与本节不一致以本节为准。
-- **对所有者六问回答**：1 是（API 20/20 完整闭环；浏览器关键页/负向页，未全正向UI）；2 候选 e4ec2536d25c610ab2e76c5d50d72d93c4801e0b；3 未发现阻断体验的 blocker/high，存在中级误导文案 L01；4 可进入独立虚构漂流本受控试运行（不可用真实资料/公网）；5 可保存 e4ec 为不可变 Alpha 候选（无需 Release/tag，勿覆盖用户未提交文件）；6 真实资料前仍缺权利人授权/同意与凭证、安全/HTTPS/MFA/分权、备份恢复演练、删除/附件/下载/通知/生命周期、PostgreSQL/负载/浏览器无障碍验证等，详见遗留清单。
-- **下一步**：暂停新增功能；验收文档提交到独立 `docs/alpha-integration-acceptance` 分支（不自动合并，不发布 Release）。试运行用独立虚构库，记录问题；修 L01 等应另开修复/PR，不在本次验收文档提交混入业务。
+## 0. R1.1 最新交接（当前状态以本节为准）
+- **R1 文档已合并**：PR #23 已合并，main `5743440`；Alpha 业务候选/已合并代码 `e4ec2536d25c610ab2e76c5d50d72d93c4801e0b`（PR #22）。R1.1 修复尚未合并：分支从最新 origin/main 建立，代码+回归+验收文档待审阅 PR，不自动合并/标签/Release/部署。
+- **已修复**：Alpha-L01 授权误导（档案 8 项标签现在按真实 permissions 计数/范围；原声 coarse 状态独立 `originAuthorizationCoarseLabel`，不再声称全部8项；关联卡新增当前档案公开闸门是否满足的提示，区分原声自身字段 vs 实际公开）；Alpha-L02 当前状态文档滞后（CURRENT_STATUS.md 权威入口；README/AGENTS/CHANGELOG/docs10/12/13/HANDOFF 更新；历史验收报告保留原日期/记录）；Alpha-L03 测试收集（根 `pytest.ini` 仅收后端；`scripts/run_tests.py` 独立环境统一入口，不删除预处理测试）。
+- **新发现并已最小修复的阻断**：R11-B01：档案生成原声在编辑页保存可见范围时 PATCH 发送 `source_type=archive_import` 被旧 schema 拒绝（422）——所有者无法通过 UI 把生成原声改为 public。已允许既有 archive_import 保留且来源不可改写/不可伪造，编辑页正确显示锁定来源，原声详情来源标签修正。修复后步骤17浏览器重验通过；不新增权限/不改变公开闸门。
+- **R1.1 最新测试**：后端 **106 passed / 86.62s**（从 backend 目录），根目录 pytest（pytest.ini 配置）**106 passed / 88.93s**；前端 **21 files / 75 passed / 2.95s**；预处理独立 **5 passed**；生产构建 **93 modules / 1.06s 通过**；统一入口 `scripts/run_tests.py` 四套件全部 PASS。比 R1：105→106、67→75、预处理5不变、build不变。
+- **完整浏览器正向验证：25/25 步通过**（独立临时 SQLite/附件目录、4虚构账号、2页虚构manifest，Edge 159 CDP 界面点击/输入；未用 API 代走业务步骤）。25步包含：管理员登录→导入预览/确认→页分区/OCR→校对草稿→历史/恢复→同页多条目→跨页主条目→档案审核→部分授权→生成原声→原声审核/授权→公开→参与者读/回声→作者回复→时间胶囊→关系树→撤回→参与者404→重启后新浏览器登录检查。首次脚本在17命中R11-B01；修复重载后重做17并续跑18–25成功。截图19张在 `docs/ui-review/alpha-r11/`（12类关键页+重启/手机/补充）；手机390×844首页/档案工作台/原声预览，inner=scroll=390无横向溢出（仅抽样，不是全站移动端验收）。
+- **R1.1 交付文档**：[Alpha-R1.1验收收尾报告](Alpha-R1.1验收收尾报告.md)、[Alpha-浏览器完整业务验证记录](Alpha-浏览器完整业务验证记录.md)、[Alpha-待决策业务规则](Alpha-待决策业务规则.md)、[Alpha-遗留问题清单](Alpha-遗留问题清单.md)。边界规则仅记录不改语义：重新授权满足条件自动恢复；缩小范围按最新 entry 授权 public_display 判断，其他位未逐出口强制；条目修改保留旧原声快照但条目回待审/闸门隐藏；跨页按 entry 整体授权、page 级不传播；时间胶囊到期不绕已撤回档案授权。
+- **当前结论**：**可进入 R2（建议先审阅并合并 R1.1 PR）**；不是生产就绪，不直接处理真实资料/公网。L04–L12 等未实现/生产前条件仍有效；真实库仍 `0004_archive_import` 未触碰；R1.1 独立测试库只含虚构数据，服务当前运行于 `%TEMP%\EchoR11-20261219` 独立 worktree 数据库（非工作区/真实库）。
+- **下一步**：所有者审阅 R1.1 PR；合并前不要使用修复分支代替 main 候选；后续 R2 范围由所有者决定，不新增数字书架/主动投递/AI推荐。
 ## 1. 三分钟摘要
 
 - **仓库/位置**：`buttertoast929/author-personal-paper` 的 `echo-mechanism/` 子项目；外层 Author Persona Lab 未改。

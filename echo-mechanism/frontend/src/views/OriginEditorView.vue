@@ -264,7 +264,8 @@ onBeforeUnmount(() => {
         <div class="editor-more__body">
           <div class="field">
             <label for="origin-source">这段文字的来源</label>
-            <select id="origin-source" v-model="form.sourceType">
+            <select id="origin-source" v-model="form.sourceType" :disabled="form.sourceType === 'archive_import'">
+              <option v-if="form.sourceType === 'archive_import'" value="archive_import">档案条目生成（来源固定）</option>
               <option value="user_text">此刻写下的文字</option>
               <option value="historical_message">历史留言 / 旧信</option>
             </select>

@@ -127,7 +127,9 @@ class OriginCreateRequest(ApiModel):
 class OriginUpdateRequest(ApiModel):
     title: str | None = None
     body: str | None = None
-    source_type: Literal["user_text", "historical_message"] | None = None
+    source_type: Literal["user_text", "historical_message", "archive_import"] | None = (
+        None
+    )
     visibility: Visibility | None = None
     is_anonymous: bool | None = None
     content_time_precision: TimePrecision | None = None
