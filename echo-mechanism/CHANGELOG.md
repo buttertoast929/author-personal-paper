@@ -4,13 +4,27 @@
 
 ## [未发布]
 
-### 我的内容管理列表分页（PR #12，待审阅）
+### Windows 全新安装可复现性（PR #14，待审阅）
+
+- 修复全新 Python 3.11 venv 自带 pip 22.3.1 在 Windows 中文 GBK(cp936) 下读取 `backend/requirements.lock` 中文注释时的
+  `UnicodeDecodeError`：锁文件说明注释改 ASCII，37 个 `name==version` 锁定行与版本完全未变、无 BOM。
+- `scripts/setup_windows.py::run()` 为所有子进程在环境副本中补默认 `PYTHONUTF8=1`；6 个 Windows 入口保留 `setlocal` 内局部
+  `set "PYTHONUTF8=1"`（不改系统 PATH/代码页/注册表）；失败返回非零且不会显示完成。
+- 新增 3 项后端回归（81→84）：锁文件 ASCII+37 pin、入口顺序+无 setx、setup 子进程 UTF-8 且不修改父环境。
+- 实跑（Windows 11 中文版 x64，Python 3.11.3/3.6 并存，Node 26.15.1/npm 12.2.3）：全新 venv 升级 pip 26.3.1 安装 37 包、
+  空库迁移 0004、后端 **84 passed**、前端 **13 files 46 passed**、build/audit 通过；全新英文、含中文+空格目录真实 `setup_windows.bat`
+  和 `start_windows.bat` 均 exit0/健康200/代理200；重复 setup 后 DB SHA 不变、`.env` 保留；缺失锁文件故障时 exit1 无误报成功。
+- 详见 [19-Windows全新安装复验报告](docs/19-Windows全新安装复验报告.md)。仅证明本机/本轮范围；第二台干净 Windows PC/VM、Win10、ARM64、
+  无预装 Python/Node 环境、离线/代理等仍未验证。
+
+### 我的内容管理列表分页（PR #12，已合并）
 
 - 修复 P2-07：`MyOriginsView`、`AuthorizationsView`、`MyEchoesView`、`CapsulesView` 不再固定只取第一页 50/100 条，
   新增 `fetchAllPages` 按 `total/limit/offset` 读取全部页（空页/达到 total 即停止；安全页数上限内避免无限请求）。
 - 新增 7 项前端回归（分页工具 3 + 四个真实页面 4）；前端 39→46 passed，build/audit 通过；不改后端、数据库或权限规则。
 - 接管更新：PR #11 已合并（mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；main CI `50262383142`/`50262383257` success）；
   README/ROADMAP/docs 12/13/HANDOFF 的旧“PR #11 待审阅”同步纠正。
+  PR #12 随后已合并：mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI success。独立验收文档在 PR #13（待审阅）。
 
 ### 独立质量审计修复（PR #11，已合并）
 

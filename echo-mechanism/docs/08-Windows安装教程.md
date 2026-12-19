@@ -4,6 +4,11 @@
 虚拟环境，也不需要懂 Docker。你只需双击几个本项目的 `.bat` 文件。**不要对外层旧项目 Author Persona Lab
 的文件运行任何覆盖操作。**
 
+> **2026-12-19 全新安装修复**：`backend\requirements.lock` 的说明注释已改为 ASCII，解决全新 Python 3.11 venv 自带旧 pip 在中文代码页（GBK）
+> 下读取含中文注释锁文件时的 `UnicodeDecodeError`。所有 `.bat` 入口只在当前窗口 `setlocal` 内启用 `PYTHONUTF8=1`，不改系统环境；
+> **你不需要手动设置 PYTHONUTF8 或修改系统代码页**。已在 Windows 11 中文版从全新 venv 实跑 `setup_windows.bat`/`start_windows.bat` 与
+> 中文+空格目录；验证范围和未验证的其他机器见 [19-Windows全新安装复验报告](19-Windows全新安装复验报告.md)。
+
 ## 1. 你需要先准备什么
 
 在“开始菜单”搜索并打开“命令提示符”或“Windows PowerShell”，分别输入以下命令并按回车来查看是否已安装：
@@ -83,6 +88,7 @@ cd "C:\你的文件夹位置\echo-mechanism"
 2. 在 `backend\.venv` 创建独立 Python 虚拟环境（只影响本项目，不污染系统 Python），使用其中 Python 安装
    `backend\requirements.lock` 的固定版本；先升级到 pip 26.3.1。若 Windows 应用策略阻止 SQLAlchemy 的
    预编译扩展，会自动切换 SQLAlchemy 官方纯 Python 模式（功能相同，可能稍慢），不需要你手工编译。
+   `requirements.lock` 现在只有 ASCII 注释与 37 个等值锁定行；即使旧 pip 也不再有 GBK 解码问题。脚本只在当前窗口使用 UTF-8 模式，不改系统设置。
 3. 在 `backend` 运行 `alembic upgrade head`，创建/升级 `data\echo-mechanism.db`。**已有数据库不会被删除或重建。**
 4. 在 `frontend` 运行 `npm ci`，按 `package-lock.json` 安装前端依赖到 `frontend\node_modules`。
    脚本不会覆盖 `.env`，不会创建默认账号/密码，不会导入真实资料。系统不会自动往库里塞演示内容。
@@ -95,7 +101,8 @@ cd "C:\你的文件夹位置\echo-mechanism"
 启动后浏览器会打开 http://127.0.0.1:5173
 ```
 
-可以再次运行安装脚本；它会识别已有环境并保留配置/数据。第一次安装若失败，按窗口提示排查，修好后可安全重试。
+可以再次运行安装脚本；它会识别已有环境并复用已安装的 Python 包，保留 `.env` 与数据库（实跑第二次后测试库 SHA-256 未变）。
+第一次安装若失败，按窗口提示排查（失败会非零退出且不会显示“完成”），修好后可安全重试。
 **不要在失败时手动删除 `data` 里的数据库**，先保留现场并查看下面排错。
 
 ## 4. 启动与访问
