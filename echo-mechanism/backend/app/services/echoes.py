@@ -27,7 +27,6 @@ from app.services.access import (
     visible_echoes_for_origin,
 )
 from app.services.audit import log_audit
-from app.services.origins import resolve_members
 from app.services.presenters import echo_out
 
 MAX_ECHO_DEPTH = 20
@@ -45,23 +44,6 @@ def get_echo_or_404(session: Session, echo_id: uuid.UUID) -> Echo:
 def ensure_echo_owner(echo: Echo, actor: User) -> None:
     if echo.author_id != actor.id:
         raise HTTPException(status_code=403, detail="只能管理自己的回声。")
-
-
-def _replace_echo_members(session: Session, echo: Echo, identifiers: list[str]) -> None:
-    session.execute(
-        delete(ContentPermission).where(ContentPermission.echo_id == echo.id)
-    )
-    session.flush()
-    for user in resolve_members(session, identifiers, owner_id=echo.author_id):
-        session.add(
-            ContentPermission(
-                echo_id=echo.id,
-                user_id=user.id,
-                granted_by_user_id=echo.author_id,
-                permission="view",
-            )
-        )
-    session.flush()
 
 
 def _clear_echo_members(session: Session, echo: Echo) -> None:
@@ -116,6 +98,11 @@ def _validate_user_can_reply(
 def create_echo(
     session: Session, actor: User, origin: Origin, data: EchoCreateRequest
 ) -> Echo:
+    if data.member_identifiers:
+        raise HTTPException(
+            status_code=422,
+            detail="已停用按邮箱或用户名添加成员，请保存后使用成员邀请。",
+        )
     now = utc_now()
     parent = session.get(Echo, data.parent_echo_id) if data.parent_echo_id else None
     if data.parent_echo_id is not None and parent is None:
@@ -147,8 +134,6 @@ def create_echo(
     )
     session.add(echo)
     session.flush()
-    if data.visibility is Visibility.SELECTED:
-        _replace_echo_members(session, echo, data.member_identifiers)
     materialize_publications(session, now)
     log_audit(
         session,
@@ -200,20 +185,13 @@ def update_echo(
     if "publish_at" in fields and data.publish_at is not None:
         echo.publish_at = data.publish_at
     final_visibility = Visibility(echo.visibility)
-    if data.member_identifiers is not None and data.member_identifiers:
-        if final_visibility is not Visibility.SELECTED:
-            raise HTTPException(
-                status_code=422, detail="只有“指定成员可见”时才能设置成员。"
-            )
-        _replace_echo_members(session, echo, data.member_identifiers)
-    elif (
-        final_visibility is Visibility.SELECTED and data.member_identifiers is not None
-    ):
-        # 显式空名单且最终范围仍为 selected：清空旧成员。
-        _replace_echo_members(session, echo, [])
-    elif final_visibility is not Visibility.SELECTED:
-        # 空名单不构成“设置成员”；旧客户端在非 selected 范围发送 [] 是允许的无操作。
-        # 非空名单仍严格拒绝（只有 selected 才能设置成员）。
+    if data.member_identifiers:
+        raise HTTPException(
+            status_code=422,
+            detail="已停用按邮箱或用户名添加成员，请保存后使用成员邀请。",
+        )
+    if final_visibility is not Visibility.SELECTED:
+        # 离开“指定成员可见”时清除旧成员关系（与原有行为一致）。
         _clear_echo_members(session, echo)
     if content_changed:
         echo.moderation_status = ModerationStatus.PENDING.value

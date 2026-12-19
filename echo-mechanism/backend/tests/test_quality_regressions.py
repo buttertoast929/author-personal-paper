@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import create_app
 from tests.api_helpers import (
+    add_selected_member,
     create_echo,
     create_origin,
     decide_echo,
@@ -99,11 +100,14 @@ def test_origin_edit_accepts_empty_member_list_for_non_selected_visibility(
         title="指定成员原声",
         body="只给成员看的虚构文字。",
         visibility="selected",
-        member_identifiers=["member@example.test"],
     )
-    assert [item["username"] for item in selected["management"]["members"]] == [
-        "user_member"
-    ]
+    add_selected_member(owner, member, "origin", selected["id"])
+    selected_after_accept = owner.get(f"/api/v1/origins/{selected['id']}")
+    assert selected_after_accept.status_code == 200
+    assert [
+        item["username"]
+        for item in selected_after_accept.json()["management"]["members"]
+    ] == ["user_member"]
     moderate_origin(admin, selected["id"])
     assert member.get(f"/api/v1/origins/{selected['id']}").status_code == 200
     back_to_private = owner.patch(

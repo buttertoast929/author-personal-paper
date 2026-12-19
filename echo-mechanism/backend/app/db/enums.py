@@ -49,6 +49,13 @@ class Visibility(StrEnum):
     PUBLIC = "public"
 
 
+class InvitationStatus(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    EXPIRED = "expired"
+    REVOKED = "revoked"
+
+
 class TimePrecision(StrEnum):
     UNKNOWN = "unknown"
     YEAR = "year"

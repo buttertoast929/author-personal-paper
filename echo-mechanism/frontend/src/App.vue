@@ -52,6 +52,7 @@ async function handleLogout(): Promise<void> {
             <RouterLink to="/me/echoes" active-class="is-current">我的回声</RouterLink>
             <RouterLink to="/capsules" active-class="is-current">时间胶囊</RouterLink>
             <RouterLink to="/authorizations" active-class="is-current">授权管理</RouterLink>
+            <RouterLink to="/invitations" active-class="is-current">我的邀请</RouterLink>
             <RouterLink v-if="auth.isAdmin" to="/admin" active-class="is-current">审核后台</RouterLink>
             <RouterLink to="/settings" class="nav-user" active-class="is-current">
               {{ auth.user?.display_name }}

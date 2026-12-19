@@ -20,6 +20,7 @@ CORE_TABLES = {
     "attachments",
     "authorizations",
     "content_permissions",
+    "membership_invitations",
     "moderation_records",
     "audit_logs",
     "user_sessions",
