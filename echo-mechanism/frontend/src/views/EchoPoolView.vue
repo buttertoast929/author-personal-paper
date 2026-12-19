@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import { apiRequest } from "@/api/client";
 import type {
@@ -23,9 +23,11 @@ import {
 } from "@/utils/recentViews";
 
 type PoolMode = "recommended" | "random" | "latest" | "oldest";
+type DiscoveryPreset = "meet" | "browse" | "waiting" | "today";
 
 const auth = useAuthStore();
 const route = useRoute();
+const router = useRouter();
 const limit = 9;
 const page = ref(0);
 const seed = ref<string | null>(null);
@@ -51,8 +53,8 @@ const filters = reactive({
 });
 
 const modeOptions: { value: PoolMode; label: string }[] = [
-  { value: "recommended", label: "推荐发现（先权限过滤，再综合评分）" },
-  { value: "random", label: "随机发现（不使用人气）" },
+  { value: "recommended", label: "综合挑选（按时间与主题安排）" },
+  { value: "random", label: "随机偶遇（不按热度）" },
   { value: "latest", label: "最新公开" },
   { value: "oldest", label: "最早公开" },
 ];
@@ -79,6 +81,21 @@ const hasFilters = computed(
     filters.range !== "all" ||
     filters.today,
 );
+const hasAdvancedFilters = computed(
+  () =>
+    Boolean(filters.tag) ||
+    Boolean(filters.year.trim()) ||
+    filters.range !== "all" ||
+    filters.mode === "random" ||
+    filters.mode === "oldest",
+);
+const activePreset = computed<DiscoveryPreset | "">(() => {
+  if (filters.today) return "today";
+  if (filters.unanswered) return "waiting";
+  if (filters.mode === "latest") return "browse";
+  if (filters.mode === "recommended") return "meet";
+  return "";
+});
 const emptyHeading = computed(() =>
   filters.today ? "历史上的今天还没有可读的原声" : "暂时没有符合条件的原声",
 );
@@ -131,7 +148,7 @@ async function loadMeta(): Promise<void> {
     rules.value = ruleData;
     availableTags.value = tagData.items;
   } catch (caught) {
-    metaError.value = caught instanceof Error ? caught.message : "推荐规则加载失败。";
+    metaError.value = caught instanceof Error ? caught.message : "推荐说明加载失败。";
   }
 }
 
@@ -139,15 +156,32 @@ async function applyFilters(): Promise<void> {
   message.value = "";
   page.value = 0;
   seed.value = null;
+  await syncPresetQuery();
   await load();
 }
 
-async function toggleToday(): Promise<void> {
+async function choosePreset(preset: DiscoveryPreset): Promise<void> {
   message.value = "";
-  filters.today = !filters.today;
+  filters.today = preset === "today";
+  filters.unanswered = preset === "waiting";
+  if (preset === "browse") filters.mode = "latest";
+  if (preset === "meet" || preset === "waiting") filters.mode = "recommended";
   page.value = 0;
   seed.value = null;
+  await syncPresetQuery();
   await load();
+}
+
+async function syncPresetQuery(): Promise<void> {
+  if (route.name !== "echo-pool") return;
+  const nextQuery = { ...route.query };
+  delete nextQuery.unanswered;
+  delete nextQuery.today;
+  if (filters.today) nextQuery.today = "1";
+  else if (filters.unanswered) nextQuery.unanswered = "1";
+  const current = route.query.unanswered === (nextQuery.unanswered ?? undefined) &&
+    route.query.today === (nextQuery.today ?? undefined);
+  if (!current) await router.replace({ name: "echo-pool", query: nextQuery });
 }
 
 async function resetFilters(): Promise<void> {
@@ -160,6 +194,7 @@ async function resetFilters(): Promise<void> {
   filters.today = false;
   page.value = 0;
   seed.value = null;
+  await syncPresetQuery();
   await load();
 }
 
@@ -186,7 +221,7 @@ async function clearHistory(): Promise<void> {
     if (auth.isAuthenticated) {
       await apiRequest<void>("/pool/views", { method: "DELETE" });
     }
-    message.value = "已清除近期浏览记录，刚刚避开的原声现在可以重新参与发现。";
+    message.value = "已清除近期浏览记录，刚刚避开的原声现在可以重新与你相遇。";
     page.value = 0;
     seed.value = null;
     await load();
@@ -197,8 +232,37 @@ async function clearHistory(): Promise<void> {
   }
 }
 
-function scoreLabel(origin: PoolOrigin): string {
-  return origin.recommendation ? origin.recommendation.score.toFixed(1) : "—";
+function naturalReason(reason: string): string {
+  if (reason === "尚未收到公开回声") return "正在等待第一封回信";
+  if (reason === "今天是历史日期的纪念日") return "过去的今天";
+  if (reason === "随机探索") return "一次偶然的相遇";
+  const historical = reason.match(/^历史时间距今约 (\d+) 年$/);
+  if (historical) return `来自约 ${historical[1]} 年前的一段文字`;
+  const topics = reason.match(/^命中 (\d+) 个主题偏好标签$/);
+  if (topics) return `与你偏爱的 ${topics[1]} 个主题相遇`;
+  const longQuiet = reason.match(/^已公开约 (\d+) 天，仍待被发现$/);
+  if (longQuiet) {
+    const days = Number(longQuiet[1]);
+    if (days >= (rules.value?.long_undiscovered_days ?? 90)) return "一段沉静了许久的文字";
+    if (days <= 0) return "一段公开还不到一天的文字";
+    return `一段已经公开了约 ${days} 天的文字，还在等候被读到`;
+  }
+  // 后端以后新增理由时，不把内部计分文案原样展示给普通用户。
+  return "在这一刻与你相遇";
+}
+
+function naturalReasons(origin: PoolOrigin): string[] {
+  return [...new Set((origin.recommendation?.reasons ?? []).map(naturalReason))];
+}
+
+function isWaitingForFirstPublicEcho(origin: PoolOrigin): boolean {
+  return origin.recommendation?.reasons.includes("尚未收到公开回声") ?? false;
+}
+
+function echoVisibilityText(origin: PoolOrigin): string {
+  return origin.echo_count === 0
+    ? "你当前还读不到回声"
+    : `你当前可读到 ${origin.echo_count} 条回声`;
 }
 
 onMounted(async () => {
@@ -208,9 +272,12 @@ onMounted(async () => {
 watch(
   () => [route.query.unanswered, route.query.today],
   async () => {
-    filters.unanswered = queryFlag(route.query.unanswered);
-    filters.today = queryFlag(route.query.today);
-    if (filters.today) filters.mode = "recommended";
+    const nextUnanswered = queryFlag(route.query.unanswered);
+    const nextToday = queryFlag(route.query.today);
+    if (filters.unanswered === nextUnanswered && filters.today === nextToday) return;
+    filters.unanswered = nextUnanswered;
+    filters.today = nextToday;
+    if (filters.today || filters.unanswered) filters.mode = "recommended";
     page.value = 0;
     seed.value = null;
     message.value = "";
@@ -220,20 +287,17 @@ watch(
 </script>
 
 <template>
-  <section class="content-page">
+  <section class="content-page pool-page">
     <header class="page-heading">
       <div>
-        <p class="eyebrow">回声池 · ECHO POOL</p>
+        <p class="eyebrow">回声池 · DISCOVERY</p>
         <h1>不按热度，让时间与回声相遇。</h1>
         <p class="page-lead">
-          先通过后端的权限、授权、审核与公开时间检查，才进入推荐计算。这里没有点赞排行、人气榜或外部 AI；
-          空候选时只显示空状态，不会降低门槛来找内容凑数。
+          这里只陈列已经获准公开、到了时间的原声。没有点赞排行，也不催你追赶什么；
+          每一次相遇，都按文字自己的时辰慢慢发生。
         </p>
       </div>
       <div class="pool-heading-actions">
-        <RouterLink class="button button--paper" :to="{ name: 'discovery-rules' }">
-          读懂推荐规则 <span aria-hidden="true">→</span>
-        </RouterLink>
         <RouterLink v-if="auth.isAuthenticated" class="button button--primary" :to="{ name: 'new-origin' }">
           留下我的原声
         </RouterLink>
@@ -243,92 +307,153 @@ watch(
     <p v-if="message" class="form-message form-message--success" role="status">{{ message }}</p>
     <p v-if="metaError" class="form-message form-message--error" role="alert">{{ metaError }}</p>
 
-    <div v-if="rules" class="weight-strip" aria-label="当前推荐权重">
-      <span class="weight-strip__title">当前推荐权重</span>
-      <span v-for="component in rules.components" :key="component.key" class="weight-chip">
-        {{ component.label }} <strong>{{ component.weight }}%</strong>
-      </span>
-      <RouterLink class="inline-link inline-link--small" :to="{ name: 'discovery-rules' }">完整说明</RouterLink>
+    <div class="pool-discover-tools">
+      <nav class="pool-presets" aria-label="发现方式">
+        <button
+          class="pool-preset"
+          :class="{ 'pool-preset--active': activePreset === 'meet' }"
+          type="button"
+          data-preset="meet"
+          :aria-pressed="activePreset === 'meet'"
+          @click="choosePreset('meet')"
+        >
+          <span class="pool-preset__name">偶遇一段原声</span>
+          <span class="pool-preset__hint">让一段文字先来到你面前</span>
+        </button>
+        <button
+          class="pool-preset"
+          :class="{ 'pool-preset--active': activePreset === 'browse' }"
+          type="button"
+          data-preset="browse"
+          :aria-pressed="activePreset === 'browse'"
+          @click="choosePreset('browse')"
+        >
+          <span class="pool-preset__name">翻阅原声集</span>
+          <span class="pool-preset__hint">按公开时间，从近到远</span>
+        </button>
+        <button
+          class="pool-preset"
+          :class="{ 'pool-preset--active': activePreset === 'waiting' }"
+          type="button"
+          data-preset="waiting"
+          :aria-pressed="activePreset === 'waiting'"
+          @click="choosePreset('waiting')"
+        >
+          <span class="pool-preset__name">等待回声</span>
+          <span class="pool-preset__hint">还在等第一封回信的文字</span>
+        </button>
+        <button
+          class="pool-preset"
+          :class="{ 'pool-preset--active': activePreset === 'today' }"
+          type="button"
+          data-preset="today"
+          :aria-pressed="activePreset === 'today'"
+          @click="choosePreset('today')"
+        >
+          <span class="pool-preset__name">历史上的今天</span>
+          <span class="pool-preset__hint">看看过去的这一天</span>
+        </button>
+      </nav>
+      <button class="button button--paper button--small pool-lucky" type="button" @click="shuffleRandom">
+        随机换一批
+      </button>
     </div>
 
-    <form class="form-card pool-filter-card" aria-label="回声池筛选" @submit.prevent="applyFilters">
-      <div class="pool-filter-grid">
-        <div class="field">
-          <label for="pool-mode">发现方式</label>
-          <select id="pool-mode" v-model="filters.mode" :disabled="filters.today">
-            <option v-for="option in modeOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+    <details class="pool-advanced">
+      <summary>
+        <span class="pool-advanced__title">高级筛选</span>
+        <span v-if="hasAdvancedFilters" class="pool-advanced__status">已启用</span>
+        <span class="pool-advanced__hint">按主题、年份与公开时间慢慢找</span>
+      </summary>
+      <form class="form-card pool-filter-card" aria-label="回声池高级筛选" @submit.prevent="applyFilters">
+        <div class="pool-filter-grid">
+          <div class="field">
+            <label for="pool-mode">发现方式</label>
+            <select id="pool-mode" v-model="filters.mode" :disabled="filters.today">
+              <option v-for="option in modeOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pool-tag">主题标签</label>
+            <select id="pool-tag" v-model="filters.tag">
+              <option value="">全部标签</option>
+              <option v-for="tag in availableTags" :key="tag.name" :value="tag.name">
+                #{{ tag.name }}（{{ tag.count }} 段公开原声）
+              </option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pool-year">历史内容年份</label>
+            <input id="pool-year" v-model="filters.year" inputmode="numeric" maxlength="4" placeholder="例如 1998" />
+          </div>
+          <div class="field">
+            <label for="pool-range">实际公开时间</label>
+            <select id="pool-range" v-model="filters.range">
+              <option v-for="option in rangeOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
         </div>
-        <div class="field">
-          <label for="pool-tag">主题标签</label>
-          <select id="pool-tag" v-model="filters.tag">
-            <option value="">全部标签</option>
-            <option v-for="tag in availableTags" :key="tag.name" :value="tag.name">
-              #{{ tag.name }}（{{ tag.count }} 段公开原声）
-            </option>
-          </select>
+        <div class="pool-filter-actions">
+          <label class="checkbox-field">
+            <input v-model="filters.unanswered" type="checkbox" />
+            <span>只看还在等待第一封回信的原声</span>
+          </label>
+          <div class="action-row">
+            <button class="button button--primary button--small" type="submit">应用筛选</button>
+            <button class="button button--quiet button--small" type="button" @click="resetFilters">
+              重置
+            </button>
+          </div>
         </div>
-        <div class="field">
-          <label for="pool-year">历史内容年份</label>
-          <input id="pool-year" v-model="filters.year" inputmode="numeric" maxlength="4" placeholder="例如 1998" />
-        </div>
-        <div class="field">
-          <label for="pool-range">实际公开时间</label>
-          <select id="pool-range" v-model="filters.range">
-            <option v-for="option in rangeOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-      </div>
-      <div class="pool-filter-actions">
-        <label class="checkbox-field">
-          <input v-model="filters.unanswered" type="checkbox" />
-          <span>只看尚未收到公开回声的原声</span>
-        </label>
-        <div class="action-row">
-          <button class="button button--primary button--small" type="submit">应用筛选</button>
-          <button
-            class="button button--small"
-            :class="filters.today ? 'button--primary' : 'button--paper'"
-            type="button"
-            :aria-pressed="filters.today"
-            @click="toggleToday"
-          >
-            {{ filters.today ? "正在看历史上的今天" : "历史上的今天" }}
-          </button>
-          <button class="button button--paper button--small" type="button" @click="shuffleRandom">
-            随机换一批
-          </button>
-          <button class="button button--quiet button--small" type="button" @click="resetFilters">
-            重置
-          </button>
-        </div>
-      </div>
-    </form>
+      </form>
+    </details>
 
     <p v-if="error" class="form-message form-message--error" role="alert">{{ error }}</p>
-    <p v-if="loading" class="loading-line" role="status">正在从已通过权限过滤的原声中寻找……</p>
+    <p v-if="loading" class="loading-line" role="status">正在为你翻开几页文字……</p>
 
     <template v-else-if="data">
       <div class="pool-result-line">
         <p>
-          <template v-if="filters.today">历史上的今天（参照日期 {{ data.reference_date }}）</template>
-          <template v-else>发现结果</template>
-          · 权限过滤后 {{ data.filtered_total }} 段 · 近期浏览避让 {{ data.excluded_recent }} 段 ·
-          当前可发现 <strong>{{ data.total }}</strong> 段
+          <template v-if="filters.today">
+            历史上的今天 · 以 {{ data.reference_date }} 为今天
+            <strong v-if="data.total > 0"> · {{ data.total }} 段</strong>
+          </template>
+          <template v-else-if="filters.unanswered">
+            还在等待第一封回信的文字
+            <strong v-if="data.total > 0"> · {{ data.total }} 段</strong>
+          </template>
+          <template v-else-if="filters.mode === 'latest'">
+            按公开时间，从近到远慢慢翻阅
+            <strong v-if="data.total > 0"> · {{ data.total }} 段</strong>
+          </template>
+          <template v-else-if="filters.mode === 'oldest'">
+            从更早公开的文字开始翻阅
+            <strong v-if="data.total > 0"> · {{ data.total }} 段</strong>
+          </template>
+          <template v-else-if="filters.mode === 'random'">
+            一次偶然的相遇
+            <strong v-if="data.total > 0"> · {{ data.total }} 段</strong>
+          </template>
+          <template v-else-if="data.total > 0">
+            这一次，有 <strong>{{ data.total }}</strong> 段文字与你相遇
+          </template>
+          <template v-else>这一次，先让页面安静一会儿</template>
         </p>
-        <p class="muted-text">推荐分只用于排序，不是质量排名，也不是人气。</p>
+        <p v-if="data.excluded_recent > 0" class="pool-result-line__aside">
+          最近读过的 {{ data.excluded_recent }} 段已暂时避开
+        </p>
       </div>
 
       <div v-if="data.items.length === 0" class="empty-state">
         <span aria-hidden="true">◌</span>
         <h2>{{ emptyHeading }}</h2>
         <p>
-          可能是还没有通过审核、授权并到期的公开原声，也可能是当前筛选或近期浏览去重没有留下候选。
-          我们不会用未授权、私密或尚未到公开时间的内容填充结果。
+          可能还没有文字公开到这一刻，也可能是当前筛选或最近浏览让这里暂时空着。
+          我们不会用未授权、未审核、已撤回、私密或尚未到公开时间的内容来填满页面。
         </p>
         <div class="action-row">
           <button
@@ -360,29 +485,34 @@ watch(
               {{ origin.title }}
             </RouterLink>
           </h2>
-          <div v-if="origin.tags.length" class="tag-row">
+          <p class="origin-card__excerpt">{{ origin.excerpt }}</p>
+          <div v-if="origin.tags.length" class="tag-row pool-card__tags">
             <span v-for="tag in origin.tags" :key="tag" class="tag-chip">#{{ tag }}</span>
           </div>
-          <p class="origin-card__excerpt">{{ origin.excerpt }}</p>
-          <div class="pool-card__badges">
-            <span v-if="origin.echo_count === 0" class="status-tag status-tag--warm">尚未收到公开回声</span>
-            <span v-if="origin.is_anonymous" class="status-tag status-tag--neutral">匿名</span>
+          <div v-if="origin.is_anonymous" class="pool-card__badges">
+            <span class="status-tag status-tag--neutral">匿名</span>
           </div>
-          <div v-if="origin.recommendation" class="recommendation-box">
-            <div class="recommendation-box__score">
-              <span>推荐分</span><strong>{{ scoreLabel(origin) }}</strong><span>/ 100</span>
-            </div>
+          <div v-if="naturalReasons(origin).length" class="pool-reasons" aria-label="与这段文字相遇的原因">
+            <p class="pool-reasons__title">与这段文字相遇，是因为</p>
             <ul>
-              <li v-for="reason in origin.recommendation.reasons" :key="reason">{{ reason }}</li>
+              <li v-for="(reason, index) in naturalReasons(origin)" :key="`${origin.id}-reason-${index}`">
+                {{ reason }}
+              </li>
             </ul>
           </div>
+          <p
+            v-if="isWaitingForFirstPublicEcho(origin) && origin.echo_count > 0"
+            class="pool-scope-note"
+          >
+            公开的第一封回信还在等待；另有 {{ origin.echo_count }} 条回声当前账号可以读到，尚未向所有人公开。
+          </p>
           <div class="origin-card__footer">
             <span>{{ authorLabel(origin.author, origin.is_anonymous) }}</span>
-            <span>{{ origin.echo_count }} 条可见回声</span>
+            <span>{{ echoVisibilityText(origin) }}</span>
           </div>
           <div class="origin-card__bottom">
             <span>公开于 {{ formatDateTime(origin.published_at) }}</span>
-            <RouterLink class="inline-link inline-link--small" :to="{ name: 'origin-detail', params: { id: origin.id } }">
+            <RouterLink class="inline-link inline-link--small pool-read-link" :to="{ name: 'origin-detail', params: { id: origin.id } }">
               读这封信 <span aria-hidden="true">→</span>
             </RouterLink>
           </div>
@@ -404,10 +534,28 @@ watch(
         </button>
       </div>
 
-      <div class="pool-footnote">
+      <details class="pool-explainer">
+        <summary>这些文字是怎样与你相遇的？</summary>
+        <div class="pool-explainer__body">
+          <p>
+            这里只留下已经获准公开、到了时间的原声。排序不看点赞和人气，也不使用外部 AI。
+            它们会因为还在等待回信、来自更早的时间、与你喜欢的主题相近，或只是偶然，而被轻轻安排到你眼前。
+          </p>
+          <p>
+            最近读过的文字会暂时避开，让新的相遇有机会发生。没有合适的文字时，这里就安静地空着。
+          </p>
+          <RouterLink class="inline-link inline-link--small" :to="{ name: 'discovery-rules' }">
+            查看完整推荐说明与当前权重 <span aria-hidden="true">→</span>
+          </RouterLink>
+        </div>
+      </details>
+
+      <details class="pool-footnote">
+        <summary>关于近期浏览与再次相遇</summary>
         <p>
-          近期浏览去重窗口：{{ rules?.recent_view_window_hours ?? RECENT_LOCAL_WINDOW_HOURS }} 小时。
-          登录用户由服务端记录；匿名访客只在本浏览器保存浏览过的原声 ID，不保存正文。随机种子由后端返回以保持分页一致。
+          为了不让你与刚读过的文字太快重逢，最近
+          {{ rules?.recent_view_window_hours ?? RECENT_LOCAL_WINDOW_HOURS }} 小时内读过的原声会暂时避开。
+          登录后由服务端帮你记住；未登录时只在当前浏览器里记住，不保存正文。
         </p>
         <button
           class="text-button"
@@ -417,7 +565,7 @@ watch(
         >
           {{ auth.isAuthenticated ? "清除我的近期浏览记录" : "清除本浏览器的近期浏览记录" }}
         </button>
-      </div>
+      </details>
     </template>
   </section>
 </template>

@@ -157,7 +157,7 @@ afterEach(() => {
 });
 
 describe("回声池与推荐规则页面", () => {
-  it("展示真实回声池卡片、透明推荐理由、权重与浏览避让计数", async () => {
+  it("回声池以阅读与自然中文相遇理由为中心，不展示数字评分和权重条", async () => {
     const fetchMock = poolFetch((url) => {
       if (url.includes("/api/v1/pool?")) {
         return responseStub(
@@ -173,15 +173,98 @@ describe("回声池与推荐规则页面", () => {
     await vi.waitFor(() => expect(host.textContent).toContain("旧信里的回声"));
     expect(host.textContent).toContain("不按热度，让时间与回声相遇。");
     expect(host.textContent).toContain("历史上的今天");
-    expect(host.textContent).toContain("尚未收到公开回声");
-    expect(host.textContent).toContain("推荐分");
-    expect(host.textContent).toContain("83.7");
+    expect(host.textContent).toContain("与这段文字相遇，是因为");
+    expect(host.textContent).toContain("正在等待第一封回信");
+    expect(host.textContent).toContain("来自约 28 年前的一段文字");
+    expect(host.textContent).toContain("你当前还读不到回声");
+    expect(host.textContent).toContain("最近读过的 1 段已暂时避开");
     expect(host.textContent).toContain("#旧信");
-    expect(host.textContent).toContain("历史时间距今约 28 年");
-    expect(host.textContent).toContain("权限过滤后 2 段");
-    expect(host.textContent).toContain("近期浏览避让 1 段");
-    expect(host.textContent).toContain("当前推荐权重");
-    expect(host.textContent).toContain("尚未收到公开回声 30%");
+    for (const technicalText of [
+      "推荐分",
+      "83.7",
+      "/ 100",
+      "当前推荐权重",
+      "尚未收到公开回声",
+      "权限过滤后",
+      "近期浏览避让",
+      "历史时间距今约 28 年",
+    ]) {
+      expect(host.textContent).not.toContain(technicalText);
+    }
+    expect(host.querySelector(".weight-strip")).toBeNull();
+    const advanced = host.querySelector<HTMLDetailsElement>("details.pool-advanced");
+    expect(advanced).not.toBeNull();
+    expect(advanced?.open).toBe(false);
+    expect(host.querySelector<HTMLDetailsElement>("details.pool-explainer")?.open).toBe(false);
+    expect(host.querySelector<HTMLDetailsElement>("details.pool-footnote")?.open).toBe(false);
+    unmount(mounted);
+  });
+
+  it("推荐理由按真实分量改写成自然中文，并清楚区分公开回声与当前账号可读回声", async () => {
+    const origins: PoolOrigin[] = [
+      {
+        ...origin,
+        id: "origin-pool-2",
+        title: "沉静了许久的信",
+        is_anniversary: false,
+        echo_count: 0,
+        recommendation: {
+          ...origin.recommendation!,
+          reasons: ["已公开约 120 天，仍待被发现", "命中 2 个主题偏好标签", "随机探索"],
+        },
+      },
+      {
+        ...origin,
+        id: "origin-pool-3",
+        title: "只给此刻读到的回声",
+        is_anniversary: true,
+        echo_count: 1,
+        recommendation: {
+          ...origin.recommendation!,
+          reasons: ["今天是历史日期的纪念日", "尚未收到公开回声"],
+        },
+      },
+      {
+        ...origin,
+        id: "origin-pool-4",
+        title: "刚公开的一封信",
+        is_anniversary: false,
+        echo_count: 0,
+        recommendation: {
+          ...origin.recommendation!,
+          reasons: ["已公开约 0 天，仍待被发现"],
+        },
+      },
+    ];
+    const fetchMock = poolFetch((url) => {
+      if (url.includes("/api/v1/pool?")) {
+        return responseStub(poolResponse({ items: origins, total: 3, filtered_total: 3 }));
+      }
+      return undefined;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const mounted = await mountAt("/echo-pool");
+    const { host } = mounted;
+    await vi.waitFor(() => expect(host.querySelectorAll(".pool-card")).toHaveLength(3));
+    expect(host.textContent).toContain("一段沉静了许久的文字");
+    expect(host.textContent).toContain("一段公开还不到一天的文字");
+    expect(host.textContent).toContain("与你偏爱的 2 个主题相遇");
+    expect(host.textContent).toContain("一次偶然的相遇");
+    expect(host.textContent).toContain("过去的今天");
+    expect(host.textContent).toContain("正在等待第一封回信");
+    expect(host.textContent).toContain("公开的第一封回信还在等待；另有 1 条回声当前账号可以读到，尚未向所有人公开。");
+    expect(host.textContent).toContain("你当前可读到 1 条回声");
+    expect(host.textContent).toContain("你当前还读不到回声");
+    for (const rawTechnicalReason of [
+      "已公开约 120 天，仍待被发现",
+      "已公开约 0 天，仍待被发现",
+      "命中 2 个主题偏好标签",
+      "今天是历史日期的纪念日",
+      "尚未收到公开回声",
+      "推荐分",
+    ]) {
+      expect(host.textContent).not.toContain(rawTechnicalReason);
+    }
     unmount(mounted);
   });
 
@@ -233,7 +316,7 @@ describe("回声池与推荐规则页面", () => {
     if (!unanswered) throw new Error("missing unanswered checkbox");
     unanswered.checked = true;
     unanswered.dispatchEvent(new Event("change", { bubbles: true }));
-    host.querySelector("form[aria-label='回声池筛选']")?.dispatchEvent(
+    host.querySelector("form[aria-label='回声池高级筛选']")?.dispatchEvent(
       new Event("submit", { bubbles: true, cancelable: true }),
     );
     await vi.waitFor(() => {
@@ -255,16 +338,15 @@ describe("回声池与推荐规则页面", () => {
     expect(url.searchParams.get("mode")).toBe("recommended");
 
     await vi.waitFor(() => expect(host.textContent).toContain("暂时没有符合条件的原声"));
-    const todayButton = Array.from(host.querySelectorAll("button")).find(
-      (button) => button.textContent?.trim() === "历史上的今天",
-    );
-    if (!todayButton) throw new Error("missing today button");
+    const todayButton = host.querySelector<HTMLButtonElement>('[data-preset="today"]');
+    if (!todayButton) throw new Error("missing today preset");
     todayButton.click();
     await vi.waitFor(() => {
       expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/api/v1/pool/on-this-day"))).toBe(true);
     });
     await vi.waitFor(() => expect(host.textContent).toContain("历史上的今天还没有可读的原声"));
-    expect(host.textContent).toContain("不会用未授权、私密或尚未到公开时间的内容填充结果");
+    expect(todayButton.getAttribute("aria-pressed")).toBe("true");
+    expect(host.textContent).toContain("我们不会用未授权、未审核、已撤回、私密或尚未到公开时间的内容来填满页面。");
     unmount(mounted);
   });
 
@@ -301,6 +383,7 @@ describe("回声池与推荐规则页面", () => {
     expect(
       host.querySelector<HTMLInputElement>(".pool-filter-card input[type=checkbox]")?.checked,
     ).toBe(true);
+    expect(host.querySelector('[data-preset="waiting"]')?.getAttribute("aria-pressed")).toBe("true");
 
     await mounted.router.push("/echo-pool?today=1");
     await flushPromises();
@@ -309,7 +392,8 @@ describe("回声池与推荐规则页面", () => {
         fetchMock.mock.calls.some(([input]) => String(input).includes("/api/v1/pool/on-this-day")),
       ).toBe(true);
     });
-    expect(host.textContent).toContain("正在看历史上的今天");
+    expect(host.querySelector('[data-preset="today"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(host.textContent).toContain("历史上的今天 · 以 2026-12-19 为今天");
     unmount(mounted);
   });
 });
