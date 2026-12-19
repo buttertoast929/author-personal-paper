@@ -21,6 +21,12 @@ from app.schemas.archive import (
     ArchivePreviewOut,
     ArchiveSourceListOut,
 )
+from app.schemas.archive_proofreading import (
+    ArchiveProofreadDraftRequest,
+    ArchiveProofreadingWorkspaceOut,
+    ArchiveProofreadRestoreRequest,
+    ArchiveProofreadSubmitRequest,
+)
 from app.services.archive_import import (
     archive_file_path,
     archive_import_detail,
@@ -31,6 +37,12 @@ from app.services.archive_import import (
     list_archive_pages,
     list_archive_sources,
     preview_archive_import,
+)
+from app.services.archive_proofreading import (
+    get_proofreading_workspace,
+    restore_proofread_revision,
+    save_proofread_draft,
+    submit_proofread,
 )
 from app.services.moderation import ensure_admin
 
@@ -141,6 +153,97 @@ def archive_page(
     ensure_admin(auth.user)
     page = get_archive_page_or_404(session, record_id)
     return archive_page_detail(session, page)
+
+
+@router.get(
+    "/pages/{record_id}/proofreading",
+    response_model=ArchiveProofreadingWorkspaceOut,
+    summary="OCR 人工校对工作台：图片、OCR 原文、草稿、正式版本与历史",
+)
+def archive_page_proofreading(
+    record_id: uuid.UUID,
+    auth: AuthContext = Depends(get_current_auth),
+    session: Session = Depends(get_db),
+) -> ArchiveProofreadingWorkspaceOut:
+    ensure_admin(auth.user)
+    page = get_archive_page_or_404(session, record_id)
+    return get_proofreading_workspace(session, page)
+
+
+@router.post(
+    "/pages/{record_id}/proofreading/drafts",
+    response_model=ArchiveProofreadingWorkspaceOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="保存 OCR 人工校对草稿（不替换当前正式文本）",
+)
+def save_archive_proofreading_draft(
+    record_id: uuid.UUID,
+    data: ArchiveProofreadDraftRequest,
+    request: Request,
+    auth: AuthContext = Depends(require_csrf),
+    session: Session = Depends(get_db),
+) -> ArchiveProofreadingWorkspaceOut:
+    ensure_admin(auth.user)
+    enforce_rate_limit(request, "archive:proofread", str(auth.user.id), *WRITE_LIMIT)
+    page = get_archive_page_or_404(session, record_id)
+    return save_proofread_draft(
+        session,
+        page,
+        data,
+        expected_version_no=data.expected_version_no,
+        actor=auth.user,
+    )
+
+
+@router.post(
+    "/pages/{record_id}/proofreading/submit",
+    response_model=ArchiveProofreadingWorkspaceOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="提交 OCR 人工校对为新的正式版本；如有修改则重新进入审核",
+)
+def submit_archive_proofreading(
+    record_id: uuid.UUID,
+    data: ArchiveProofreadSubmitRequest,
+    request: Request,
+    auth: AuthContext = Depends(require_csrf),
+    session: Session = Depends(get_db),
+) -> ArchiveProofreadingWorkspaceOut:
+    ensure_admin(auth.user)
+    enforce_rate_limit(request, "archive:proofread", str(auth.user.id), *WRITE_LIMIT)
+    page = get_archive_page_or_404(session, record_id)
+    return submit_proofread(
+        session,
+        page,
+        data,
+        expected_version_no=data.expected_version_no,
+        actor=auth.user,
+    )
+
+
+@router.post(
+    "/pages/{record_id}/proofreading/revisions/{revision_id}/restore",
+    response_model=ArchiveProofreadingWorkspaceOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="恢复历史已提交校对为新版本（不覆盖历史，不改 OCR 原文）",
+)
+def restore_archive_proofreading_revision(
+    record_id: uuid.UUID,
+    revision_id: uuid.UUID,
+    data: ArchiveProofreadRestoreRequest,
+    request: Request,
+    auth: AuthContext = Depends(require_csrf),
+    session: Session = Depends(get_db),
+) -> ArchiveProofreadingWorkspaceOut:
+    ensure_admin(auth.user)
+    enforce_rate_limit(request, "archive:proofread", str(auth.user.id), *WRITE_LIMIT)
+    page = get_archive_page_or_404(session, record_id)
+    return restore_proofread_revision(
+        session,
+        page,
+        revision_id,
+        expected_version_no=data.expected_version_no,
+        actor=auth.user,
+    )
 
 
 @router.get(

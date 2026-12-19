@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.db.enums import (
     ArchiveFileRole,
+    ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
     ArchiveTextKind,
 )
@@ -30,9 +31,11 @@ from app.db.models import (
     ArchiveFile,
     ArchiveImportFailure,
     ArchivePage,
+    ArchiveProofreadRevision,
     ArchiveSource,
     ArchiveTextVersion,
     User,
+    utc_now,
 )
 from app.schemas.archive import (
     ArchiveBoxOut,
@@ -1538,6 +1541,20 @@ def execute_archive_import(
                         upstream_updated_at=text_plan.upstream_updated_at,
                     )
                 )
+                if text_plan.kind == ArchiveTextKind.MANUAL_PROOFREAD.value:
+                    session.add(
+                        ArchiveProofreadRevision(
+                            archive_page_id=page.id,
+                            version_no=1,
+                            status=ArchiveProofreadRevisionStatus.SUBMITTED.value,
+                            text=text_plan.text,
+                            notes="导入时带入的上游校对文本（非校对工作台人工修改）",
+                            uncertain_marks=[],
+                            created_by_user_id=operator.id,
+                            created_at=utc_now(),
+                            submitted_at=utc_now(),
+                        )
+                    )
         for failure in plan.failures:
             session.add(
                 ArchiveImportFailure(

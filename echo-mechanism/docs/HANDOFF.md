@@ -1,17 +1,19 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-19 · **H1-B 已由所有者合并（PR #17，main `1f92fd6`）；当前 H1-C 时间胶囊/原声书写/管理后台的 PR #18 待审阅（未合并）**。
+最后更新：2026-12-19 · **档案闭环 M1（OCR 人工校对与版本历史）的 PR #19 待审阅（未合并）；M2–M4 未实施，尚未合并前按未交付处理**。
 
-## 0. 最新交接（2026-12-19，H1-C 产品体验，优先阅读）
+## 0. 最新交接（2026-12-19，档案闭环 M1，优先阅读）
 
-- **远程 main**：`1f92fd63f42d01d131270690005a900bca1a1b88`。PR #17 H1-B 已由所有者合并（mergedAt 2026-12-19T13:22:39Z，merge 1f92fd6；合并后 main CI runs `50492583795`、`50492583850` success）；此前 PR #15（成员邀请）、#16（H1-A）等已合并，当前无其他开放 PR。H1-B 合并基线树与本地 `d08d187` 一致。
-- **当前待审阅（H1-C）**：[PR #18](https://github.com/buttertoast929/author-personal-paper/pull/18) `feat: H1-C 时间胶囊、原声书写与管理后台优化`；分支 `feature/product-experience-h1c`，基准 main 1f92fd6。本地功能提交 `d155377`；远程代码提交（文档前）`4a7a4f81969a9b7bba3777581c5af155f38aa7c4`；文档/截图随后提交同一 PR。**OPEN、未合并、未发标签/Release**。
-- **H1-C 本轮只改前端**：时间胶囊（自然中文去 UTC/后端/库/关系树；内容提示/开启日期/天数/时区/状态/可见范围/审核/实际公开时间；状态基于 published_at 等真实字段，不因到期写已公开；全部/尚未开启/已经开启按约定时间筛选并提示不代表公开）；创建原声（490px 桌面书写区、宋体16px+、字数统计、提交前错误聚焦、可见范围留主表单、更多设置默认收起、本地保存前预览、未保存脏提示+站内 confirm+beforeunload，未用 localStorage 写正文）；管理后台（运营工作台三卡优先、待处理提醒、分区导航、原队列/审核表单/权限、权重默认折叠到页面下部、管理员仍能打开并保存；本次页面内存处理记录，非持久审计）。详见 [产品体验设计规范](产品体验设计规范.md) §8 与 [界面改造记录](界面改造记录.md) §9。
-+- **实际测试（H1-C）**：前端 **16 文件 / 56 passed**（约 1.99s；新增 CapsulesView.spec.ts 2 项、OriginEditor 新增1项、管理员新增1项；全套既有测试保留）；`npm.cmd run build` 通过（74 modules / 740ms）；后端回归 **91 passed**（54.21s，未改后端/数据库/权限）。无新依赖。
-+- **实际浏览器验证**：无头 Edge 159 CDP 打开演示读者真实时间胶囊（无 UTC/后端/数据库/关系树文字；显示 2026/12/26 19:22（北京时间）· 距离开启还有 7 天、作者预览、全部1/尚未开启1/已经开启0）；新建原声页面 min-height 490px、更多设置默认收起、输入后计数/dirty/预览实际更新（未提交）；管理后台运营台在队列前、权重/系统信息默认收起；三个页面分别验证 375/390/768/1024/1366/1440/1920px `scrollWidth==innerWidth`，683px 等效1366@200% 均无溢出。前后/细节截图 `docs/ui-review/`（capsules-*、origin-editor-*、admin-*）；改造前来自 H1-B 提交 d08d187 的临时 worktree + 同一独立演示库。边界：仅本机 Win11+Edge159；未覆盖 Firefox/Safari、真实手机/读屏、完整 axe/WCAG、真实浏览器 Tab 全流程；不把单元/无头验证夸大。
-+- **本地运行状态**：H1-C 当前演示环境运行在 http://127.0.0.1:5173 （可看 /capsules、/origins/new、/admin；后端 http://127.0.0.1:8000 健康 ok，schema `0005_member_invitations`），供所有者查看。独立演示库使用/已升级；**真实本地库未升级/未触碰**；演示账号/密码未写入文档或提交。
-+- **H1-C 完成并暂停**：等待所有者查看本地页面与 PR #18 的截图/CI 后，确认是否合并 PR #18、是否进行下一轮任务。不自动合并，不继续新功能。**未实现**：持久化近期审计 API（后端当前无此字段，所以只做本次页面内记录并明确标注）、自动保存草稿/后端草稿、全站旧样式字面值迁移、更完整浏览器/读屏/axe 审计；无空入口/假数据。
-+- 此前 H1-A/H1-B 及 PR #15 等历史记录保留在 §1 及 docs/12/13；以本节为准。
+- **远程 main**：`5268e16cc2b240ac77a3b0f7199d93307ea3ba1a`。PR #18 H1-C 已由所有者合并；此前 PR #16 H1-A、PR #17 H1-B、PR #15 成员邀请、#11–#14 等均已合并。当前无其他开放 PR。
+- **当前待审阅（M1）**：[PR #19](https://github.com/buttertoast929/author-personal-paper/pull/19) `feat: M1 档案 OCR 人工校对与版本历史`；分支 `feature/archive-ocr-proofreading-m1`，基准 main 5268e16。本地功能提交 `5e08eb9`；远程代码提交（文档前）`7397134ee8a118b33ea9600c6e020db16b060293`；文档/截图随后提交同一 PR。**OPEN、未合并、未发标签/Release**。
+- **先做的架构审查与总体计划**：完整审查见 [docs/20-档案闭环架构审查与实施计划](20-档案闭环架构审查与实施计划.md)。结论：复用 `archive_sources`（ImportBatch）、`archive_pages`、`archive_files`（region 行作为 ArchiveRegion 身份，不再建重复区域表）、`archive_text_versions(kind=ocr_raw)`（OCRResult），**M1 只新增 `archive_proofread_revisions` 版本链表（OCRRevision）**；M2–M4 的 ArchiveCollection/Entry/Authorization/Review/EntryOriginLink 是候选计划，尚未建表/写码。现有 `authorizations` 仅外键 origins，不复用它挂档案；现有 moderation_records 不改。一个页可多作者/多条目、条目跨页/跨区等由 M2–M4 后续独立迁移/PR 处理，本 PR 不提前实现。
+- **M1 交付（后端/迁移）**：迁移 `0006_archive_proofread_revisions`（down 0005；20→**21 张业务表**；`CURRENT_SCHEMA_REVISION` 同步）。新表字段/约束/恢复自关联见 docs/05、23。旧库已有 manual proofread 回填 v1 submitted；新导入的上游 proofread 也生成 v1；OCR raw 永远只读；旧 manual 行仍作当前正式文本兼容副本（仅正式提交/恢复同步）。新管理员 API（均 admin；写需 CSRF+限流）：`GET /admin/archive/pages/{id}/proofreading`（workspace/完整历史/前后页）、`POST .../drafts`、`POST .../submit`、`POST .../revisions/{revision_id}/restore`。`expected_version_no` 乐观并发；冲突 409 不写库；唯一约束兜底并行。草稿 append-only 不替换正式文本/不改 review；提交或恢复的正文或标注变化把已审核页 `review_status` 置 pending；仅说明变化不算；draft 不可恢复。审计 `archive.proofread_draft_saved/submitted/restored` 只记版本元数据，不记正文/说明/标注。
+- **M1 交付（前端）**：路由 `/admin/archive/pages/:id/proofreading`（OCR 人工校对）与 `/proofreading/history`（校对版本历史），仅管理员；档案详情加进入工作台/历史入口。中文双栏：左=原始扫描/处理后整页/分区选择、缩小放大/复位、按住拖动平移、上/下一页；右=只读 OCR raw、人工校对 textarea（保留换行段落）、选中文字标不确定/未识别并移除、校对说明、保存草稿/提交确认、dirty/离开确认；历史=所有版本/创建人/时间/说明/标注/恢复来源/全文、仅已提交可恢复为**新**正式版本；409 冲突显示“已被别人更新”+读取最新版本且不自动覆盖未保存编辑。未新增依赖、不用 localStorage 存正文。旧 `/admin/archive` 导入/详情/受保护图片功能不变，M1 不提供任何公开出口。
+- **实际测试（M1）**：后端完整 **96 passed / 56.14s**（原91 + 新增5：`test_archive_proofreading.py` 4项[权限/CSRF、草稿提交/审核重置/raw不变/审计、恢复与草稿限制、两独立app并发 [201,409]] + 迁移回填1项）；Ruff format/check 通过；`test_migrations` compare_metadata 无差异；OpenAPI 实测 **44 paths/52 operations**。前端 **17 文件 / 60 passed**（原56 + 校对工作台4项，约2.36s）；`npm.cmd run build` 通过（76 modules / 830ms）。所有自动化只用临时 SQLite/虚构数据。
+- **实际浏览器（无头 Edge 159，虚构演示页）**：图片 original/region `naturalWidth>0`；放大100→150%；真实鼠标拖动 `translate(38px,26px) scale(1.5)`；分区切换；保存草稿成功第2版且官方文本仍v1；提交成功第3版、OCR raw仍原两行虚构文本；历史3张版本卡；恢复第1版生成第4版，工作台文本回原v1；375/390/768/1024/1366/1440/1920px 均无横向溢出，683px 等效1366@200%无溢出。截图 6张：`docs/ui-review/archive-proofread-workbench/draft/submitted/history/restored/mobile.png`。**本轮只为独立演示库（虚构 640×880 生成图/虚构 OCR）导入并应用 0006，真实本地库未升级/未触碰**。边界：未做 Firefox/Safari、真实手机/读屏、完整 axe/WCAG 或 PostgreSQL 实测；并发只在本机 SQLite/双 app 验证；M2–M4 闭环清单尚未验证，不能宣称完成。
+- **文档**：新增 [20-架构审查与实施计划](20-档案闭环架构审查与实施计划.md)、[21-OCR人工校对操作手册](21-OCR人工校对操作手册.md)、[22-M1实际测试报告](22-M1实际测试报告.md)、[23-数据库迁移0006说明](23-数据库迁移0006说明.md)；同步 docs/05/06/07、README、CHANGELOG、docs/12/13、AGENTS。M1 无真实数据迁移/无真实私人漂流本导入/无 AI 调用。
+- **本地运行**：当前演示环境 http://127.0.0.1:5173（管理员可到 `/admin/archive/pages/{虚构页记录ID}/proofreading`；后端 http://127.0.0.1:8000，健康 ok，schema `0006_archive_proofread_revisions`）。演示库中该虚构页已有 v1导入、v2草稿、v3提交、v4恢复（用于验收）；真实本地库未升级/未触碰；演示账号/密码未写入文档或提交。
+- **暂停点/下一步**：**M1 完成并暂停**，等待所有者查看本地工作台/版本历史与 PR #19 CI 后确认是否合并、是否进入 **M2（内容条目与多页面、多分区关联）**。M2 需独立数据库迁移/后端/前端/权限测试/文档/PR；M3 档案独立审核与授权登记、M4 转原声/关联/撤回传播尚未做。不要自动合并，不开始 M2；§1 及之后为更早历史，以本节为准。
 ## 1. 三分钟摘要
 
 - **仓库/位置**：`buttertoast929/author-personal-paper` 的 `echo-mechanism/` 子项目；外层 Author Persona Lab 未改。

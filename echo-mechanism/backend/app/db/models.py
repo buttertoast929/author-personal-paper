@@ -36,6 +36,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.db.enums import (
     ArchiveFileRole,
+    ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
     ArchiveTextKind,
     AuditOutcome,
@@ -1095,6 +1096,63 @@ class ArchiveTextVersion(Base):
             f"kind IN ({values_for(ArchiveTextKind)})", name="text_kind_valid"
         ),
         Index("ix_archive_text_page", "archive_page_id"),
+    )
+
+
+class ArchiveProofreadRevision(Base):
+    """人工校对工作台的每次保存版本；草稿与正式提交均保留、不可原地覆盖。
+
+    ``archive_text_versions`` 仍保存 OCR 原文与当前正式校对文本（兼容旧接口）；
+    本表保存完整版本链。状态、提交时间、校对人与恢复来源都随版本保存。
+    """
+
+    __tablename__ = "archive_proofread_revisions"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    archive_page_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uncertain_marks: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+    submitted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    restored_from_revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_proofread_revisions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "archive_page_id", "version_no", name="uq_archive_proofread_page_version"
+        ),
+        CheckConstraint("version_no >= 1", name="version_no_positive"),
+        CheckConstraint(
+            f"status IN ({values_for(ArchiveProofreadRevisionStatus)})",
+            name="status_valid",
+        ),
+        CheckConstraint(
+            "(status = 'submitted' AND submitted_at IS NOT NULL) "
+            "OR (status = 'draft' AND submitted_at IS NULL)",
+            name="submitted_consistency",
+        ),
+        CheckConstraint(
+            "restored_from_revision_id IS NULL OR status = 'submitted'",
+            name="restored_only_submitted",
+        ),
+        Index("ix_archive_proofread_revisions_page", "archive_page_id"),
     )
 
 

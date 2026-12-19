@@ -24,16 +24,17 @@
   归档校对快照）均已由所有者合并；合并后 main CI success。
   独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11) 已由所有者合并
   （mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；合并后 main CI success）。
-  PR #12（P2-07 分页）、PR #13（独立验收文档）、PR #14（Windows 全新安装修复）均已合并到 main `765a413`。
-  **当前待审阅的是**按所有者正式决策处理的 P2-01 隐私修复 [PR #15](https://github.com/buttertoast929/author-personal-paper/pull/15)
-  （分支 `feat/secure-member-invitations`：一次性高熵成员邀请，不再按邮箱/用户名解析成员），未合并、未发标签/Release；
-  审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
+  PR #12（P2-07 分页）、PR #13（独立验收文档）、PR #14（Windows 全新安装修复）、PR #15（成员邀请隐私修复）、
+  PR #16/#17/#18（H1-A/H1-B/H1-C 产品体验）均已合并到 main `5268e16`。
+  **当前待审阅的是**档案闭环第一里程碑 [PR #19](https://github.com/buttertoast929/author-personal-paper/pull/19)
+  （分支 `feature/archive-ocr-proofreading-m1`：OCR 人工校对与不可变版本历史，迁移 0006），未合并、未发标签/Release；
+  架构审查/总体 M1–M4 计划见 docs/20；M2–M4 未实施。审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
 - 后端：Python 3.11–3.14（本机 3.11/3.12 实测，CI 3.11–3.14）、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、
   授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台、回声池/标签/推荐权重、
-  独立档案导入（预览/确认/受保护图片/OCR 两版本/失败记录/去重）；
-  当前迁移 `0005_member_invitations`（20 张业务表；PR #15 待审阅，尚未对真实本地库执行该迁移）。
+  独立档案导入（预览/确认/受保护图片/OCR 两版本/失败记录/去重）、管理员 OCR 人工校对工作台与版本历史（M1 待审阅）；
+  当前迁移 `0006_archive_proofread_revisions`（21 张业务表；PR #19 待审阅，尚未对真实本地库执行该迁移）。
 - 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态 + 登录注册/原声/回声/胶囊/授权/后台/
   设置/回声池/推荐规则等真实页面，路由守卫；API 客户端带 Cookie 与 CSRF。
 - 阶段 3 已实现：回声池推荐/随机/最新最早、尚无公开回声、历史年份/标签/公开时间筛选、历史上的今天、近期浏览去重、
@@ -42,8 +43,8 @@
   档案默认私有/待审/未授权、不创建 Origin、不进回声池；原图/整页/分区图受保护关联、OCR 原文/人工校对分开、
   历史日期、来源追溯、内容指纹去重、失败/冲突隔离。预处理原脚本只做最小 OpenCV/NumPy 兼容修补，仓库副本及虚构图片测试在
   `preprocessing/`。**不得导入真实数据到测试/仓库；真实资料的导入须由管理员明确指定本地路径。**
-- 当前限制：全文搜索、收藏/举报/通知/通用附件/导出/后台任务/AI/生产部署尚未实现；档案页人工校对/审核/授权流转与发布、
-  可视化删除/回滚尚未实现；第一个本地空库
+- 当前限制：全文搜索、收藏/举报/通知/通用附件/导出/后台任务/AI/生产部署尚未实现；档案的独立审核/授权登记、内容条目、转原声/关联原声与发布、
+  可视化删除/回滚尚未实现（M1 只做 OCR 校对与版本历史）；第一个本地空库
   注册用户自动 admin 且同账号可自审（无四眼原则）；限流为单进程内存；`ECHO_COOKIE_SECURE` 默认 false 仅本地 HTTP；
   PostgreSQL 未实测。详见 `docs/13-已知问题.md`。
 - 成员邀请决策（2026-12-19）：成员只能由内容作者为 active+selected 的 own 资源创建一次性高熵邀请（默认 72h、1 次、view），

@@ -136,6 +136,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: "私有档案页", requiresAuth: true, adminOnly: true },
   },
   {
+    path: "/admin/archive/pages/:id/proofreading/history",
+    name: "archive-proofread-history",
+    component: () => import("@/views/ArchiveProofreadView.vue"),
+    meta: { title: "校对版本历史", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/pages/:id/proofreading",
+    name: "archive-proofread",
+    component: () => import("@/views/ArchiveProofreadView.vue"),
+    meta: { title: "OCR 人工校对", requiresAuth: true, adminOnly: true },
+  },
+  {
     path: "/roadmap",
     alias: "/about",
     name: "roadmap",

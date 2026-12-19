@@ -4,7 +4,27 @@
 
 ## [未发布]
 
-### H1-C：时间胶囊、原声书写与管理后台（PR #18，待审阅）
+### 档案闭环 M1：OCR 人工校对与版本历史（PR #19，待审阅）
+
+- 先完成架构审查与 M1–M4 总体实施计划；复用 `archive_sources`/`archive_pages`/`archive_files`（region 行作为分区身份）/`archive_text_versions(ocr_raw)`，
+  不重复创建导入批次、页面、分区、原始 OCR 实体；M2–M4 尚未实施。
+- 新迁移 `0006_archive_proofread_revisions`（21 张业务表）：新表 `archive_proofread_revisions`，页内递增版本号/唯一约束、
+  draft/submitted、正文、校对说明、不确定/未识别标注片段、created_by、时间、恢复来源自关联。旧库已有 manual proofread 回填 v1 submitted；
+  新导入带上游 proofread 同样生成 v1；OCR raw 永远只读、旧当前正式文本兼容副本只在正式提交/恢复时更新。
+- 新管理员 API `/admin/archive/pages/{id}/proofreading`（workspace/历史）、`.../drafts`（201 新草稿版本）、`.../submit`（201 新正式版本）、
+  `.../revisions/{revision_id}/restore`（仅 submitted，生成新版本）；全部管理员、写需 CSRF+限流，`expected_version_no` 并发冲突 409 不写库。
+  草稿不替换正式文本；正式正文/标注变化把已审核页重置 pending；审计只记版本元数据不记正文/说明/标注。
+- 新中文工作台（1440 两栏/375 单列）：原图/处理后整页/分区切换、缩小放大/复位、拖动平移、上一页/下一页、只读 OCR 原文、
+  人工校对 textarea、选中标记不确定/未识别、校对说明、保存草稿/提交确认、dirty/离开提醒、历史版本列表与恢复到新版本、冲突“读取最新版本”；
+  档案详情加“进入人工校对工作台”“校对版本历史”入口。无新依赖、不使用 localStorage 存正文。
+- M1 验证：后端 **96 passed**（新增 4 项校对测试：权限/CSRF、草稿提交审核重置/raw不变/审计、恢复/草稿限制、并发一成一败；另迁移回填1项）；
+  前端 **17 文件 60 passed**（新增工作台 4 项）；生产构建通过（76 modules）；ruff 通过；OpenAPI 44 paths/52 ops。
+  无头 Edge 实跑虚构档案：图片加载、150%缩放、拖动 translate(38,26)、分区切换、草稿第2版/提交第3版/恢复第4版、OCR原文不变；
+  375/390/768/1024/1366/1440/1920px 无横向溢出、683px 等效200%无溢出；6 张截图 `docs/ui-review/archive-proofread-*.png`。
+- 文档：docs/20 架构审查与计划、docs/21 操作手册、docs/22 实际测试报告、docs/23 迁移0006说明，并同步 docs/05/06/07。
+- **M1 完成并暂停，未合并 PR #19**；M2 条目/多页多分区、M3 授权审核、M4 转原声均未做。
+
+### H1-C：时间胶囊、原声书写与管理后台（PR #18，已合并）
 
 - 时间胶囊：改为自然中文（作者预览与普通用户不可访问、到期仍需审核/授权/可见范围）；去 UTC/后端/数据库/关系树等技术字样；
   卡片显示内容提示、预计开启日期与剩余天数、明确时区、可见范围、审核状态、当前状态、实际公开时间（仅 published_at 有值）和原声链接；

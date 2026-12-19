@@ -76,6 +76,12 @@ onMounted(load);
         <RouterLink class="button button--paper button--small" :to="{ name: 'archive-import' }">
           ← 返回档案导入
         </RouterLink>
+        <RouterLink class="button button--primary button--small" :to="{ name: 'archive-proofread', params: { id: page.id } }">
+          进入人工校对工作台
+        </RouterLink>
+        <RouterLink class="button button--paper button--small" :to="{ name: 'archive-proofread-history', params: { id: page.id } }">
+          校对版本历史
+        </RouterLink>
         <span class="muted-text">仅管理员可读 · 不是公开原声</span>
       </div>
 
