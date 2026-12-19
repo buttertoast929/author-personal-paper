@@ -512,3 +512,63 @@ export interface ArchiveAssignmentResult {
   collection: ArchiveCollectionDetail;
   message: string;
 }
+
+export type ArchiveTargetType = "page" | "entry";
+
+export interface ArchivePermissions {
+  digital_save: boolean;
+  internal_view: boolean;
+  public_display: boolean;
+  generate_origin: boolean;
+  allow_echo: boolean;
+  allow_recommendation: boolean;
+  allow_download: boolean;
+  external_ai: boolean;
+}
+
+export interface ArchiveReview {
+  id: string;
+  target_type: ArchiveTargetType;
+  target_id: string;
+  decision: "approved" | "rejected" | "changes_requested";
+  notes: string | null;
+  reviewer: Author | null;
+  created_at: string;
+}
+
+export interface ArchiveReviewListResponse {
+  items: ArchiveReview[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ArchiveAuthorization {
+  id: string;
+  target_type: ArchiveTargetType;
+  target_id: string;
+  version_no: number;
+  status:
+    | "pending"
+    | "granted"
+    | "partially_granted"
+    | "rejected"
+    | "revoked"
+    | "expired";
+  permissions: ArchivePermissions;
+  basis_text: string;
+  basis_reference: string | null;
+  expires_at: string | null;
+  recorded_by: Author | null;
+  created_at: string;
+  revoked_at: string | null;
+  revoked_by: Author | null;
+  revocation_reason: string | null;
+}
+
+export interface ArchiveAuthorizationListResponse {
+  items: ArchiveAuthorization[];
+  total: number;
+  limit: number;
+  offset: number;
+}

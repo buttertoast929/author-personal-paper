@@ -35,10 +35,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.enums import (
+    ArchiveAuthorizationEventAction,
+    ArchiveAuthorizationStatus,
     ArchiveEntryType,
     ArchiveFileRole,
     ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
+    ArchiveReviewDecision,
+    ArchiveTargetType,
     ArchiveTextKind,
     AuditOutcome,
     AuthorizationRecordStatus,
@@ -1328,6 +1332,166 @@ class ArchiveEntrySource(Base):
         CheckConstraint("ordinal >= 1", name="ordinal_positive"),
         Index("ix_archive_entry_sources_entry", "entry_id"),
         Index("ix_archive_entry_sources_page", "archive_page_id"),
+    )
+
+
+_ARCHIVE_TARGET_CHECK = (
+    "(target_type = 'page' AND archive_page_id IS NOT NULL AND archive_entry_id IS NULL) "
+    "OR (target_type = 'entry' AND archive_entry_id IS NOT NULL AND archive_page_id IS NULL)"
+)
+
+
+class ArchiveReview(Base):
+    """M3 独立档案审核决定；append-only，和原声 moderation_records 分开。"""
+
+    __tablename__ = "archive_reviews"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    target_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    archive_page_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    archive_entry_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_entries.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    decision: Mapped[str] = mapped_column(String(24), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewer_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        CheckConstraint(
+            f"target_type IN ({values_for(ArchiveTargetType)})",
+            name="target_type_valid",
+        ),
+        CheckConstraint(
+            f"decision IN ({values_for(ArchiveReviewDecision)})", name="decision_valid"
+        ),
+        CheckConstraint(_ARCHIVE_TARGET_CHECK, name="target_consistent"),
+        Index("ix_archive_reviews_page", "archive_page_id"),
+        Index("ix_archive_reviews_entry", "archive_entry_id"),
+        Index("ix_archive_reviews_created", "created_at"),
+    )
+
+
+class ArchiveAuthorization(Base):
+    """M3 档案独立授权登记的 append-only 版本；8 项权限各自独立，不是原声授权。"""
+
+    __tablename__ = "archive_authorizations"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    target_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    archive_page_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    archive_entry_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_entries.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    version_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    permission_digital_save: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_internal_view: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_public_display: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_generate_origin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_allow_echo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_allow_recommendation: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_allow_download: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    permission_external_ai: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    basis_text: Mapped[str] = mapped_column(Text, nullable=False)
+    basis_reference: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recorded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    revoked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    revocation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("version_no >= 1", name="version_positive"),
+        CheckConstraint(
+            f"target_type IN ({values_for(ArchiveTargetType)})",
+            name="target_type_valid",
+        ),
+        CheckConstraint(_ARCHIVE_TARGET_CHECK, name="target_consistent"),
+        CheckConstraint(
+            f"status IN ({values_for(ArchiveAuthorizationStatus)})", name="status_valid"
+        ),
+        CheckConstraint("length(trim(basis_text)) > 0", name="basis_not_empty"),
+        UniqueConstraint(
+            "archive_page_id",
+            "version_no",
+            name="uq_archive_authorizations_page_version",
+        ),
+        UniqueConstraint(
+            "archive_entry_id",
+            "version_no",
+            name="uq_archive_authorizations_entry_version",
+        ),
+        Index("ix_archive_authorizations_page", "archive_page_id"),
+        Index("ix_archive_authorizations_entry", "archive_entry_id"),
+        Index("ix_archive_authorizations_created", "created_at"),
+    )
+
+
+class ArchiveAuthorizationEvent(Base):
+    """档案授权事件流水：登记/撤回/到期；不记录依据全文到审计。"""
+
+    __tablename__ = "archive_authorization_events"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    authorization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_authorizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    action: Mapped[str] = mapped_column(String(24), nullable=False)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        CheckConstraint(
+            f"action IN ({values_for(ArchiveAuthorizationEventAction)})",
+            name="action_valid",
+        ),
+        Index("ix_archive_authorization_events_auth", "authorization_id"),
+        Index("ix_archive_authorization_events_created", "created_at"),
     )
 
 

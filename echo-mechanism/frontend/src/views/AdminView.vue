@@ -175,6 +175,8 @@ onMounted(load);
 
     <div class="action-row">
       <RouterLink class="button button--primary button--small" :to="{ name: 'archive-library' }">档案工作台：漂流本与内容条目</RouterLink>
+      <RouterLink class="button button--paper button--small" :to="{ name: 'archive-review-view' }">档案审核</RouterLink>
+      <RouterLink class="button button--paper button--small" :to="{ name: 'archive-authorization-view' }">档案授权登记</RouterLink>
     </div>
 
     <p v-if="message" class="form-message form-message--success" role="status">{{ message }}</p>

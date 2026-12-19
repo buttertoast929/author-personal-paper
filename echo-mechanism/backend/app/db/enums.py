@@ -128,6 +128,36 @@ class ArchiveEntryType(StrEnum):
     OTHER = "other"
 
 
+class ArchiveReviewDecision(StrEnum):
+    """独立于原声审核的档案审核决定（append-only 记录）。"""
+
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CHANGES_REQUESTED = "changes_requested"
+
+
+class ArchiveAuthorizationStatus(StrEnum):
+    """档案独立授权登记状态；部分授权由 8 项权限布尔值派生。"""
+
+    PENDING = "pending"
+    GRANTED = "granted"
+    PARTIALLY_GRANTED = "partially_granted"
+    REJECTED = "rejected"
+    REVOKED = "revoked"
+    EXPIRED = "expired"
+
+
+class ArchiveAuthorizationEventAction(StrEnum):
+    REGISTERED = "registered"
+    REVOKED = "revoked"
+    EXPIRED = "expired"
+
+
+class ArchiveTargetType(StrEnum):
+    PAGE = "page"
+    ENTRY = "entry"
+
+
 def values_for(enum_class: type[StrEnum]) -> str:
     """生成供 CHECK 约束使用的 SQL 字符串列表。"""
 
