@@ -42,7 +42,6 @@ const echoForm = reactive({
   visibility: "private" as Visibility,
   isAnonymous: false,
   publishAtLocal: "",
-  membersText: "",
 });
 const viewsRecorded = new Set<string>();
 
@@ -56,13 +55,6 @@ const canReply = computed(() => auth.isAuthenticated && originIsActive.value);
 const sourceLabel = computed(() =>
   origin.value?.source_type === "historical_message" ? "历史留言 / 旧信" : "此刻写下的文字",
 );
-
-function splitIdentifiers(value: string): string[] {
-  return value
-    .split(/[\n,，]+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
 
 async function load(showLoading = true): Promise<void> {
   if (!originId.value) return;
@@ -184,10 +176,6 @@ async function submitEcho(): Promise<void> {
     actionError.value = "计划公开时间格式不正确。";
     return;
   }
-  if (echoForm.visibility === "selected" && splitIdentifiers(echoForm.membersText).length === 0) {
-    actionError.value = "指定成员可见时，至少填写一位成员的邮箱或用户名。";
-    return;
-  }
   busy.value = true;
   try {
     const created = await apiRequest<Echo>(`/origins/${originId.value}/echoes`, {
@@ -198,8 +186,6 @@ async function submitEcho(): Promise<void> {
         visibility: echoForm.visibility,
         is_anonymous: echoForm.isAnonymous,
         publish_at: fromLocalInput(echoForm.publishAtLocal),
-        member_identifiers:
-          echoForm.visibility === "selected" ? splitIdentifiers(echoForm.membersText) : [],
       },
     });
     const status = created.management ? moderationLabel(created.management.moderation_status) : "待审核";
@@ -208,7 +194,6 @@ async function submitEcho(): Promise<void> {
     echoForm.visibility = "private";
     echoForm.isAnonymous = false;
     echoForm.publishAtLocal = "";
-    echoForm.membersText = "";
     replyTarget.value = null;
     await load(false);
   } catch (caught) {
@@ -447,10 +432,10 @@ async function submitEcho(): Promise<void> {
             <p class="field-hint">
               计划时间按你电脑的本地时区输入并转换为 UTC 保存。留空表示现在；即使到达时间，也仍需审核通过并满足可见范围。
             </p>
-            <div v-if="echoForm.visibility === 'selected'" class="field">
-              <label for="echo-members">指定成员</label>
-              <textarea id="echo-members" v-model="echoForm.membersText" rows="2" placeholder="已注册成员的邮箱或用户名，每行一个"></textarea>
-            </div>
+            <p v-if="echoForm.visibility === 'selected'" class="panel-note">
+              回声保存后，请到 <RouterLink class="inline-link" :to="{ name: 'invitations' }">我的邀请</RouterLink>
+              创建一次性邀请链接。对方登录并主动确认后才能查看；你仍可在“我的回声”管理或归档它。
+            </p>
             <label class="checkbox-field">
               <input v-model="echoForm.isAnonymous" type="checkbox" />
               <span>匿名显示（普通用户看不到你的真实姓名和用户名；管理员仍可见）</span>

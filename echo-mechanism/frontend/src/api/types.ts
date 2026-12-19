@@ -206,6 +206,52 @@ export interface DiscoveryPoolResponse {
   excluded_recent: number;
 }
 
+export type InvitationStatus = "pending" | "accepted" | "expired" | "revoked";
+export type InvitationResourceType = "origin" | "echo";
+
+export interface Invitation {
+  id: string;
+  resource_type: InvitationResourceType;
+  resource_id: string;
+  origin_id: string;
+  echo_id: string | null;
+  resource_title: string;
+  status: InvitationStatus;
+  permission: "view";
+  max_uses: number;
+  accepted_count: number;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface InvitationCreated extends Invitation {
+  invite_code: string;
+  invite_path: string;
+}
+
+export interface InvitationListResponse {
+  items: Invitation[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface InvitationAcceptResult {
+  status: "accepted";
+  resource_type: InvitationResourceType;
+  resource_id: string;
+  origin_id: string;
+  echo_id: string | null;
+  message: string;
+}
+
+export interface InvitationDeclineResult {
+  status: "revoked";
+  message: string;
+}
+
 export interface TagCount {
   name: string;
   count: number;

@@ -555,6 +555,81 @@ class ContentPermission(Base):
     )
 
 
+class MemberInvitation(Base):
+    """指定成员可见内容的邀请。数据库只保存高熵邀请凭证的 SHA-256 摘要。"""
+
+    __tablename__ = "membership_invitations"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    inviter_user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    origin_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("origins.id", ondelete="RESTRICT"), nullable=True
+    )
+    echo_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("echoes.id", ondelete="RESTRICT"), nullable=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    permission: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="view", server_default="view"
+    )
+    max_uses: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    accepted_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+    accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    accepted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    revoked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_membership_invitations_token_hash"),
+        CheckConstraint(
+            "(origin_id IS NOT NULL AND echo_id IS NULL) "
+            "OR (origin_id IS NULL AND echo_id IS NOT NULL)",
+            name="single_target",
+        ),
+        CheckConstraint("length(token_hash) = 64", name="token_hash_length"),
+        CheckConstraint("permission = 'view'", name="permission_valid"),
+        CheckConstraint("max_uses BETWEEN 1 AND 100", name="max_uses_range"),
+        CheckConstraint(
+            "accepted_count BETWEEN 0 AND max_uses", name="accepted_count_range"
+        ),
+        CheckConstraint(
+            "(accepted_count = 0 AND accepted_at IS NULL) "
+            "OR (accepted_count > 0 AND accepted_at IS NOT NULL)",
+            name="accepted_consistency",
+        ),
+        CheckConstraint(
+            "revoked_at IS NULL OR accepted_count = 0",
+            name="revoked_only_unaccepted",
+        ),
+        Index(
+            "ix_membership_invitations_inviter_created",
+            "inviter_user_id",
+            "created_at",
+        ),
+        Index("ix_membership_invitations_origin", "origin_id"),
+        Index("ix_membership_invitations_echo", "echo_id"),
+        Index("ix_membership_invitations_expires", "expires_at"),
+    )
+
+
 class ModerationRecord(Base):
     __tablename__ = "moderation_records"
 

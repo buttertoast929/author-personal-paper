@@ -13,6 +13,7 @@ from app.api.archive import router as archive_router
 from app.api.auth import router as auth_router
 from app.api.echoes import router as echoes_router
 from app.api.health import router as health_router
+from app.api.invitations import router as invitations_router
 from app.api.origins import router as origins_router
 from app.api.pool import admin_router as pool_admin_router
 from app.api.pool import router as pool_router
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(users_router, prefix="/api/v1")
     application.include_router(origins_router, prefix="/api/v1")
     application.include_router(echoes_router, prefix="/api/v1")
+    application.include_router(invitations_router, prefix="/api/v1")
     application.include_router(admin_router, prefix="/api/v1")
     application.include_router(archive_router, prefix="/api/v1")
     application.include_router(pool_router, prefix="/api/v1")

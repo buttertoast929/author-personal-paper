@@ -4,7 +4,19 @@
 
 ## [未发布]
 
-### Windows 全新安装可复现性（PR #14，待审阅）
+### 成员邀请改为一次性高熵邀请（PR #15，待审阅）
+
+- P2-01 隐私修复：移除按邮箱/用户名解析成员的路径；`member_identifiers` 非空一律 422，不区分/回显账号；旧成员关系继续有效。
+- 新增迁移 `0005_member_invitations` / 表 `membership_invitations`：资源恰一、`permission=view`、`max_uses=1`、接受/撤销/过期时间；
+  只存 `secrets.token_urlsafe(32)` 的 SHA-256 摘要，明文只在 201 创建响应返回一次；不写日志/审计。
+- 新增 API `/api/v1/invitations`、`/mine`、`/accept`、`/decline`、`/{id}/revoke`：仅内容作者可为自己的 active+selected 原声/回声创建；
+  72h、一次、只给 view 成员资格、不改管理员；接收者登录+CSRF 主动确认/拒绝；条件 UPDATE + 同事务写权限；已用/过期/撤销/拒绝 410；
+  已接受不可撤销；并发同一邀请只成一人。
+- 中文界面：新增“我的邀请”与“接受成员邀请”，支持创建邀请、复制一次性链接、输入邀请码/确认加入、拒绝、状态列表与撤销；
+  原声/回声编辑页移除邮箱成员输入并引导使用邀请。
+- 回归：后端 84→**91 passed**（新增 7）、前端 46→**48 passed**（14 文件，新增 2）、build/audit 通过；迁移/Concurrent accept 测试使用临时 SQLite。
+
+### Windows 全新安装可复现性（PR #14，已合并）
 
 - 修复全新 Python 3.11 venv 自带 pip 22.3.1 在 Windows 中文 GBK(cp936) 下读取 `backend/requirements.lock` 中文注释时的
   `UnicodeDecodeError`：锁文件说明注释改 ASCII，37 个 `name==version` 锁定行与版本完全未变、无 BOM。

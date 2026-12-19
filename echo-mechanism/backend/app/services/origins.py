@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db.enums import (
@@ -57,55 +57,6 @@ def ensure_origin_owner(origin: Origin, actor: User) -> None:
         )
 
 
-def resolve_members(
-    session: Session, identifiers: list[str], *, owner_id: uuid.UUID | None = None
-) -> list[User]:
-    users: list[User] = []
-    seen: set[uuid.UUID] = set()
-    for identifier in identifiers:
-        normalized = identifier.strip().lower()
-        if not normalized:
-            continue
-        user = session.scalar(
-            select(User).where(
-                or_(
-                    func.lower(User.email) == normalized,
-                    func.lower(User.username) == normalized,
-                )
-            )
-        )
-        if user is None or not user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"找不到可用的成员：{identifier}",
-            )
-        if owner_id is not None and user.id == owner_id:
-            continue
-        if user.id not in seen:
-            seen.add(user.id)
-            users.append(user)
-    return users
-
-
-def _replace_origin_members(
-    session: Session, origin: Origin, identifiers: list[str]
-) -> None:
-    session.execute(
-        delete(ContentPermission).where(ContentPermission.origin_id == origin.id)
-    )
-    session.flush()
-    for user in resolve_members(session, identifiers, owner_id=origin.author_id):
-        session.add(
-            ContentPermission(
-                origin_id=origin.id,
-                user_id=user.id,
-                granted_by_user_id=origin.author_id,
-                permission="view",
-            )
-        )
-    session.flush()
-
-
 def _clear_origin_members(session: Session, origin: Origin) -> None:
     session.execute(
         delete(ContentPermission).where(ContentPermission.origin_id == origin.id)
@@ -145,6 +96,11 @@ def _revoke_active_public_grants(
 
 
 def create_origin(session: Session, actor: User, data: OriginCreateRequest) -> Origin:
+    if data.member_identifiers:
+        raise HTTPException(
+            status_code=422,
+            detail="已停用按邮箱或用户名添加成员，请保存后使用成员邀请。",
+        )
     now = utc_now()
     publish_at = data.publish_at
     if data.visibility is Visibility.PUBLIC and publish_at is None:
@@ -169,8 +125,6 @@ def create_origin(session: Session, actor: User, data: OriginCreateRequest) -> O
     session.add(origin)
     session.flush()
     replace_origin_tags(session, origin.id, data.tag_names)
-    if data.visibility is Visibility.SELECTED:
-        _replace_origin_members(session, origin, data.member_identifiers)
     log_audit(
         session,
         actor_user_id=actor.id,
@@ -257,20 +211,13 @@ def update_origin(
         origin.publish_at = now
 
     final_visibility = Visibility(origin.visibility)
-    if data.member_identifiers is not None and data.member_identifiers:
-        if final_visibility is not Visibility.SELECTED:
-            raise HTTPException(
-                status_code=422, detail="只有“指定成员可见”时才能设置成员。"
-            )
-        _replace_origin_members(session, origin, data.member_identifiers)
-    elif (
-        final_visibility is Visibility.SELECTED and data.member_identifiers is not None
-    ):
-        # 显式空名单且最终范围仍为 selected：清空旧成员。
-        _replace_origin_members(session, origin, [])
-    elif final_visibility is not Visibility.SELECTED:
-        # 空名单不构成“设置成员”；旧客户端在非 selected 范围发送 [] 是允许的无操作。
-        # 非空名单仍严格拒绝（只有 selected 才能设置成员）。
+    if data.member_identifiers:
+        raise HTTPException(
+            status_code=422,
+            detail="已停用按邮箱或用户名添加成员，请保存后使用成员邀请。",
+        )
+    if final_visibility is not Visibility.SELECTED:
+        # 离开“指定成员可见”时清除旧成员关系（与原有行为一致）。
         _clear_origin_members(session, origin)
 
     if content_changed:

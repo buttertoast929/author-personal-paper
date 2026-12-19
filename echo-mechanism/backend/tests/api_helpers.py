@@ -164,6 +164,34 @@ def decide_echo(
     return response.json()
 
 
+def create_invitation(
+    owner: ApiUser, resource_type: str, resource_id: str
+) -> dict[str, Any]:
+    response = owner.post(
+        "/api/v1/invitations",
+        json={"resource_type": resource_type, "resource_id": resource_id},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def accept_invitation(user: ApiUser, code: str) -> dict[str, Any]:
+    response = user.post("/api/v1/invitations/accept", json={"code": code})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def add_selected_member(
+    owner: ApiUser,
+    member: ApiUser,
+    resource_type: str,
+    resource_id: str,
+) -> dict[str, Any]:
+    invitation = create_invitation(owner, resource_type, resource_id)
+    accept_invitation(member, invitation["invite_code"])
+    return invitation
+
+
 def assert_csrf_rejected(user: ApiUser, method: str, path: str, **kwargs: Any) -> None:
     assert user.request(method, path, csrf=False, **kwargs).status_code == 403
     assert (

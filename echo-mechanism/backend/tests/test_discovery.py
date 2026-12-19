@@ -86,7 +86,6 @@ def test_pool_permission_filter_rules_and_empty_state(client: TestClient) -> Non
         owner,
         visibility="selected",
         title="指定成员原声",
-        member_identifiers=["user_member"],
     )
     moderate_origin(admin, selected["id"])
     archived = _publish(owner, admin, title="归档原声")

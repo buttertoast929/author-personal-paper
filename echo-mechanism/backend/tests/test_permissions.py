@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 
 from tests.api_helpers import (
+    add_selected_member,
     create_echo,
     create_origin,
     decide_echo,
@@ -60,10 +61,12 @@ def test_selected_members_access_follows_moderation_and_membership(
         title="指定成员原声",
         body="仅指定成员可见的虚构文字",
         visibility="selected",
-        member_identifiers=["member@example.test"],
     )
     origin_id = origin["id"]
-    assert [item["username"] for item in origin["management"]["members"]] == [
+    add_selected_member(owner, member, "origin", origin_id)
+    refreshed = owner.get(f"/api/v1/origins/{origin_id}")
+    assert refreshed.status_code == 200
+    assert [item["username"] for item in refreshed.json()["management"]["members"]] == [
         "user_member"
     ]
     # 待审核的指定成员原声，连成员本人也不能查看。

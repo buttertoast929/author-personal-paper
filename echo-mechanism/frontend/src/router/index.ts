@@ -100,6 +100,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: "授权管理", requiresAuth: true },
   },
   {
+    path: "/invitations",
+    name: "invitations",
+    component: () => import("@/views/InvitationManageView.vue"),
+    meta: { title: "我的邀请", requiresAuth: true },
+  },
+  {
+    path: "/invitations/accept",
+    name: "invitation-accept",
+    component: () => import("@/views/InvitationAcceptView.vue"),
+    meta: { title: "接受成员邀请" },
+  },
+  {
     path: "/settings",
     name: "settings",
     component: () => import("@/views/SettingsView.vue"),

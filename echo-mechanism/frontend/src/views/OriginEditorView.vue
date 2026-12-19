@@ -27,7 +27,6 @@ const form = reactive({
   day: "",
   publishAtLocal: "",
 });
-const identifiersText = ref("");
 const tagsText = ref("");
 
 function parseOptionalNumber(value: string): number | null {
@@ -63,7 +62,6 @@ async function loadExisting(): Promise<void> {
     form.month = origin.content_time.month?.toString() ?? "";
     form.day = origin.content_time.day?.toString() ?? "";
     form.publishAtLocal = toLocalInput(origin.publish_at);
-    identifiersText.value = origin.management.members.map((member) => member.username).join("\n");
     tagsText.value = origin.tags.join("\n");
     loadedExisting.value = true;
   } catch (caught) {
@@ -77,10 +75,6 @@ async function submit(): Promise<void> {
   error.value = "";
   if (form.publishAtLocal && !fromLocalInput(form.publishAtLocal)) {
     error.value = "计划公开时间格式不正确，请重新选择。";
-    return;
-  }
-  if (form.visibility === "selected" && splitIdentifiers(identifiersText.value).length === 0) {
-    error.value = "指定成员可见时，至少填写一位成员的邮箱或用户名。";
     return;
   }
   const unknown = form.precision === "unknown";
@@ -99,9 +93,6 @@ async function submit(): Promise<void> {
         ? null
         : parseOptionalNumber(form.day),
     publish_at: fromLocalInput(form.publishAtLocal),
-    ...(form.visibility === "selected"
-      ? { member_identifiers: splitIdentifiers(identifiersText.value) }
-      : {}),
     tag_names: splitIdentifiers(tagsText.value),
   };
   submitting.value = true;
@@ -173,11 +164,10 @@ onMounted(loadExisting);
         </div>
       </div>
 
-      <div v-if="form.visibility === 'selected'" class="field">
-        <label for="origin-members">指定成员</label>
-        <textarea id="origin-members" v-model="identifiersText" rows="3" placeholder="填写已注册成员的邮箱或用户名，每行一个，也可用逗号分隔"></textarea>
-        <p class="field-hint">成员必须已经注册。原声仍需审核通过后，成员才能查看；改回私有会清空名单。</p>
-      </div>
+      <p v-if="form.visibility === 'selected'" class="panel-note">
+        保存后请到 <RouterLink class="inline-link" :to="{ name: 'invitations' }">我的邀请</RouterLink>
+        创建一次性邀请链接。成员登录并主动确认后才有查看资格；原声仍需审核通过。改回私有或公开会清除现有成员关系。
+      </p>
 
       <label class="checkbox-field">
         <input v-model="form.isAnonymous" type="checkbox" />
