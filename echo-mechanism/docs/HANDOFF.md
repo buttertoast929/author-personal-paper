@@ -1,25 +1,28 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-19 · **Windows 全新安装可复现性修复 PR #14 待所有者审阅（未合并）**；远程 main 为 `ad850691`。
+最后更新：2026-12-19 · **PR #13 已合并到 main `6ee7beb`；Windows 全新安装可复现性修复 PR #14 待所有者审阅（未合并）**。
 
 ## 0. 最新交接（2026-12-19，优先阅读）
 
-- **当前修复**：分支 `fix/windows-install-reproducibility` → [PR #14](https://github.com/buttertoast929/author-personal-paper/pull/14)
-  `fix: 修复 Windows 全新安装的 UTF-8 编码可复现性`，基于远程 main `ad8506916d288a5a719e7a424024a4baeb375fe7`；**OPEN、未合并、未发标签/Release**。
-- **只做的改动**：`backend/requirements.lock` 两行中文注释改 ASCII（37 个等值 pin 未变、无 BOM）；`scripts/setup_windows.py::run()`
+- **已合并到 main**：[PR #13](https://github.com/buttertoast929/author-personal-paper/pull/13) `docs: 独立项目验收报告（暂停新增功能）`
+  已由项目所有者合并（mergedAt 2026-12-19T12:08:33Z，merge `6ee7bebdd408392b48da0fb7dba2704a667b8474`）；验收文档
+  [14-项目全面验收报告](14-项目全面验收报告.md)、[15-实际功能完成清单](15-实际功能完成清单.md)、[16-当前技术债务](16-当前技术债务.md)、
+  [17-正式运行前检查清单](17-正式运行前检查清单.md)、[18-下一阶段开发计划](18-下一阶段开发计划.md) 已在 main。PR #11/#12 此前已合并；无未合并业务代码。
+- **当前待审阅修复**：分支 `fix/windows-install-reproducibility` → [PR #14](https://github.com/buttertoast929/author-personal-paper/pull/14)
+  `fix: 修复 Windows 全新安装的 UTF-8 编码可复现性`：解决 PR #13 归档前 main `ad850691` 与已合并验收文档的冲突后提交；**OPEN、未合并、未发标签/Release**。
+- **只做的代码改动**：`backend/requirements.lock` 两行中文注释改 ASCII（37 个等值 pin 未变、无 BOM）；`scripts/setup_windows.py::run()`
   构造子进程环境补默认 `PYTHONUTF8=1`；新增 3 项 Windows 编码/环境回归（后端 **81→84**）；未改功能/依赖版本/迁移/业务代码。
 - **实际复验**：Windows 11 家庭中文版 x64、zh-CN/cp936，Python 3.11.3 与 3.6 并存，Node 26.15.1/npm 12.2.3；全新临时目录/全新 Python 3.11.3 venv
-  （pip 22.3.1 起步、26.3.1 安装 37 包；本机策略阻止 SQLAlchemy C 扩展时走官方纯 Python 回退）、空库迁移 `0004_archive_import`、
+  （pip 22.3.1 起步、升级 26.3.1 安装 37 包；本机策略阻止 SQLAlchemy C 扩展时走官方纯 Python 回退）、空库迁移 `0004_archive_import`、
   后端 **84 passed**、前端 **13 文件 46 passed**、build/audit 通过；全新英文目录与含中文+空格目录均实际跑通 `setup_windows.bat` 与 `start_windows.bat`
   （exit0、8000/5173/代理 health 200、首页 200）。重复安装 exit0、37 条依赖已满足、DB SHA 未变、`.env` 保留；故意缺锁文件 → exit1 且无成功文案。
   细节：[19-Windows全新安装复验报告](19-Windows全新安装复验报告.md)。
 - **未验证边界**：只这一台 Windows 11 主机；没有第二台干净 PC/VM、Windows 10、ARM64/32 位、无 Python/Node 的初始系统、离线/代理等；
   未做本轮完整浏览器业务流或 Linux/Postgres/Docker 复验。GitHub Actions/PR #14 最新状态见 PR 页面。
-- **验收文档保留**：独立全面验收在 **PR #13**（`docs/acceptance-review-20261218`，本地 `740f23a`、远程 `149ec28`）**仍 OPEN、未合并**；
-  本地验收文档完整保留在该分支与 PR #13，不被本修复分支覆盖。其结论仍是主要技术债/边界参考；本轮只解决 Windows 安装可复现性中的一项 P1。
-- **旧记录纠偏**：PR #12 已由所有者合并（mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI `50265008243`/`50265008169` success）。
-  本文件 §1–§6 是此前交接历史，其中“PR #12 待审阅”等已过期，以本节为准。当前远程 main 无未合并业务代码；无开放 PR #12；PR #13/#14 均未合并。
-- **下一步**：所有者审阅 PR #14 及实际 CI；未经确认不合并。合并后按验收报告顺序再修 P2-01 邀请账号枚举（需产品设计决定）；不要宣称所有 Windows 机器已无条件通过。
+- **验收结论/下一步**：PR #13 已将 40 项等权统计 A=27、B=6、C=1、G=6（A 27/40=67.5%，A+B+C=34/40=85.0%），场景五不通过；
+  P2-01 成员邀请账号枚举仍是最高优先级产品级待决项。PR #14 合并前不得说 Windows 全机无条件通过；合并后继续按验收报告排序修复，不自动发 Release。
+- **旧记录纠偏**：PR #12 已合并（merge `ad850691`，main CI `50265008243`/`50265008169` success）。本文件 §1–§6 是此前交接历史，
+  其中“PR #13 未合并/PR #14 待审阅”等以本节为准；远程 main 现为 `6ee7beb`（PR #13 合并后），本轮 PR #14 待所有者确认。
 
 ## 1. 三分钟摘要
 

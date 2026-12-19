@@ -2,7 +2,7 @@
 
 > 每一段被留下的文字，都有可能在未来得到回应。
 
-**版本：v0.4.0（阶段 4 · 北秋漂流本档案导入）** · **当前状态：阶段 0/1/2/3/4、质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11) 与 P2-07 分页修复 [PR #12](https://github.com/buttertoast929/author-personal-paper/pull/12) 均已合并（main `ad850691`）；独立验收文档在 PR #13（待审阅，未合并）。当前 [PR #14](https://github.com/buttertoast929/author-personal-paper/pull/14) 仅修复 Windows 全新安装的 UTF-8/GBK 编码可复现性问题，待所有者审阅，未合并。详见 [Windows 全新安装复验报告](docs/19-Windows全新安装复验报告.md)。**
+**版本：v0.4.0（阶段 4 · 北秋漂流本档案导入）** · **当前状态：阶段 0/1/2/3/4、质量审计修复 PR #11 与 P2-07 分页修复 PR #12 均已合并；独立验收 [PR #13](https://github.com/buttertoast929/author-personal-paper/pull/13) 已由所有者合并（main `6ee7beb`），验收结论见 [14-项目全面验收报告](docs/14-项目全面验收报告.md)。当前 [PR #14](https://github.com/buttertoast929/author-personal-paper/pull/14) 仅修复 Windows 全新安装的 UTF-8/GBK 编码可复现性，待所有者审阅，未合并。详见 [Windows 全新安装复验报告](docs/19-Windows全新安装复验报告.md)。**
 
 「回声机制」是一个为数字记忆、历史文字保存、跨时间回应和内容关联而准备的中文互动系统。
 它开始承接北秋手写漂流本数字化项目的预处理输出，并提供独立、默认私有的档案导入模块。

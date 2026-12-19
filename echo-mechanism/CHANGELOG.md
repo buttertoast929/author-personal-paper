@@ -16,7 +16,6 @@
   和 `start_windows.bat` 均 exit0/健康200/代理200；重复 setup 后 DB SHA 不变、`.env` 保留；缺失锁文件故障时 exit1 无误报成功。
 - 详见 [19-Windows全新安装复验报告](docs/19-Windows全新安装复验报告.md)。仅证明本机/本轮范围；第二台干净 Windows PC/VM、Win10、ARM64、
   无预装 Python/Node 环境、离线/代理等仍未验证。
-
 ### 我的内容管理列表分页（PR #12，已合并）
 
 - 修复 P2-07：`MyOriginsView`、`AuthorizationsView`、`MyEchoesView`、`CapsulesView` 不再固定只取第一页 50/100 条，
@@ -24,7 +23,15 @@
 - 新增 7 项前端回归（分页工具 3 + 四个真实页面 4）；前端 39→46 passed，build/audit 通过；不改后端、数据库或权限规则。
 - 接管更新：PR #11 已合并（mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；main CI `50262383142`/`50262383257` success）；
   README/ROADMAP/docs 12/13/HANDOFF 的旧“PR #11 待审阅”同步纠正。
-  PR #12 随后已合并：mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI success。独立验收文档在 PR #13（待审阅）。
+  PR #12 随后已由项目所有者合并：mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI success。
+
+### 独立项目验收（PR #13，已合并）
+
+- 按所有者要求暂停新增功能后新增 docs/14–18 验收文档（项目全面验收报告、40 项实际功能清单、技术债务、正式运行前清单、下一阶段计划）。
+- 验收实测：当时后端 81 passed、全新前端副本 46 passed/build/audit、空库迁移与临时前后端健康连接通过；40 项等权 A=27/B=6/C=1/G=6；
+  场景五（档案→校对/授权→关联原声→他人回声）不通过；没有做新一轮完整浏览器自动化，证据口径见报告。
+- **当时新发现 P1**：全新 Python venv 在 Windows 默认编码直接安装 `requirements.lock` 会 UnicodeDecodeError（中文注释）。
+  已在 PR #14 修复并复验（见上）；原验收结论保留为历史；PR #13 由所有者合并（merge `6ee7beb`）。
 
 ### 独立质量审计修复（PR #11，已合并）
 
