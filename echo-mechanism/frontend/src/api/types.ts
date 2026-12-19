@@ -399,3 +399,36 @@ export interface ArchivePageListResponse {
   limit: number;
   offset: number;
 }
+
+export type ArchiveProofreadMarkKind = "uncertain" | "unreadable";
+
+export interface ArchiveProofreadMark {
+  text: string;
+  kind: ArchiveProofreadMarkKind;
+}
+
+export interface ArchiveProofreadRevision {
+  id: string;
+  version_no: number;
+  status: "draft" | "submitted";
+  text: string;
+  notes: string | null;
+  uncertain_marks: ArchiveProofreadMark[];
+  created_by: Author | null;
+  created_at: string;
+  submitted_at: string | null;
+  restored_from_revision_id: string | null;
+  restored_from_version_no: number | null;
+}
+
+export interface ArchiveProofreadingWorkspace {
+  page: ArchivePageDetail;
+  head_version_no: number;
+  draft: ArchiveProofreadRevision | null;
+  official: ArchiveProofreadRevision | null;
+  revisions: ArchiveProofreadRevision[];
+  previous_record_id: string | null;
+  next_record_id: string | null;
+  page_position: number;
+  source_page_count: number;
+}

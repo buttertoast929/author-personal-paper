@@ -25,6 +25,8 @@ ALLOWED_DETAIL_KEYS = frozenset(
         "duplicate_pages",
         "failed_pages",
         "total_pages",
+        "version_no",
+        "restored_from_version",
     }
 )
 

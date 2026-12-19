@@ -109,6 +109,13 @@ class ArchiveTextKind(StrEnum):
     MANUAL_PROOFREAD = "manual_proofread"
 
 
+class ArchiveProofreadRevisionStatus(StrEnum):
+    """校对工作台单个保存版本的归属状态；草稿不等于当前正式文本。"""
+
+    DRAFT = "draft"
+    SUBMITTED = "submitted"
+
+
 def values_for(enum_class: type[StrEnum]) -> str:
     """生成供 CHECK 约束使用的 SQL 字符串列表。"""
 

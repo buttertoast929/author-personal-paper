@@ -4530,3 +4530,421 @@ main {
     flex-direction: column;
   }
 }
+
+/* M1：管理员 OCR 人工校对工作台。图片与编辑并排，窄屏按顺序单列。 */
+.proofread-nav-actions {
+  justify-content: flex-end;
+}
+
+.proofread-status-bar {
+  display: flex;
+  margin: 22px 0 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.proofread-status-bar > span {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  background: var(--card);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.proofread-status-bar strong {
+  margin-right: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.proofread-page-nav {
+  display: flex;
+  margin: 15px 0 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.proofread-conflict {
+  display: flex;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  border: 1px solid #e4c7c0;
+  border-left: 3px solid var(--error);
+  border-radius: var(--radius-sm);
+  color: var(--error);
+  background: var(--error-pale);
+  font-size: 0.9rem;
+  line-height: 1.85;
+}
+
+.proofread-conflict p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.proofread-workspace-grid {
+  display: grid;
+  margin-top: 4px;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.proofread-image-panel {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.proofread-image-toolbar {
+  display: flex;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.proofread-image-choices,
+.proofread-zoom-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.proofread-image-choice {
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  background: var(--paper);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.proofread-image-choice:hover {
+  border-color: var(--warm);
+  color: var(--ink);
+}
+
+.proofread-image-choice--active {
+  border-color: var(--green);
+  color: var(--green-deep);
+  background: var(--green-pale);
+  font-weight: 600;
+}
+
+.proofread-zoom-value {
+  min-width: 3.3em;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.proofread-image-stage {
+  display: grid;
+  min-height: 390px;
+  max-height: 72vh;
+  padding: 12px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(rgba(247, 244, 237, 0.45), rgba(247, 244, 237, 0.45)),
+    repeating-linear-gradient(0deg, transparent 0 19px, rgba(100, 123, 104, 0.06) 19px 20px);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.proofread-image-stage--dragging {
+  cursor: grabbing;
+}
+
+.proofread-image-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.proofread-image-panel > .field-hint {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.proofread-editor-panel {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.proofread-raw,
+.proofread-editor {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.proofread-editor-title-row {
+  display: flex;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.proofread-editor-title-row .eyebrow {
+  margin-bottom: 6px;
+}
+
+.proofread-editor-title-row h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.35rem, 2.3vw, 1.7rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.proofread-raw-text,
+.proofread-history-text {
+  margin: 0 0 10px;
+  padding: 15px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--warm);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.94rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.proofread-editor .field {
+  margin-top: 14px;
+}
+
+.proofread-textarea {
+  width: 100%;
+  min-height: 380px;
+  padding: 17px 18px;
+  border: 1px solid #d8cebe;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: #fffefb;
+  font-family: var(--serif);
+  font-size: 1.04rem;
+  line-height: 1.95;
+  resize: vertical;
+}
+
+.proofread-notes {
+  width: 100%;
+  min-height: 80px;
+  padding: 10px 12px;
+  border: 1px solid #d8cebe;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: #fffefb;
+  font: inherit;
+  font-size: 0.94rem;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.proofread-textarea:focus,
+.proofread-notes:focus {
+  border-color: var(--green);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(100, 123, 104, 0.14);
+}
+
+.proofread-mark-tools {
+  display: flex;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.proofread-mark-list {
+  display: grid;
+  margin: 10px 0 0;
+  padding: 0;
+  gap: 6px;
+  list-style: none;
+}
+
+.proofread-mark-list li {
+  display: flex;
+  padding: 7px 9px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.proofread-mark-list .text-button {
+  margin-left: auto;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.proofread-actions {
+  margin-top: 16px;
+}
+
+.proofread-history {
+  margin-top: 4px;
+}
+
+.proofread-history-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 16px;
+  list-style: none;
+}
+
+.proofread-revision-card {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.proofread-revision-head {
+  display: flex;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.proofread-revision-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.proofread-revision-title strong {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+}
+
+.proofread-revision-meta {
+  font-size: 0.82rem;
+  line-height: 1.8;
+}
+
+.proofread-revision-notes {
+  margin: 6px 0 9px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.85;
+}
+
+.proofread-revision-marks {
+  display: flex;
+  margin: 8px 0 10px;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  list-style: none;
+}
+
+.proofread-revision-marks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+.proofread-revision-card .proofread-history-text {
+  margin: 10px 0 14px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+@media (max-width: 980px) {
+  .proofread-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .proofread-image-panel {
+    position: static;
+  }
+
+  .proofread-image-stage {
+    min-height: 300px;
+    max-height: 64vh;
+  }
+}
+
+@media (max-width: 720px) {
+  .proofread-heading {
+    gap: 16px;
+  }
+
+  .proofread-nav-actions {
+    justify-content: flex-start;
+  }
+
+  .proofread-raw,
+  .proofread-editor {
+    padding: 17px 15px;
+  }
+
+  .proofread-revision-card {
+    padding: 17px 15px;
+  }
+
+  .proofread-textarea {
+    min-height: 310px;
+    padding: 14px;
+    font-size: 1rem;
+  }
+
+  .proofread-image-stage {
+    min-height: 240px;
+    padding: 8px;
+  }
+}
