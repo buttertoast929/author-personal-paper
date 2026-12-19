@@ -1,24 +1,28 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-18 · 阶段 4、质量审计修复与 P2-07 修复均已合并；**暂停新增功能，独立项目验收已完成，待所有者审阅验收报告**。
+最后更新：2026-12-19 · **PR #13 已合并到 main `6ee7beb`；Windows 全新安装可复现性修复 PR #14 待所有者审阅（未合并）**。
 
-## 0. 最新独立验收（2026-12-18，优先阅读）
+## 0. 最新交接（2026-12-19，优先阅读）
 
-- 远程 `main` 已包含 PR #12：merge **`ad8506916d288a5a719e7a424024a4baeb375fe7`**（mergedAt 2026-12-18T09:19:10Z），
-  合并后 main CI Echo `50265008243`、tests `50265008169` 均 success；没有开放 PR，远程 9 个分支均已并入 main（ahead_by=0）。
-  本文件 §1 里“PR #12 待审阅”是此前记录，已过期；§6 的下一步也以本节为准。
-- 按用户要求完成**暂停新功能后的独立验收**，交付五份文档：[14-项目全面验收报告](14-项目全面验收报告.md)、
-  [15-实际功能完成清单](15-实际功能完成清单.md)、[16-当前技术债务](16-当前技术债务.md)、
-  [17-正式运行前检查清单](17-正式运行前检查清单.md)、[18-下一阶段开发计划](18-下一阶段开发计划.md)。
-- 验收实测：现有 venv 后端 **81 passed**（42.28s）、全新解包副本 `npm ci` 后前端 **13 文件 46 passed**
-  （build 71 modules/827ms、audit 0）；全新副本空白 SQLite 库 Alembic 全迁移到 `0004_archive_import (head)`（19 业务表+alembic_version）；
-  临时后端 8010 健康 `ok/0.4.0/0004`，新前端临时 5174 经代理健康 200；临时服务已停，原本地 8000/5173 正常。
-- **新发现 P1 安装问题**：全新 Python3.11 venv 在 Windows 默认 GBK 下按 README 直接 `pip install -r requirements.lock` 会
-  `UnicodeDecodeError`（锁文件中文注释）；设置 `PYTHONUTF8=1` 重试的依赖下载在验收窗口内未完成（已终止并清理临时目录）。
-  因此不能宣称全新 Windows 后端安装已通过；详见报告 §3 与 docs/16。另：40 项等权统计 A=27、B=6、C=1、G=6（A 27/40=67.5%，A+B+C=34/40=85.0%），
-  六场景中场景五（档案→校对/授权→关联原声→他人回声）不通过；没有做新一轮完整浏览器自动化，证据口径见报告。
-- **下一步**：暂停新功能；先修锁文件编码/安装可复现性 → P2-01 邀请账号枚举设计决定 → 再做阶段 5/生产加固与真实档案发布闭环设计。
-  不自动合并验收文档 PR、不发标签/Release、不部署公网。本地 `main` ref 仍为旧 `56e92fd`，远程 main 是 `ad850691`，不要用本地旧 ref 判断当前状态。
+- **已合并到 main**：[PR #13](https://github.com/buttertoast929/author-personal-paper/pull/13) `docs: 独立项目验收报告（暂停新增功能）`
+  已由项目所有者合并（mergedAt 2026-12-19T12:08:33Z，merge `6ee7bebdd408392b48da0fb7dba2704a667b8474`）；验收文档
+  [14-项目全面验收报告](14-项目全面验收报告.md)、[15-实际功能完成清单](15-实际功能完成清单.md)、[16-当前技术债务](16-当前技术债务.md)、
+  [17-正式运行前检查清单](17-正式运行前检查清单.md)、[18-下一阶段开发计划](18-下一阶段开发计划.md) 已在 main。PR #11/#12 此前已合并；无未合并业务代码。
+- **当前待审阅修复**：分支 `fix/windows-install-reproducibility` → [PR #14](https://github.com/buttertoast929/author-personal-paper/pull/14)
+  `fix: 修复 Windows 全新安装的 UTF-8 编码可复现性`：解决 PR #13 归档前 main `ad850691` 与已合并验收文档的冲突后提交；**OPEN、未合并、未发标签/Release**。
+- **只做的代码改动**：`backend/requirements.lock` 两行中文注释改 ASCII（37 个等值 pin 未变、无 BOM）；`scripts/setup_windows.py::run()`
+  构造子进程环境补默认 `PYTHONUTF8=1`；新增 3 项 Windows 编码/环境回归（后端 **81→84**）；未改功能/依赖版本/迁移/业务代码。
+- **实际复验**：Windows 11 家庭中文版 x64、zh-CN/cp936，Python 3.11.3 与 3.6 并存，Node 26.15.1/npm 12.2.3；全新临时目录/全新 Python 3.11.3 venv
+  （pip 22.3.1 起步、升级 26.3.1 安装 37 包；本机策略阻止 SQLAlchemy C 扩展时走官方纯 Python 回退）、空库迁移 `0004_archive_import`、
+  后端 **84 passed**、前端 **13 文件 46 passed**、build/audit 通过；全新英文目录与含中文+空格目录均实际跑通 `setup_windows.bat` 与 `start_windows.bat`
+  （exit0、8000/5173/代理 health 200、首页 200）。重复安装 exit0、37 条依赖已满足、DB SHA 未变、`.env` 保留；故意缺锁文件 → exit1 且无成功文案。
+  细节：[19-Windows全新安装复验报告](19-Windows全新安装复验报告.md)。
+- **未验证边界**：只这一台 Windows 11 主机；没有第二台干净 PC/VM、Windows 10、ARM64/32 位、无 Python/Node 的初始系统、离线/代理等；
+  未做本轮完整浏览器业务流或 Linux/Postgres/Docker 复验。GitHub Actions/PR #14 最新状态见 PR 页面。
+- **验收结论/下一步**：PR #13 已将 40 项等权统计 A=27、B=6、C=1、G=6（A 27/40=67.5%，A+B+C=34/40=85.0%），场景五不通过；
+  P2-01 成员邀请账号枚举仍是最高优先级产品级待决项。PR #14 合并前不得说 Windows 全机无条件通过；合并后继续按验收报告排序修复，不自动发 Release。
+- **旧记录纠偏**：PR #12 已合并（merge `ad850691`，main CI `50265008243`/`50265008169` success）。本文件 §1–§6 是此前交接历史，
+  其中“PR #13 未合并/PR #14 待审阅”等以本节为准；远程 main 现为 `6ee7beb`（PR #13 合并后），本轮 PR #14 待所有者确认。
 
 ## 1. 三分钟摘要
 
@@ -33,16 +37,13 @@
     合并后 Echo CI push `50217088315`、tests push `50217088370` success。
   - **独立质量审计修复 PR #11**：mergedAt **2026-12-18T09:03:07Z**，merge **`cea104c82e9ea65fbc3dc28a799260314600cb8b`**（当前 main）；
     合并后 Echo CI `50262383142`、tests `50262383257` success；其最终 head `525098b` 的 22 项检查全部通过。不要再写 PR #11 待审阅。
-- **当前待审阅（接手后下一优先级 P2-07）**：分支 **`fix/owned-list-pagination`** → **[PR #12](https://github.com/buttertoast929/author-personal-paper/pull/12)**
-  `fix: 我的内容管理列表分页加载全部记录`。基于 main `cea104c`；**OPEN、未合并、未发 Release/标签**。
-  四个“我的内容”视图不再固定只取第一页 50/100 条；新增 `api/pagination.ts::fetchAllPages` 按 `total/limit/offset`
-  读取全部分页（空页/到 total/安全页数上限停止）与 7 项前端回归；前端 **13 文件 46 passed**、build/audit 通过。
-  PR 初始代码 head 的 CI 与文档同步后的最终 head 以 PR #12 最新检查为准。
+- **P2-07 分页修复 PR #12 已合并**：mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI success。四个“我的内容”视图已读取全部页
+  （`api/pagination.ts::fetchAllPages`，7 项前端回归）；当前分支不再以旧“PR #12 待审阅”为准。
 - **Issue / Milestone**：阶段 4 Issue [#8](https://github.com/buttertoast929/author-personal-paper/issues/8)；
   Milestone #4 `Echo Mechanism v0.4.0`；旧 Issue #6/Milestone #3 保留。
 - **当前版本/数据**：`v0.4.0`；迁移 `0004_archive_import`，19 张业务表；OpenAPI 35 paths / 43 ops。
 - **交付**：[测试与修复报告](测试与修复报告.md)（逐项证据、修复内容、验证命令、实际结果、未解决项）；
-  接管更新已写入报告顶部。上次全量测试：后端 **81**（Python3.11/3.12）、前端 **46**（13 files）、预处理 **5**。
+  接管更新已写入报告顶部。上次全量测试：后端 **84**（本次全新 Python3.11 venv 实跑）、前端 **46**（13 files）、预处理 **5**（此前结果）。
 
 ## 2. 本轮（独立质量审计）做了什么
 

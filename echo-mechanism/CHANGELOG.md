@@ -4,6 +4,18 @@
 
 ## [未发布]
 
+### Windows 全新安装可复现性（PR #14，待审阅）
+
+- 修复全新 Python 3.11 venv 自带 pip 22.3.1 在 Windows 中文 GBK(cp936) 下读取 `backend/requirements.lock` 中文注释时的
+  `UnicodeDecodeError`：锁文件说明注释改 ASCII，37 个 `name==version` 锁定行与版本完全未变、无 BOM。
+- `scripts/setup_windows.py::run()` 为所有子进程在环境副本中补默认 `PYTHONUTF8=1`；6 个 Windows 入口保留 `setlocal` 内局部
+  `set "PYTHONUTF8=1"`（不改系统 PATH/代码页/注册表）；失败返回非零且不会显示完成。
+- 新增 3 项后端回归（81→84）：锁文件 ASCII+37 pin、入口顺序+无 setx、setup 子进程 UTF-8 且不修改父环境。
+- 实跑（Windows 11 中文版 x64，Python 3.11.3/3.6 并存，Node 26.15.1/npm 12.2.3）：全新 venv 升级 pip 26.3.1 安装 37 包、
+  空库迁移 0004、后端 **84 passed**、前端 **13 files 46 passed**、build/audit 通过；全新英文、含中文+空格目录真实 `setup_windows.bat`
+  和 `start_windows.bat` 均 exit0/健康200/代理200；重复 setup 后 DB SHA 不变、`.env` 保留；缺失锁文件故障时 exit1 无误报成功。
+- 详见 [19-Windows全新安装复验报告](docs/19-Windows全新安装复验报告.md)。仅证明本机/本轮范围；第二台干净 Windows PC/VM、Win10、ARM64、
+  无预装 Python/Node 环境、离线/代理等仍未验证。
 ### 我的内容管理列表分页（PR #12，已合并）
 
 - 修复 P2-07：`MyOriginsView`、`AuthorizationsView`、`MyEchoesView`、`CapsulesView` 不再固定只取第一页 50/100 条，
@@ -13,10 +25,13 @@
   README/ROADMAP/docs 12/13/HANDOFF 的旧“PR #11 待审阅”同步纠正。
   PR #12 随后已由项目所有者合并：mergedAt 2026-12-18T09:19:10Z，merge `ad850691`；合并后 main CI success。
 
-### 独立项目验收（暂停新增功能）
+### 独立项目验收（PR #13，已合并）
 
-- 新增 docs/14–18 用户要求的验收文档；核实后端 81 passed、全新前端副本 46 passed/build/audit、空库迁移与临时前后端健康连接通过。
-- **本次验收新发现 P1**：全新 Python venv 在 Windows 默认编码按 README 直接安装 `requirements.lock` 会 UnicodeDecodeError（中文注释）；全新 venv 安装未完成，不能宣称新装通过。下一步先修安装可复现性，暂停新功能。
+- 按所有者要求暂停新增功能后新增 docs/14–18 验收文档（项目全面验收报告、40 项实际功能清单、技术债务、正式运行前清单、下一阶段计划）。
+- 验收实测：当时后端 81 passed、全新前端副本 46 passed/build/audit、空库迁移与临时前后端健康连接通过；40 项等权 A=27/B=6/C=1/G=6；
+  场景五（档案→校对/授权→关联原声→他人回声）不通过；没有做新一轮完整浏览器自动化，证据口径见报告。
+- **当时新发现 P1**：全新 Python venv 在 Windows 默认编码直接安装 `requirements.lock` 会 UnicodeDecodeError（中文注释）。
+  已在 PR #14 修复并复验（见上）；原验收结论保留为历史；PR #13 由所有者合并（merge `6ee7beb`）。
 
 ### 独立质量审计修复（PR #11，已合并）
 
