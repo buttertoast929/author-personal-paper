@@ -26,17 +26,17 @@
   （mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；合并后 main CI success）。
   PR #12（P2-07 分页）、PR #13（独立验收文档）、PR #14（Windows 全新安装修复）、PR #15（成员邀请隐私修复）、
   PR #16/#17/#18（H1-A/H1-B/H1-C）、档案闭环 M1 [PR #19](https://github.com/buttertoast929/author-personal-paper/pull/19)
-  与 M2 [PR #20](https://github.com/buttertoast929/author-personal-paper/pull/20) 已由所有者合并到 main `b55a7cf`。
-  **当前待审阅的是**档案闭环第三里程碑 [PR #21](https://github.com/buttertoast929/author-personal-paper/pull/21)
-  （分支 `feature/archive-governance-m3`：独立审核与 8 项授权登记，迁移 0008），未合并、未发标签/Release；
-  架构审查/总体 M1–M4 计划见 docs/20；M4（转原声/关联/撤回传播/公开出口）未实施。审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
+  M2 [PR #20](https://github.com/buttertoast929/author-personal-paper/pull/20) 与 M3 [PR #21](https://github.com/buttertoast929/author-personal-paper/pull/21) 已由所有者合并到 main `fa279d9`。
+  **当前待审阅的是**档案闭环第四里程碑 [PR #22](https://github.com/buttertoast929/author-personal-paper/pull/22)
+  （分支 `feature/archive-origin-m4`：原声生成/关联已有原声与公开撤回传播，迁移 0009），未合并、未发标签/Release；
+  M4 已实现条目→原声闭环；附件上传/下载/通知/解除关联删除等仍未实施。审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
 - 后端：Python 3.11–3.14（本机 3.11/3.12 实测，CI 3.11–3.14）、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、
   授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台、回声池/标签/推荐权重、
   独立档案导入（预览/确认/受保护图片/OCR 两版本/失败记录/去重）、管理员 OCR 人工校对工作台与版本历史（M1 已合并）、
   漂流本/内容条目/多页多分区来源工作台（M2 已合并）、独立档案审核与 8 项授权登记/撤回（M3 待审阅）；
-  当前迁移 `0008_archive_governance`（28 张业务表；PR #21 待审阅，尚未对真实本地库执行该迁移）。
+  当前迁移 `0009_archive_origin_links`（29 张业务表；PR #22 待审阅，尚未对真实本地库执行该迁移）。
 - 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态 + 登录注册/原声/回声/胶囊/授权/后台/
   设置/回声池/推荐规则等真实页面，路由守卫；API 客户端带 Cookie 与 CSRF。
 - 阶段 3 已实现：回声池推荐/随机/最新最早、尚无公开回声、历史年份/标签/公开时间筛选、历史上的今天、近期浏览去重、
