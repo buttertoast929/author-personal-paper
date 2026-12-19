@@ -39,6 +39,7 @@ from app.db.enums import (
     ArchiveAuthorizationStatus,
     ArchiveEntryType,
     ArchiveFileRole,
+    ArchiveOriginLinkRelation,
     ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
     ArchiveReviewDecision,
@@ -1492,6 +1493,46 @@ class ArchiveAuthorizationEvent(Base):
         ),
         Index("ix_archive_authorization_events_auth", "authorization_id"),
         Index("ix_archive_authorization_events_created", "created_at"),
+    )
+
+
+class ArchiveEntryOriginLink(Base):
+    """M4 条目→原声关联：一页一条最多一条；保存生成/关联时的来源与授权快照。"""
+
+    __tablename__ = "archive_entry_origin_links"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    entry_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_entries.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    origin_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("origins.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    relation_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    authorization_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_authorizations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    linked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    provenance_snapshot: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        CheckConstraint(
+            f"relation_type IN ({values_for(ArchiveOriginLinkRelation)})",
+            name="relation_type_valid",
+        ),
+        UniqueConstraint("entry_id", name="uq_archive_entry_origin_links_entry"),
+        UniqueConstraint("origin_id", name="uq_archive_entry_origin_links_origin"),
+        Index("ix_archive_entry_origin_links_entry", "entry_id"),
+        Index("ix_archive_entry_origin_links_origin", "origin_id"),
     )
 
 

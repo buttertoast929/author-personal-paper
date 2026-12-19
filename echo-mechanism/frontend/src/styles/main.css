@@ -5713,3 +5713,115 @@ main {
     position: static;
   }
 }
+
+/* M4：档案条目→原声生成预览与关联已有原声。 */
+.archive-origin-preview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.archive-origin-preview-grid > .form-card {
+  min-width: 0;
+}
+
+.archive-origin-preview-grid h2 {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+
+.archive-origin-body {
+  max-height: 360px;
+  overflow: auto;
+  margin: 8px 0 14px;
+}
+
+.archive-origin-preview-grid .notice p {
+  margin: 4px 0;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.archive-origin-blockers,
+.archive-origin-warnings {
+  display: grid;
+  margin: 10px 0;
+  padding: 11px 14px 11px 30px;
+  gap: 4px;
+  border: 1px solid #e4c7c0;
+  border-radius: var(--radius-sm);
+  color: var(--error);
+  background: var(--error-pale);
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.archive-origin-warnings {
+  border-color: #e3d5bc;
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+
+.archive-origin-linked-card {
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.archive-origin-linked-card h3 {
+  margin: 4px 0 8px;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+}
+
+.archive-origin-snapshot-sources {
+  margin: 8px 0 10px;
+  padding-left: 20px;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.9;
+}
+
+.archive-origin-generate-form {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.archive-origin-generate-form h3,
+.archive-origin-link-form h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+}
+
+.archive-origin-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.8;
+  cursor: pointer;
+}
+
+.archive-origin-checkbox input {
+  margin-top: 0.35em;
+  accent-color: var(--green);
+}
+
+.archive-origin-link-form {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 980px) {
+  .archive-origin-preview-grid {
+    grid-template-columns: 1fr;
+  }
+}

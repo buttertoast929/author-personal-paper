@@ -43,6 +43,7 @@ CORE_TABLES = {
     "archive_reviews",
     "archive_authorizations",
     "archive_authorization_events",
+    "archive_entry_origin_links",
 }
 
 

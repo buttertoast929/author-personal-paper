@@ -284,6 +284,10 @@ def refresh_expired_authorizations(session: Session) -> None:
         )
         changed = True
     if changed:
+        from app.services.access import materialize_publications
+
+        session.flush()
+        materialize_publications(session, now)
         session.commit()
 
 
@@ -430,6 +434,10 @@ def create_authorization(
         )
     )
     target.authorization_status = _coarse_target_status(status_value)
+    session.flush()
+    from app.services.access import materialize_publications
+
+    materialize_publications(session, utc_now())
     log_audit(
         session,
         actor_user_id=actor.id,
@@ -496,6 +504,10 @@ def revoke_authorization(
     )
     target = _get_target(session, original.target_type, _target_id(original))
     target.authorization_status = "revoked"
+    session.flush()
+    from app.services.access import materialize_publications
+
+    materialize_publications(session, utc_now())
     log_audit(
         session,
         actor_user_id=actor.id,

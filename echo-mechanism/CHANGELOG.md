@@ -4,7 +4,28 @@
 
 ## [未发布]
 
-### 档案闭环 M3：独立档案审核与 8 项授权登记（PR #21，待审阅）
+### 档案闭环 M4：原声生成、关联已有原声与撤回传播（PR #22，待审阅）
+
+- 新迁移 `0009_archive_origin_links`（28→**29 张业务表**）：`archive_entry_origin_links`（entry/origin 各自 UNIQUE、generated/linked、
+  authorization_id、linked_by、`provenance_snapshot` JSON、created_at）；无回填/不改旧表。
+- 新管理员 API：`GET .../entries/{id}/origin-preview`（阻塞/警告/正文/最新授权/当前关联）、`POST .../generate-origin`（私有待审核原声草稿+快照）、
+  `POST .../link-origin`（关联已有原声不重复）、`GET /origin-links`、`GET /origin-candidates`；写需 CSRF+`archive:origin` 限流。
+- 前置门槛：条目审核 approved + 最新档案授权有效且 `generate_origin=true`；生成原声固定 private/pending/missing，作者为当前管理员，支持匿名署名；
+  关联已有原声不改其内容/作者，防重复一对一；公开关联还需条目 `public_display=true`。
+- 统一公开闸门接入 `publicly_visible_origin`：有关联的原声必须条目仍 approved 且最新档案授权有效含 `public_display`，且保留原声自身审核/授权/计划公开条件；
+  撤回/到期物化清空 published_at，匿名404/公开列表/推荐/池同源隐藏；重新授权恢复。
+- 新页面 `/admin/archive/entries/:id/origin`「原声生成预览」：来源/正文/最新授权/阻塞原因、生成标题/匿名选项、关联已有原声候选、已关联卡片与来源/授权快照、去审核/授权/原声详情链接；
+  内容条目管理卡片新增入口；CSS/新类型。
+- 验证：后端 **105 passed / 81.20s**（M3 102 + `test_archive_origins.py` 3 项：预览阻塞/生成与快照；关联已有原声防重/公开原声需 public_display；
+  公开闸门与撤回/到期传播）；Ruff 通过（101 files formatted）。前端 **20 files / 67 passed**（新增 `ArchiveOriginPreviewView.spec.ts` 2 项），构建 **93 modules / 913ms**。
+  OpenAPI **57 paths / 72 operations**；迁移29表/metadata compare/升降级通过。
+- 无头 Edge 实际演示：补登记第4版部分授权（公开展示/生成原声/他人回应/随机推荐）→预览可生成→生成“虚构档案来信 · 原声草稿”
+  `/origins/bd94b409-364c-4e40-90e2-8debec8ab11d`；快照三来源校对第4/4/1版；私有/待审核/未授权。实际模拟公开后匿名200；
+  通过 API 撤回档案授权→真正无Cookie匿名404、published_at清空、gate false；重新授权（最终v8）→匿名200恢复。375–1920px/683等效200%无溢出；3张 M4 截图。
+- 文档 docs/30 操作手册、31 实际测试报告、32 迁移0009说明；更新 docs/05/06/07/20、README、HANDOFF、AGENTS、CHANGELOG。
+- **M4 完成待审阅、未合并。** 未做通用附件上传/下载、通知、解除关联/删除工作流；公开闸门未逐一强制 allow_echo/recommendation/download/external_ai。
+
+### 档案闭环 M3：独立档案审核与 8 项授权登记（PR #21，已合并）
 
 - 新迁移 `0008_archive_governance`：新增 `archive_reviews`、`archive_authorizations`、`archive_authorization_events`（25→**28 张业务表**）；
   不修改/回填旧表；不改原声 `moderation_records`/`authorizations`。

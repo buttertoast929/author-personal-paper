@@ -121,6 +121,7 @@ watch(
         <p class="archive-entry-card__excerpt">{{ entry.proofread_text || "（校对文字为空）" }}</p>
         <div class="action-row">
           <RouterLink class="button button--paper button--small" :to="{ name: 'archive-entry-edit', params: { id: entry.id } }">编辑条目与来源</RouterLink>
+          <RouterLink class="button button--primary button--small" :to="{ name: 'archive-entry-origin', params: { id: entry.id } }">原声生成预览 / 关联</RouterLink>
           <span class="field-hint">更新于 {{ formatDateTime(entry.updated_at) }}</span>
         </div>
       </article>

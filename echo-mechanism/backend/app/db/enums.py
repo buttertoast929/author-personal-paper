@@ -158,6 +158,11 @@ class ArchiveTargetType(StrEnum):
     ENTRY = "entry"
 
 
+class ArchiveOriginLinkRelation(StrEnum):
+    GENERATED = "generated"
+    LINKED = "linked"
+
+
 def values_for(enum_class: type[StrEnum]) -> str:
     """生成供 CHECK 约束使用的 SQL 字符串列表。"""
 

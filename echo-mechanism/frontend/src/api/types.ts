@@ -572,3 +572,77 @@ export interface ArchiveAuthorizationListResponse {
   limit: number;
   offset: number;
 }
+
+export interface ArchiveEntryOriginLink {
+  id: string;
+  entry_id: string;
+  entry_code: string;
+  origin_id: string;
+  origin_title: string;
+  origin_is_anonymous: boolean;
+  origin_visibility: string;
+  origin_moderation_status: string;
+  origin_authorization_status: string;
+  relation_type: "generated" | "linked";
+  authorization_id: string | null;
+  authorization_version_no: number | null;
+  linked_by: Author | null;
+  created_at: string;
+  provenance_snapshot: {
+    entry_code?: string;
+    collection_title?: string | null;
+    author_display_name?: string;
+    entry_review_status?: string;
+    sources?: {
+      ordinal: number;
+      archive_page_code: string | null;
+      region_ordinal: number | null;
+      proofread_version_no: number | null;
+    }[];
+    authorization?: {
+      version_no?: number;
+      status?: string;
+      basis_text?: string;
+      basis_reference?: string | null;
+      permissions?: Record<string, boolean>;
+    };
+  };
+}
+
+export interface ArchiveEntryOriginLinkListResponse {
+  items: ArchiveEntryOriginLink[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ArchiveOriginPreview {
+  entry_id: string;
+  linked: ArchiveEntryOriginLink | null;
+  eligible: boolean;
+  blockers: string[];
+  warnings: string[];
+  default_title: string;
+  default_body: string;
+  default_is_anonymous: boolean;
+  review_status: string;
+  authorization: ArchiveAuthorization | null;
+}
+
+export interface ArchiveOriginCandidate {
+  id: string;
+  title: string;
+  is_anonymous: boolean;
+  visibility: string;
+  moderation_status: string;
+  authorization_status: string;
+  linked_to_entry: boolean;
+  created_at: string;
+}
+
+export interface ArchiveOriginCandidateListResponse {
+  items: ArchiveOriginCandidate[];
+  total: number;
+  limit: number;
+  offset: number;
+}
