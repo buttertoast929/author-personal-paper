@@ -12,6 +12,7 @@ const headerRef = ref<HTMLElement | null>(null);
 const mobileNavOpen = ref(false);
 const discoverOpen = ref(false);
 const accountOpen = ref(false);
+const demoLabel = (import.meta.env.VITE_DEMO_LABEL ?? "").trim();
 
 const loginTarget = computed(() =>
   route.name === "login" || route.name === "register"
@@ -96,6 +97,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="app-shell">
     <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <div v-if="demoLabel" class="demo-banner" role="status" aria-label="虚构演示环境提示">
+      <strong>演示环境 · 全部虚构</strong>
+      <span>{{ demoLabel }}</span>
+      <span>请勿输入真实个人信息或真实档案。</span>
+    </div>
 
     <header ref="headerRef" class="site-header">
       <div class="site-header__inner site-header__inner--wide">

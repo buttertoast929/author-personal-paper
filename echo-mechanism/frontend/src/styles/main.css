@@ -5825,3 +5825,22 @@ main {
     grid-template-columns: 1fr;
   }
 }
+/* 仅在 Alpha 独立体验启动器设置 VITE_DEMO_LABEL 时显示；正式环境不渲染此条。 */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem 0.9rem;
+  padding: 0.65rem 1rem;
+  background: #5b3b27;
+  color: #fff8ec;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.demo-banner strong {
+  color: #ffd994;
+  letter-spacing: 0.04em;
+}
