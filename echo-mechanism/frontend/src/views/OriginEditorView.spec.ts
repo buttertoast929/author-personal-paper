@@ -173,4 +173,61 @@ describe("原声编辑页", () => {
     mounted.app.unmount();
     mounted.host.remove();
   });
+
+  it("新建原声提供舒适书写区、字数统计、保存前预览，并在离开未保存内容时提醒", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/me")) return responseStub(session);
+        throw new Error(`unexpected ${url}`);
+      }),
+    );
+    const mounted = await mountAt("/origins/new");
+    const { host, router } = mounted;
+    await vi.waitFor(() => expect(host.querySelector("#origin-body")).not.toBeNull());
+
+    const body = host.querySelector<HTMLTextAreaElement>("#origin-body");
+    const title = host.querySelector<HTMLInputElement>("#origin-title");
+    if (!title || !body) throw new Error("editor fields missing");
+    expect(body.classList.contains("editor-body")).toBe(true);
+    expect(body.rows).toBe(14);
+    const moreSettings = host.querySelector<HTMLDetailsElement>("details.editor-more");
+    expect(moreSettings?.open).toBe(false);
+    expect(host.querySelector(".editor-body-foot")?.textContent).toContain("已写 0 字");
+    expect(host.querySelector<HTMLSelectElement>("#origin-visibility")?.value).toBe("private");
+
+    title.value = "写给未来的话";
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+    body.value = "写给未来的话";
+    body.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    expect(host.querySelector(".editor-body-foot")?.textContent).toContain("已写 6 字");
+    expect(host.textContent).toContain("有尚未保存的修改");
+
+    const previewButton = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.textContent?.trim() === "预览这封信",
+    );
+    if (!previewButton) throw new Error("preview button missing");
+    previewButton.click();
+    await nextTick();
+    const preview = host.querySelector(".editor-preview");
+    expect(preview).not.toBeNull();
+    expect(preview?.textContent).toContain("写给未来的话");
+    expect(preview?.textContent).toContain("时间不详");
+    expect(preview?.textContent).toContain("私有");
+    expect(preview?.textContent).toContain("这只是保存前的预览");
+
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await router.push("/origins");
+    expect(confirm).toHaveBeenCalledWith("这封信还有未保存的修改。确定要离开吗？");
+    expect(router.currentRoute.value.path).toBe("/origins/new");
+
+    mounted.app.unmount();
+    mounted.host.remove();
+  });
 });

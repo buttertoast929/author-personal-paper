@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 
 import App from "@/App.vue";
-import type { AdminOverview, DiscoveryRules, DiscoveryWeights, User } from "@/api/types";
+import type { AdminOverview, DiscoveryRules, DiscoveryWeights, OriginDetail, User } from "@/api/types";
 import { installAuthGuard, routes } from "@/router";
 
 const weights: DiscoveryWeights = {
@@ -126,6 +126,14 @@ describe("阶段 3 管理配置与主题偏好", () => {
     const mounted = await mountAt("/admin");
     const { host } = mounted;
     await vi.waitFor(() => expect(host.querySelector("#pool-weight-unanswered")).not.toBeNull());
+    expect(host.textContent).toContain("今天先看这三件事");
+    expect(host.querySelector(".admin-ops-grid")?.textContent).toContain("北秋档案批量导入");
+    expect(host.querySelector(".admin-ops-grid")?.textContent).toContain("待审核原声");
+    expect(host.querySelector(".admin-ops-grid")?.textContent).toContain("待审核回声");
+    const weightsDetails = host.querySelector<HTMLDetailsElement>("#admin-weights");
+    expect(weightsDetails?.open).toBe(false);
+    if (weightsDetails) weightsDetails.open = true;
+    await nextTick();
 
     const unanswered = host.querySelector<HTMLInputElement>("#pool-weight-unanswered");
     const anniversary = host.querySelector<HTMLInputElement>("#pool-weight-anniversary");
@@ -205,6 +213,86 @@ describe("阶段 3 管理配置与主题偏好", () => {
     expect(call).toBeTruthy();
     expect(JSON.parse(String(call?.[1]?.body)).tags).toEqual(["旧信", "新声"]);
     expect(call?.[1]?.headers).toMatchObject({ "X-CSRF-Token": "csrf-reader" });
+    mounted.app.unmount();
+    mounted.host.remove();
+  });
+
+  it("管理后台优先展示待审核与档案导入，折叠低频权重，并在审核成功后记录本次处理", async () => {
+    const pendingOrigin: OriginDetail = {
+      id: "origin-pending",
+      title: "待审核的虚构原声",
+      excerpt: "待审核的虚构摘要",
+      body: "这是一段等待审核的虚构正文。",
+      source_type: "user_text",
+      is_anonymous: false,
+      author: { display_name: "虚构作者", username: "pending_author" },
+      content_time: { precision: "unknown", year: null, month: null, day: null },
+      publish_at: null,
+      published_at: null,
+      created_at: "2026-12-19T08:00:00Z",
+      echo_count: 0,
+      tags: [],
+      digitized_at: null,
+      is_owner: false,
+      can_manage: false,
+      management: null,
+    };
+    const overviewWithPending: AdminOverview = {
+      users: [baseUser],
+      pending_origins: [pendingOrigin],
+      pending_echoes: [],
+      total_users: 1,
+      total_origins: 1,
+      total_echoes: 0,
+    };
+    const overviewAfterReview: AdminOverview = {
+      ...overviewWithPending,
+      pending_origins: [],
+    };
+    let reviewed = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/me")) {
+        return responseStub({ user: baseUser, csrf_token: "csrf-admin" });
+      }
+      if (url.endsWith("/api/v1/admin/overview")) {
+        return responseStub(reviewed ? overviewAfterReview : overviewWithPending);
+      }
+      if (url.endsWith("/api/v1/pool/rules")) return responseStub(rules);
+      if (url.endsWith("/api/v1/admin/origins/origin-pending/moderation") && init?.method === "POST") {
+        reviewed = true;
+        return responseStub(pendingOrigin);
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const mounted = await mountAt("/admin");
+    const { host } = mounted;
+    await vi.waitFor(() => expect(host.textContent).toContain("待审核的虚构原声"));
+    expect(host.textContent).toContain("今天先看这三件事");
+    expect(host.querySelector(".admin-ops-grid")?.textContent).toContain("待审核原声");
+    expect(host.querySelector(".admin-ops-grid")?.textContent).toContain("北秋档案批量导入");
+    expect(host.textContent).toContain("待处理提醒");
+    expect(host.textContent).toContain("还有 1 条原声、0 条回声等待审核");
+    expect(host.querySelector<HTMLDetailsElement>("#admin-weights")?.open).toBe(false);
+    expect(host.textContent).toContain("这次打开页面后还没有处理记录");
+
+    const approve = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.textContent?.trim() === "通过审核",
+    );
+    if (!approve) throw new Error("approve button missing");
+    approve.click();
+    await vi.waitFor(() =>
+      expect(host.textContent).toContain("《待审核的虚构原声》已记录审核结果：审核通过。"),
+    );
+    await vi.waitFor(() => expect(host.querySelector(".admin-recent-list")).not.toBeNull());
+    expect(host.querySelector(".admin-recent-list")?.textContent).toContain("《待审核的虚构原声》已记录审核结果：审核通过。");
+    expect(host.textContent).toContain("目前没有待审核内容");
+    const call = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input).endsWith("/api/v1/admin/origins/origin-pending/moderation") && init?.method === "POST",
+    );
+    expect(call?.[1]?.headers).toMatchObject({ "X-CSRF-Token": "csrf-admin" });
     mounted.app.unmount();
     mounted.host.remove();
   });
