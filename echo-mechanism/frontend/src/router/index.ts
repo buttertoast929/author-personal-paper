@@ -130,6 +130,42 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: "档案批量导入", requiresAuth: true, adminOnly: true },
   },
   {
+    path: "/admin/archive/library",
+    name: "archive-library",
+    component: () => import("@/views/ArchiveLibraryView.vue"),
+    meta: { title: "档案工作台", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/collections/:id",
+    name: "archive-collection-detail",
+    component: () => import("@/views/ArchiveCollectionDetailView.vue"),
+    meta: { title: "漂流本详情", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/pages/:id/browse",
+    name: "archive-page-browser",
+    component: () => import("@/views/ArchivePageBrowserView.vue"),
+    meta: { title: "档案页面浏览器", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/entries",
+    name: "archive-entry-list",
+    component: () => import("@/views/ArchiveEntryListView.vue"),
+    meta: { title: "内容条目管理", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/entries/new",
+    name: "archive-entry-new",
+    component: () => import("@/views/ArchiveEntryEditorView.vue"),
+    meta: { title: "新建内容条目", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/entries/:id/edit",
+    name: "archive-entry-edit",
+    component: () => import("@/views/ArchiveEntryEditorView.vue"),
+    meta: { title: "编辑内容条目", requiresAuth: true, adminOnly: true },
+  },
+  {
     path: "/admin/archive/pages/:id",
     name: "archive-page-detail",
     component: () => import("@/views/ArchivePageDetailView.vue"),

@@ -116,6 +116,18 @@ class ArchiveProofreadRevisionStatus(StrEnum):
     SUBMITTED = "submitted"
 
 
+class ArchiveEntryType(StrEnum):
+    """M2 档案内容条目的内容类型。"""
+
+    HANDWRITTEN_NOTE = "handwritten_note"
+    LONG_TEXT = "long_text"
+    LETTER = "letter"
+    DRAWING = "drawing"
+    PHOTO_CAPTION = "photo_caption"
+    MIXED = "mixed"
+    OTHER = "other"
+
+
 def values_for(enum_class: type[StrEnum]) -> str:
     """生成供 CHECK 约束使用的 SQL 字符串列表。"""
 

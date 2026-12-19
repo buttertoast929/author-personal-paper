@@ -173,6 +173,10 @@ onMounted(load);
       </div>
     </header>
 
+    <div class="action-row">
+      <RouterLink class="button button--primary button--small" :to="{ name: 'archive-library' }">档案工作台：漂流本与内容条目</RouterLink>
+    </div>
+
     <p v-if="message" class="form-message form-message--success" role="status">{{ message }}</p>
     <p v-if="error" class="form-message form-message--error" role="alert">{{ error }}</p>
     <p v-if="loading" class="loading-line" role="status">正在整理待审核队列……</p>

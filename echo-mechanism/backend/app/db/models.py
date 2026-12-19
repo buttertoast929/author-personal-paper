@@ -35,6 +35,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.enums import (
+    ArchiveEntryType,
     ArchiveFileRole,
     ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
@@ -1153,6 +1154,180 @@ class ArchiveProofreadRevision(Base):
             name="restored_only_submitted",
         ),
         Index("ix_archive_proofread_revisions_page", "archive_page_id"),
+    )
+
+
+class ArchiveCollection(Base):
+    """M2 业务漂流本；与导入批次分开，页面通过关联表归入一本漂流本。"""
+
+    __tablename__ = "archive_collections"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+    updated_at: Mapped[datetime] = _updated_at_column()
+
+    __table_args__ = (
+        CheckConstraint("length(trim(title)) > 0", name="title_not_empty"),
+        CheckConstraint("length(title) <= 200", name="title_length"),
+        Index("ix_archive_collections_created", "created_at"),
+    )
+
+
+class ArchiveCollectionPage(Base):
+    """漂流本→档案页关联；一个档案页至多属于一本业务漂流本。"""
+
+    __tablename__ = "archive_collection_pages"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    collection_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_collections.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    archive_page_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("archive_page_id", name="uq_archive_collection_pages_page"),
+        Index("ix_archive_collection_pages_collection", "collection_id"),
+    )
+
+
+class ArchiveEntry(Base):
+    """M2 内容条目：不是页面本身，可来源多页/多分区；审核与授权独立状态。"""
+
+    __tablename__ = "archive_entries"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    entry_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    collection_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_collections.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    entry_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    author_display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    author_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    historical_time_precision: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default=TimePrecision.UNKNOWN.value,
+        server_default=TimePrecision.UNKNOWN.value,
+    )
+    historical_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    historical_month: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    historical_day: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    raw_text: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )
+    proofread_text: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    usage_scope: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    review_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=ModerationStatus.PENDING.value,
+        server_default=ModerationStatus.PENDING.value,
+    )
+    authorization_status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=AuthorizationStatus.MISSING.value,
+        server_default=AuthorizationStatus.MISSING.value,
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+    updated_at: Mapped[datetime] = _updated_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("entry_code", name="uq_archive_entries_entry_code"),
+        CheckConstraint("length(trim(entry_code)) > 0", name="entry_code_not_empty"),
+        CheckConstraint("length(entry_code) <= 64", name="entry_code_length"),
+        CheckConstraint(
+            "length(trim(author_display_name)) > 0", name="author_not_empty"
+        ),
+        CheckConstraint("length(author_display_name) <= 200", name="author_length"),
+        CheckConstraint(
+            f"entry_type IN ({values_for(ArchiveEntryType)})", name="entry_type_valid"
+        ),
+        CheckConstraint(
+            f"review_status IN ({values_for(ModerationStatus)})",
+            name="review_status_valid",
+        ),
+        CheckConstraint(
+            f"authorization_status IN ({values_for(AuthorizationStatus)})",
+            name="authorization_status_valid",
+        ),
+        CheckConstraint(
+            "(historical_time_precision = 'unknown' AND historical_year IS NULL "
+            "AND historical_month IS NULL AND historical_day IS NULL) "
+            "OR (historical_time_precision = 'year' AND historical_year IS NOT NULL "
+            "AND historical_year BETWEEN 1 AND 9999 AND historical_month IS NULL "
+            "AND historical_day IS NULL) "
+            "OR (historical_time_precision = 'month' AND historical_year IS NOT NULL "
+            "AND historical_year BETWEEN 1 AND 9999 AND historical_month IS NOT NULL "
+            "AND historical_month BETWEEN 1 AND 12 AND historical_day IS NULL) "
+            "OR (historical_time_precision = 'day' AND historical_year IS NOT NULL "
+            "AND historical_year BETWEEN 1 AND 9999 AND historical_month IS NOT NULL "
+            "AND historical_month BETWEEN 1 AND 12 AND historical_day IS NOT NULL "
+            "AND historical_day BETWEEN 1 AND 31)",
+            name="historical_time_consistent",
+        ),
+        Index("ix_archive_entries_collection", "collection_id"),
+        Index("ix_archive_entries_author_user", "author_user_id"),
+    )
+
+
+class ArchiveEntrySource(Base):
+    """条目来源：多页、多分区、可保留当时采用的正式校对版本。"""
+
+    __tablename__ = "archive_entry_sources"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    entry_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_entries.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    ordinal: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+    archive_page_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    region_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_files.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    proofread_revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_proofread_revisions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        CheckConstraint("ordinal >= 1", name="ordinal_positive"),
+        Index("ix_archive_entry_sources_entry", "entry_id"),
+        Index("ix_archive_entry_sources_page", "archive_page_id"),
     )
 
 
