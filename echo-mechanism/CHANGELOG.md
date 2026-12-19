@@ -4,7 +4,30 @@
 
 ## [未发布]
 
-### 档案闭环 M2：漂流本、内容条目与多页/多分区来源（PR #20，待审阅）
+### 档案闭环 M3：独立档案审核与 8 项授权登记（PR #21，待审阅）
+
+- 新迁移 `0008_archive_governance`：新增 `archive_reviews`、`archive_authorizations`、`archive_authorization_events`（25→**28 张业务表**）；
+  不修改/回填旧表；不改原声 `moderation_records`/`authorizations`。
+- 独立档案审核：`GET/POST /api/v1/admin/archive/reviews`；决定 approved/rejected/changes_requested，append-only；拒绝/需修改必须填写说明；
+  同步目标 review_status，不触碰授权/可见性/原声；任何管理员操作仍需 CSRF/限流。
+- 独立授权：`GET/POST /api/v1/admin/archive/authorizations`、`POST .../authorizations/{id}/revoke`；8 项布尔权限
+  digital_save/internal_view/public_display/generate_origin/allow_echo/allow_recommendation/allow_download/external_ai；
+  必填依据说明、可选凭证编号/到期时间；追加版本号，全 8 项=granted、部分=partially_granted、待确认/已拒绝必须无权限；
+  撤回只可撤回最新有效版本，追加 revoked 版本+事件且保留权限快照；到期读取时幂等转 expired 并记事件；审核状态始终独立；
+  粗粒度 authorization_status 仅镜像（rejected→missing），细粒度看授权版本；不写原声表/不公开/不调用外部 AI。
+- 新中文页面 `/admin/archive/reviews`（待审队列/显示全部、选目标、审核决定+说明、审核历史）与 `/admin/archive/authorizations`
+  （目标选择、8 项权限复选框、部分/全量提示、依据/凭证/到期、版本与依据列表、撤回原因/历史）；管理员后台顶部加入口；
+  旧 M1/M2 页面/接口/权限均保持。
+- 验证：后端 **102 passed / 77.02s**（M2 99 + 新增 `test_archive_governance.py` 3 项：审核独立/append-only/不授权；8项部分/全量/撤回/再授权/旧版本不可撤回；到期读取判定/过期不可撤回）；
+  Ruff 通过（96 files）；前端 **19 files / 65 passed**（新增 `ArchiveGovernanceViews.spec.ts` 2 项）；生产构建 **91 modules / 891ms**；
+  OpenAPI **52 paths / 67 operations**；迁移 28 表/metadata compare/升降级通过。
+- 实际无头 Edge 虚构演示：审核条目通过→历史1条、待审条目0；授权登记 3/8 项(数字化保存/内部查看/公开展示)→第1版部分授权；
+  撤回填原因→第2版已撤回（保留权限快照与撤回人/原因），审核仍通过；再登记 2/8→第3版部分授权；审计记录；授权页 8 宽度 375–1920/683 等效 200%无溢出；
+  演示库既有3条原声时间戳早于 M3 且数量未增（更正 docs/25 先前误称演示 `/origins` 为空的表述；自动化临时库仍为0）。6 张 M3 截图。
+- 文档新增 docs/27 操作手册、28 实际测试报告、29 迁移0008说明，更新 docs/05/06/07/12/13/20/25、README、CHANGELOG、HANDOFF、AGENTS。
+- **M3 完成待审阅、未合并；M4 公开/转原声/关联已有原声/撤回传播与全部出口权限判定未实施；已登记授权不会自动公开/生成原声。**
+
+### 档案闭环 M2：漂流本、内容条目与多页/多分区来源（PR #20，已合并）
 
 - 新迁移 `0007_archive_entries`：新增 `archive_collections`、`archive_collection_pages`、`archive_entries`、`archive_entry_sources` 四表（21→25 业务表）；
   不修改/回填旧表旧数据；既有页面先保持未归属，由管理员在 UI 新建漂流本后归入。业务漂流本独立于导入批次。
