@@ -179,6 +179,22 @@ def update_origin(
         content_changed |= data.body != origin.body
         origin.body = data.body
     if "source_type" in fields and data.source_type is not None:
+        if (
+            origin.source_type == "archive_import"
+            and data.source_type != origin.source_type
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="档案条目生成的原声来源由关联记录固定，不能在编辑中改成其他来源。",
+            )
+        if (
+            origin.source_type != "archive_import"
+            and data.source_type == "archive_import"
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="只有档案条目生成的原声可以使用档案来源类型。",
+            )
         content_changed |= data.source_type != origin.source_type
         origin.source_type = data.source_type
     if (

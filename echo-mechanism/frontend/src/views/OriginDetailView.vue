@@ -52,9 +52,14 @@ const originIsActive = computed(
   () => origin.value !== null && (!origin.value.management || origin.value.management.lifecycle_status === "active"),
 );
 const canReply = computed(() => auth.isAuthenticated && originIsActive.value);
-const sourceLabel = computed(() =>
-  origin.value?.source_type === "historical_message" ? "历史留言 / 旧信" : "此刻写下的文字",
-);
+const sourceLabel = computed(() => {
+  const labels: Record<string, string> = {
+    historical_message: "历史留言 / 旧信",
+    archive_import: "档案条目生成（保留来源）",
+    user_text: "此刻写下的文字",
+  };
+  return labels[origin.value?.source_type ?? ""] ?? "此刻写下的文字";
+});
 
 async function load(showLoading = true): Promise<void> {
   if (!originId.value) return;

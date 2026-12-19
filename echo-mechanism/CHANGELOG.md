@@ -4,7 +4,14 @@
 
 ## [未发布]
 
-### 档案闭环 M4：原声生成、关联已有原声与撤回传播（PR #22，待审阅）
+### R1.1 Alpha 验收收尾（`fix/alpha-acceptance-followup`，待审阅）
+- 修复 Alpha-L01：原声关联卡不再把原声自身 coarse granted 显示成档案“全部 8 项”授权；新增 `originAuthorizationCoarseLabel` 与带 permissions 的 `archiveAuthorizationStatusLabel`，按真实权限计数/范围显示；新增授权标签回归测试（未授权、仅公开展示、部分、完整、撤回、两模型不同范围）和原声预览视图回归测试；未修改授权数据/后端权限。
+- 修复 Alpha-L02：新增 `CURRENT_STATUS.md` 当前版本入口；更新 README/AGENTS/CHANGELOG/docs12/docs13/HANDOFF 的合并状态与测试数量，历史验收报告保留原始日期/结论。
+- 修复 Alpha-L03：新增根目录 `pytest.ini` 将后端 pytest 与预处理 unittest 环境隔离；新增 `scripts/run_tests.py` 统一入口依次调用 backend pytest、preprocessing unittest、frontend test/build 并汇总失败；更新测试方案/README。实际：后端106、前端75、预处理5、构建通过，统一入口四套件 PASS。
+- 修复 R11-B01（浏览器验收发现的阻断 UI 编辑问题）：允许既有档案生成原声的 PATCH 保留 `archive_import` 来源，拒绝伪造/改写档案来源；编辑页锁定来源并正确显示“档案条目生成（保留来源）”；新增后端/前端回归。
+- 新增 R1.1 验收报告/浏览器完整验证记录/待决策规则/更新遗留清单；25/25 步完整浏览器正向 UI 业务验证通过（见 docs），补 19 张虚构截图及手机尺寸抽样检查。
+- 不新增数字书架/主动投递/AI 推荐等产品功能；数据库迁移仍为 0009 未新增/未修改。
+### 档案闭环 M4：原声生成、关联已有原声与撤回传播（PR #22，已合并）
 
 - 新迁移 `0009_archive_origin_links`（28→**29 张业务表**）：`archive_entry_origin_links`（entry/origin 各自 UNIQUE、generated/linked、
   authorization_id、linked_by、`provenance_snapshot` JSON、created_at）；无回填/不改旧表。

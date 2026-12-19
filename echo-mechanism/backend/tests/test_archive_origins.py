@@ -349,6 +349,7 @@ def test_revoking_or_expiring_archive_authorization_hides_linked_public_origin(
     client: TestClient, engine, tmp_path: Path
 ) -> None:
     admin, _fixture, _page_id, entry, auth_record = _approved_entry(client, tmp_path)
+    reader = register_account(client, "RevokeReader")
     generated = admin.post(
         f"/api/v1/admin/archive/entries/{entry['id']}/generate-origin",
         json={"title": "虚构公开闭环测试", "is_anonymous": False},
@@ -393,6 +394,15 @@ def test_revoking_or_expiring_archive_authorization_hides_linked_public_origin(
         assert publicly_visible_origin(db, origin) is False
     assert client.get(f"/api/v1/origins/{origin_id}").status_code == 404
     assert client.get("/api/v1/origins").json()["total"] == 0
+    assert reader.get(f"/api/v1/origins/{origin_id}").status_code == 404
+    assert reader.get(f"/api/v1/origins/{origin_id}/echoes").status_code == 404
+    admin_history = admin.get(
+        f"/api/v1/admin/archive/authorizations?target_type=entry&target_id={entry['id']}"
+    ).json()
+    assert admin_history["items"][0]["id"] == revoked.json()["id"]
+    assert admin_history["items"][0]["status"] == "revoked"
+    assert admin_history["items"][0]["revocation_reason"] == "虚构：权利人撤回档案授权"
+    assert admin.get(f"/api/v1/origins/{origin_id}").status_code == 200
 
     regrant = _auth(
         admin,
@@ -429,3 +439,40 @@ def test_revoking_or_expiring_archive_authorization_hides_linked_public_origin(
         assert publicly_visible_origin(db, origin) is False
         assert origin.published_at is None
     assert client.get(f"/api/v1/origins/{origin_id}").status_code == 404
+
+
+def test_generated_archive_origin_can_save_visibility_edit_without_falsifying_source(
+    client: TestClient, tmp_path: Path
+) -> None:
+    admin, _fixture, _page_id, entry, _auth_record = _approved_entry(client, tmp_path)
+    generated = admin.post(
+        f"/api/v1/admin/archive/entries/{entry['id']}/generate-origin",
+        json={"title": "虚构档案来源编辑回归", "is_anonymous": False},
+    )
+    assert generated.status_code == 201, generated.text
+    origin_id = generated.json()["origin_id"]
+    payload = {
+        "title": "虚构档案来源编辑回归",
+        "body": entry["proofread_text"],
+        "source_type": "archive_import",
+        "visibility": "public",
+        "is_anonymous": False,
+        "content_time_precision": "unknown",
+        "content_created_year": None,
+        "content_created_month": None,
+        "content_created_day": None,
+        "publish_at": None,
+        "tag_names": [],
+    }
+    saved = admin.patch(f"/api/v1/origins/{origin_id}", json=payload)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["management"]["visibility"] == "public"
+    # 已生成的档案来源不可在编辑表单里伪装成普通原声来源，也不可把普通来源伪装成档案来源。
+    forged = admin.patch(
+        f"/api/v1/origins/{origin_id}", json={**payload, "source_type": "user_text"}
+    )
+    assert forged.status_code == 409
+    assert (
+        admin.get(f"/api/v1/origins/{origin_id}").json()["source_type"]
+        == "archive_import"
+    )

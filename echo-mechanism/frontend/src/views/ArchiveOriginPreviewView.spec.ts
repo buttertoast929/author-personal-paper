@@ -107,4 +107,81 @@ describe("M4 原声生成预览视图", () => {
     expect(host.querySelector(".archive-origin-linked-card")?.textContent).toContain("关联已有原声");
     mounted.app.unmount(); mounted.host.remove();
   });
+
+  it("原声自身 coarse granted 不显示成档案全部 8 项授权（Alpha-L01 回归）", async () => {
+    const linkedWithOriginGrant: ArchiveEntryOriginLink = {
+      ...link,
+      origin_authorization_status: "granted",
+      origin_moderation_status: "approved",
+      origin_visibility: "public",
+    };
+    const partialPreview: ArchiveOriginPreview = {
+      ...preview,
+      linked: linkedWithOriginGrant,
+      eligible: false,
+      authorization: {
+        ...preview.authorization!,
+        status: "partially_granted",
+        permissions: {
+          digital_save: false,
+          internal_view: false,
+          public_display: true,
+          generate_origin: true,
+          allow_echo: false,
+          allow_recommendation: false,
+          allow_download: false,
+          external_ai: false,
+        },
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/admin/archive/entries/entry-1/origin-preview")) return responseStub(partialPreview);
+      const common = baseFetch(url);
+      if (common) return common;
+      throw new Error(`unexpected ${url} ${init?.method ?? ""}`);
+    }));
+    const mounted = await mountAt("/admin/archive/entries/entry-1/origin");
+    const { host } = mounted;
+    await vi.waitFor(() => expect(host.querySelector(".archive-origin-linked-card")).not.toBeNull());
+    const linkedText = host.querySelector(".archive-origin-linked-card")?.textContent ?? "";
+    expect(linkedText).toContain("原声授权：已登记原声授权，具体范围请查看原声详情");
+    expect(linkedText).not.toContain("全部 8 项");
+    expect(host.textContent).toContain("档案授权：部分授权（2/8 项）");
+    expect(host.textContent).toContain("原声自身授权与档案 8 项授权分别判断");
+    mounted.app.unmount(); mounted.host.remove();
+  });
+
+  it("档案授权撤回后关联卡明确档案公开闸门未满足，不把原声字段当成当前实际公开", async () => {
+    const revokedPreview: ArchiveOriginPreview = {
+      ...preview,
+      linked: {
+        ...link,
+        origin_visibility: "public",
+        origin_moderation_status: "approved",
+        origin_authorization_status: "granted",
+      },
+      eligible: false,
+      authorization: {
+        ...preview.authorization!,
+        status: "revoked",
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/admin/archive/entries/entry-1/origin-preview")) return responseStub(revokedPreview);
+      const common = baseFetch(url);
+      if (common) return common;
+      throw new Error(`unexpected ${url}`);
+    }));
+    const mounted = await mountAt("/admin/archive/entries/entry-1/origin");
+    const { host } = mounted;
+    await vi.waitFor(() => expect(host.querySelector(".archive-origin-linked-card")).not.toBeNull());
+    const linkedText = host.querySelector(".archive-origin-linked-card")?.textContent ?? "";
+    expect(linkedText).toContain("当前档案公开闸门：未满足（不会公开展示）");
+    expect(linkedText).toContain("上方三项是原声自身记录字段，不等于经档案闸门后的当前实际公开");
+    expect(linkedText).toContain("具体范围请查看原声详情");
+    expect(linkedText).not.toContain("全部 8 项");
+    mounted.app.unmount(); mounted.host.remove();
+  });
 });

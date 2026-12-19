@@ -15,6 +15,7 @@ import {
   archiveEntryTypeLabel,
   archiveAuthorizationStatusLabel,
   enabledArchivePermissions,
+  originAuthorizationCoarseLabel,
 } from "@/utils/archiveEntries";
 import {
   formatDateTime,
@@ -37,6 +38,17 @@ const isAnonymous = ref(true);
 const selectedOriginId = ref("");
 
 const eligible = computed(() => preview.value?.eligible === true && !preview.value.linked);
+const archiveGateMet = computed(() => {
+  const value = preview.value;
+  if (!value?.linked) return false;
+  const authorization = value.authorization;
+  return (
+    value.review_status === "approved" &&
+    authorization !== null &&
+    ["granted", "partially_granted"].includes(authorization.status) &&
+    authorization.permissions.public_display
+  );
+});
 const availableCandidates = computed(() =>
   candidates.value.filter((candidate) => !candidate.linked_to_entry),
 );
@@ -163,7 +175,7 @@ onMounted(load);
           <h2>{{ entry.entry_code }} · {{ archiveEntryTypeLabel(entry.entry_type) }}</h2>
           <div class="archive-entry-card__statuses">
             <span class="status-tag" :class="entry.review_status === 'approved' ? 'status-tag--ok' : 'status-tag--warm'">审核：{{ moderationLabel(entry.review_status) }}</span>
-            <span class="status-tag status-tag--neutral">授权：{{ preview.authorization ? archiveAuthorizationStatusLabel(preview.authorization.status) : "未登记" }}</span>
+            <span class="status-tag status-tag--neutral">档案授权：{{ preview.authorization ? archiveAuthorizationStatusLabel(preview.authorization.status, preview.authorization.permissions) : "未登记" }}</span>
           </div>
           <p class="field-hint">作者显示名：{{ entry.author_display_name }} · 历史时间：{{ formatHistoricalTime(entry.historical_date) }} · 所属漂流本：{{ entry.collection_title }}</p>
           <p class="field-hint">来源：{{ archiveEntrySourceLabel(entry) }}（{{ entry.sources.length }} 个来源记录）</p>
@@ -173,7 +185,7 @@ onMounted(load);
           <div class="notice">
             <strong>当前授权（用于生成前置校验）</strong>
             <template v-if="preview.authorization">
-              <p>第 {{ preview.authorization.version_no }} 版 · {{ archiveAuthorizationStatusLabel(preview.authorization.status) }}</p>
+              <p>第 {{ preview.authorization.version_no }} 版 · {{ archiveAuthorizationStatusLabel(preview.authorization.status, preview.authorization.permissions) }}</p>
               <p>依据：{{ preview.authorization.basis_text }}</p>
               <p v-if="preview.authorization.basis_reference">凭证/记录编号：{{ preview.authorization.basis_reference }}</p>
               <p>已登记权限：{{ enabledArchivePermissions(preview.authorization.permissions).join("、") || "未勾选任何权限" }}</p>
@@ -213,9 +225,13 @@ onMounted(load);
               <div class="archive-entry-card__statuses">
                 <span class="status-tag status-tag--neutral">原声可见性：{{ visibilityLabel(preview.linked.origin_visibility) }}</span>
                 <span class="status-tag status-tag--warm">原声审核：{{ moderationLabel(preview.linked.origin_moderation_status) }}</span>
-                <span class="status-tag status-tag--neutral">原声授权：{{ archiveAuthorizationStatusLabel(preview.linked.origin_authorization_status) }}</span>
+                <span class="status-tag status-tag--neutral">原声授权：{{ originAuthorizationCoarseLabel(preview.linked.origin_authorization_status) }}</span>
               </div>
-              <p class="field-hint">档案授权版本：第 {{ preview.linked.authorization_version_no ?? "—" }} 版 · 关联时来源/授权快照已保存。</p>
+              <p class="field-hint archive-origin-gate-status" role="status">
+                当前档案公开闸门：{{ archiveGateMet ? "满足（仅档案侧条件：条目审核通过且最新档案授权有效并勾选公开展示）" : "未满足（不会公开展示）" }}。
+                上方三项是原声自身记录字段，不等于经档案闸门后的当前实际公开；实际公开还需原声自身审核、授权、计划时间和生命周期全部满足，请到原声详情查看。
+              </p>
+              <p class="field-hint">档案授权版本：第 {{ preview.linked.authorization_version_no ?? "—" }} 版 · 关联时来源/授权快照已保存。原声自身授权与档案 8 项授权分别判断，不能互相推断。</p>
               <p v-if="preview.linked.provenance_snapshot.collection_title">漂流本：{{ preview.linked.provenance_snapshot.collection_title }}</p>
               <ul class="archive-origin-snapshot-sources">
                 <li v-for="(source, index) in preview.linked.provenance_snapshot.sources ?? []" :key="index">

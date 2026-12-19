@@ -58,17 +58,53 @@ export function emptyArchivePermissions(): ArchivePermissions {
   };
 }
 
-export function archiveAuthorizationStatusLabel(status: string): string {
+/**
+ * 档案 8 项授权的显示标签。
+ *
+ * granted 必须结合实际 permissions 显示，不能只凭 coarse 状态声称“全部 8 项”。
+ * 旧数据/调用方若没有提供细粒度权限，也只显示“已登记授权”，不推断具体范围。
+ */
+export function archiveAuthorizationStatusLabel(
+  status: string,
+  permissions?: ArchivePermissions,
+): string {
+  if (status === "granted") {
+    if (!permissions) return "已登记授权，具体范围请查看详情";
+    const enabledCount = enabledArchivePermissions(permissions).length;
+    if (enabledCount === 8) return "已授权（全部 8 项）";
+    if (enabledCount > 0) return `部分授权（${enabledCount}/8 项）`;
+    return "已登记授权，未勾选具体权限";
+  }
+  if (status === "partially_granted" && permissions) {
+    const enabledCount = enabledArchivePermissions(permissions).length;
+    if (enabledCount === 8) return "已授权（全部 8 项）";
+    if (enabledCount > 0) return `部分授权（${enabledCount}/8 项）`;
+    return "已登记授权，未勾选具体权限";
+  }
   const labels: Record<string, string> = {
     missing: "未登记授权",
     pending: "授权待确认",
-    granted: "已授权（全部 8 项）",
     partially_granted: "部分授权",
     rejected: "授权已拒绝",
     revoked: "已撤回",
     expired: "已过期",
   };
   return labels[status] ?? status;
+}
+
+/**
+ * 原声自身的粗粒度 authorization_status 与档案 8 项授权是两个模型。
+ * API 这里只提供 coarse 状态，不据此推断原声登记了哪些 scope。
+ */
+export function originAuthorizationCoarseLabel(status: string): string {
+  const labels: Record<string, string> = {
+    missing: "未登记原声授权",
+    pending: "原声授权待确认",
+    granted: "已登记原声授权，具体范围请查看原声详情",
+    revoked: "原声授权已撤回",
+    expired: "原声授权已过期",
+  };
+  return labels[status] ?? `原声授权状态：${status}`;
 }
 
 export function enabledArchivePermissions(
