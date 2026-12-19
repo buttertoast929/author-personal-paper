@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 
 import { apiRequest } from "@/api/client";
 import type {
@@ -24,6 +25,7 @@ import {
 type PoolMode = "recommended" | "random" | "latest" | "oldest";
 
 const auth = useAuthStore();
+const route = useRoute();
 const limit = 9;
 const page = ref(0);
 const seed = ref<string | null>(null);
@@ -35,13 +37,17 @@ const error = ref("");
 const metaError = ref("");
 const message = ref("");
 const clearingHistory = ref(false);
+function queryFlag(value: unknown): boolean {
+  return value === "1" || value === "true";
+}
+
 const filters = reactive({
   mode: "recommended" as PoolMode,
-  unanswered: false,
+  unanswered: queryFlag(route.query.unanswered),
   tag: "",
   year: "",
   range: "all",
-  today: false,
+  today: queryFlag(route.query.today),
 });
 
 const modeOptions: { value: PoolMode; label: string }[] = [
@@ -198,6 +204,19 @@ function scoreLabel(origin: PoolOrigin): string {
 onMounted(async () => {
   await Promise.all([load(), loadMeta()]);
 });
+
+watch(
+  () => [route.query.unanswered, route.query.today],
+  async () => {
+    filters.unanswered = queryFlag(route.query.unanswered);
+    filters.today = queryFlag(route.query.today);
+    if (filters.today) filters.mode = "recommended";
+    page.value = 0;
+    seed.value = null;
+    message.value = "";
+    await load();
+  },
+);
 </script>
 
 <template>

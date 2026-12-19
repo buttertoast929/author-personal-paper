@@ -281,4 +281,35 @@ describe("回声池与推荐规则页面", () => {
     expect(host.textContent).toContain("72 小时");
     unmount(mounted);
   });
+
+  it("顶部“发现”的等待回声/历史上的今天深链接会应用对应筛选", async () => {
+    const fetchMock = poolFetch((url) => {
+      if (url.includes("/api/v1/pool/on-this-day")) {
+        return responseStub(poolResponse({ reference_date: "2026-12-19" }));
+      }
+      if (url.includes("/api/v1/pool?")) return responseStub(poolResponse());
+      return undefined;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const mounted = await mountAt("/echo-pool?unanswered=1");
+    const { host } = mounted;
+    await vi.waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(([input]) => String(input).includes("/api/v1/pool?") && String(input).includes("unanswered=true")),
+      ).toBe(true);
+    });
+    expect(
+      host.querySelector<HTMLInputElement>(".pool-filter-card input[type=checkbox]")?.checked,
+    ).toBe(true);
+
+    await mounted.router.push("/echo-pool?today=1");
+    await flushPromises();
+    await vi.waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(([input]) => String(input).includes("/api/v1/pool/on-this-day")),
+      ).toBe(true);
+    });
+    expect(host.textContent).toContain("正在看历史上的今天");
+    unmount(mounted);
+  });
 });

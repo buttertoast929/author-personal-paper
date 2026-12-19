@@ -15,7 +15,10 @@ import {
   moderationLabel,
   visibilityLabel,
 } from "@/utils/format";
+import packageInfo from "../../package.json";
 
+const appVersion = packageInfo.version;
+const apiDocsUrl = import.meta.env.VITE_API_DOCS_URL ?? "http://127.0.0.1:8000/docs";
 const overview = ref<AdminOverview | null>(null);
 const loading = ref(true);
 const error = ref("");
@@ -154,6 +157,18 @@ onMounted(load);
       </RouterLink>
       <span class="muted-text">独立私有档案库：先只读预览 manifest 与预处理输出，再确认导入；不是公开原声。</span>
     </div>
+
+    <details class="admin-system-info">
+      <summary>系统信息与开发资料（仅管理员可见）</summary>
+      <div class="admin-system-info__body">
+        <p class="muted-text">
+          当前界面版本 v{{ appVersion }}。版本、开发阶段和接口资料只在管理员区域提供，普通用户页面用自然中文说明功能。
+        </p>
+        <a class="inline-link inline-link--small" :href="apiDocsUrl" target="_blank" rel="noopener noreferrer">
+          查看接口文档 <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </details>
 
     <p v-if="message" class="form-message form-message--success" role="status">{{ message }}</p>
     <p v-if="error" class="form-message form-message--error" role="alert">{{ error }}</p>

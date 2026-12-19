@@ -137,9 +137,10 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: "/roadmap",
+    alias: "/about",
     name: "roadmap",
     component: () => import("@/views/RoadmapView.vue"),
-    meta: { title: "项目蓝图" },
+    meta: { title: "关于回声" },
   },
   {
     path: "/:pathMatch(.*)*",
