@@ -15,7 +15,7 @@
 
 若其中记录与代码、Git 或测试结果不一致，先以可验证事实为准并在进度文档说明，不要沿用过期结论。
 
-## 当前基线（2026-12-18）
+## 当前基线（2026-12-19）
 
 - 当前版本：`v0.4.0`，阶段 0/1/2 已合并（阶段 2 PR #5 合并提交 `93ca29d`）；阶段 3 已由所有者确认合并
   （[PR #7](https://github.com/buttertoast929/author-personal-paper/pull/7)，2026-12-18T02:00:12Z，merge `62ee2fe`）；
@@ -24,14 +24,16 @@
   归档校对快照）均已由所有者合并；合并后 main CI success。
   独立质量审计修复 [PR #11](https://github.com/buttertoast929/author-personal-paper/pull/11) 已由所有者合并
   （mergedAt 2026-12-18T09:03:07Z，merge `cea104c`；合并后 main CI success）。
-  **当前待审阅的是**接管后按审计优先级推进的 P2-07 修复 [PR #12](https://github.com/buttertoast929/author-personal-paper/pull/12)
-  （分支 `fix/owned-list-pagination`：我的内容列表读取全部分页），未合并、未发标签/Release；审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
+  PR #12（P2-07 分页）、PR #13（独立验收文档）、PR #14（Windows 全新安装修复）均已合并到 main `765a413`。
+  **当前待审阅的是**按所有者正式决策处理的 P2-01 隐私修复 [PR #15](https://github.com/buttertoast929/author-personal-paper/pull/15)
+  （分支 `feat/secure-member-invitations`：一次性高熵成员邀请，不再按邮箱/用户名解析成员），未合并、未发标签/Release；
+  审计结论见 `docs/测试与修复报告.md`，未解决项见 docs/13。
   PR #2 合并提交 `b0d8f7d`；PR #3（批处理 ASCII/CRLF 修复）
   已于 2026-12-18T00:29:38Z 合并，合并后远程 main `f77bc14`；不要再写“PR #3 OPEN”。
 - 后端：Python 3.11–3.14（本机 3.11/3.12 实测，CI 3.11–3.14）、FastAPI、SQLAlchemy 2.x、Alembic、SQLite 本地开发；已实现注册/登录/会话、原声、审核、
   授权确认/撤回、回声/回复/关系树、三种可见范围、匿名、时间胶囊、基础审核后台、回声池/标签/推荐权重、
   独立档案导入（预览/确认/受保护图片/OCR 两版本/失败记录/去重）；
-  当前迁移 `0004_archive_import`（19 张业务表）。
+  当前迁移 `0005_member_invitations`（20 张业务表；PR #15 待审阅，尚未对真实本地库执行该迁移）。
 - 前端：Vue 3 + TypeScript + Vite + Vue Router + Pinia；首页真实健康状态 + 登录注册/原声/回声/胶囊/授权/后台/
   设置/回声池/推荐规则等真实页面，路由守卫；API 客户端带 Cookie 与 CSRF。
 - 阶段 3 已实现：回声池推荐/随机/最新最早、尚无公开回声、历史年份/标签/公开时间筛选、历史上的今天、近期浏览去重、
@@ -44,6 +46,8 @@
   可视化删除/回滚尚未实现；第一个本地空库
   注册用户自动 admin 且同账号可自审（无四眼原则）；限流为单进程内存；`ECHO_COOKIE_SECURE` 默认 false 仅本地 HTTP；
   PostgreSQL 未实测。详见 `docs/13-已知问题.md`。
+- 成员邀请决策（2026-12-19）：成员只能由内容作者为 active+selected 的 own 资源创建一次性高熵邀请（默认 72h、1 次、view），
+  接收者登录后主动接受/拒绝；DB 只存 SHA-256 摘要，不存明文邀请码；不得恢复按邮箱/用户名查询/解析成员，不得改 `users.role` 授予管理员。
 
 ## 不可违反的规则
 
