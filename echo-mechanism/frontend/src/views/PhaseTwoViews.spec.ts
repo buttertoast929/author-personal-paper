@@ -400,11 +400,16 @@ describe("阶段 2 真实页面", () => {
     );
     const mounted = await mountAt("/roadmap");
     const { host } = mounted;
-    await vi.waitFor(() => expect(host.textContent).toContain("虚构退出管理员"));
+    await vi.waitFor(() => expect(host.querySelector("#nav-account-button")).not.toBeNull());
+    host.querySelector<HTMLButtonElement>("#nav-account-button")?.click();
+    await vi.waitFor(() =>
+      expect(host.querySelector("#nav-account-button")?.getAttribute("aria-expanded")).toBe("true"),
+    );
     const findLogout = () =>
       Array.from(host.querySelectorAll("button")).find(
-        (button) => button.textContent?.trim() === "退出",
+        (button) => button.textContent?.trim() === "退出登录",
       );
+    expect(host.textContent).toContain("虚构退出管理员");
     findLogout()?.click();
     await vi.waitFor(() => expect(host.textContent).toContain("退出登录没有完成"));
     expect(host.textContent).toContain("虚构退出管理员");

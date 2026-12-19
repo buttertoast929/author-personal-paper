@@ -1,40 +1,17 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-19 · **PR #13、#14 已合并（main `765a413`）；当前 P2-01 成员邀请隐私修复 PR #15 待所有者审阅（未合并）**。
+最后更新：2026-12-19 · **PR #15 成员邀请隐私修复已合并（main `0ca9aae`）；当前第一轮产品化 H1-A 的 PR #16 待所有者查看/审阅（未合并）**。
 
-## 0. 最新交接（2026-12-19，成员邀请隐私修复，优先阅读）
+## 0. 最新交接（2026-12-19，H1-A 产品体验，优先阅读）
 
-- **远程 main**：`765a413073b30a775b73f83a5815c961af9a214c`（已合并 PR #13 验收文档、PR #14 Windows 全新安装修复）。此前 PR #11/#12 已合并。
-  当前本地分支 `feat/secure-member-invitations` 基于与 main 同树的提交，最新功能提交 `897f547`；文档更新随后提交到同一 PR。
-- **当前待审阅**：[PR #15](https://github.com/buttertoast929/author-personal-paper/pull/15) `feat: 成员邀请改为一次性高熵邀请并移除账号探测`。
-  **OPEN、未合并、未发标签/Release**。按所有者正式产品决策修复验收 P2-01（不再依赖可按邮箱/用户名搜索/解析的成员发现）。
-- **实现（只本轮范围）**：
-  - 迁移 `backend/alembic/versions/0005_member_invitations.py`，`CURRENT_SCHEMA_REVISION=0005_member_invitations`；新增
-    `membership_invitations`（20 张业务表），只存 SHA-256 `token_hash`，资源原声/回声恰一、`permission=view`、`max_uses=1`、
-    accepted_count/接受人/时间、revoked_at/撤销人、expires_at；CHECK/唯一/索引约束。
-  - 后端 `app/services/invitations.py`、`app/api/invitations.py`、`app/schemas/invitation.py`，main 注册路由。仅内容作者可为自己的
-    active+selected 原声/回声创建；默认 72h/一次/view；`secrets.token_urlsafe(32)`；明文邀请码/invite_path 只在 201 创建响应返回一次；
-    邀请链接使用 `/invitations/accept#code=…` hash 片段；列表/审计/普通日志不写凭证。登录+CSRF 后主动 `/accept` 或 `/decline`，
-    作者可 `/mine`/`/{id}/revoke`（已接受不可撤销）；条件 UPDATE 原子占名额 + 同事务写 `content_permissions(view)`；已用/过期/撤销/拒绝 410。
-    永不改变 `users.role`；管理员不自动能替 non-own 内容邀请；旧邮箱/用户名解析路径删除。
-  - 兼容/隐私：旧 `member_identifiers` 仅省略或空数组；**非空一律 422**，统一文案不回显/不区分账号存在性。旧 `content_permissions`
-    保留并继续有效；新邀请只新增关系；改回非 selected 仍清空该目标成员行。邀请响应不返回接受者邮箱/用户名/id。
-  - 前端：`InvitationManageView.vue`（我的邀请）可选择 own selected 原声/回声创建、只显示一次的链接/邀请码、复制链接、状态
-    pending/accepted/expired/revoked、撤销；`InvitationAcceptView.vue` 从 hash 预填或手动输入邀请码、确认加入/拒绝；App 导航加入“我的邀请”。
-    `OriginEditorView.vue`/`OriginDetailView.vue` 移除邮箱成员输入并提示邀请流程（原 P1 不回发空成员名单仍保持）。
-- **已实际运行（临时 SQLite/虚构账号，无真实数据）**：
-  - 后端 **91 passed**（新增 `tests/test_invitations.py` 7 项，含并发接受 200/410 仅一成功）；Ruff check/format 通过。
-  - 前端 **14 文件 48 passed**（新增 `InvitationsViews.spec.ts` 2 项：创建/复制/撤销、hash 预取/确认）；`npm.cmd run build` 75 modules/803ms 通过。
-  - 迁移 0005 的 upgrade/downgrade、compare_metadata 一致性均在 pytest 临时库验证；**没有在真实本地库/演示库执行 0005**，未动真实数据。
-  - 手工/浏览器端到端本轮未另跑；前后端测试为组件/接口层，不能把它当全浏览器验收。
-- **使用入口**：普通用户登录后导航“我的邀请”；先把 own 原声/回声保存为“指定成员可见”，再选择资源创建邀请，复制链接（不可再次查看）；
-  接收者登录后打开链接（code 在 # 后）或输入邀请码，点“确认加入”/“拒绝邀请”。默认不接外部邮件服务。
-- **已知边界**：只支持单资源 view（回声邀请不自动给所属 selected 原声权限）；没有成员移除/批量邀请/续期/多用途/通知；过期状态读取时派生，
-  不后台清理；旧客户端传非空 member_identifiers 会被 422（有意停用）。P2-08 时区、P2-12 ARM64、通用附件、档案→原声闭环、Docker/Postgres/
-  搜索/收藏/通知/时间轴/个人档案/AI 等仍未实现/未在本轮改动；验收历史债与边界见 docs/14–18 和 docs/13。
-- **下一步**：所有者审阅 PR #15 与实际 GitHub Actions；不自动合并。合并后按验收顺序处理 P2-08/P2-01后续（成员移除是否另立项）等；
-  其它 P2/P3 与本轮无关。§1–§6 是更早历史交接，其中旧“PR #13/#14 待审阅”等以本节为准。
-
+- **远程 main**：`0ca9aaeab27b08d39d302bcaa91435aec4ca909b`。PR #15（成员邀请隐私修复）已于 2026-12-19T12:37:05Z 合并；此前 PR #11/#12/#13/#14 已合并。PR #15 合并后的 main CI 两个工作流 `50488233699`（Echo Mechanism CI）与 `50488233633`（tests）均 success；原来一轮 91 项后端测试/48 项前端测试的说明已成为上一轮记录。已合并功能：一次性高熵邀请、成员邀请主动确认/拒绝/撤销、哈希存储、不按邮箱/用户名解析成员。
+- **当前待审阅（H1-A）**：[PR #16](https://github.com/buttertoast929/author-personal-paper/pull/16) `feat: H1-A 导航与首页产品体验优化`，分支 `feature/product-experience-refinement` 基于 main 树；远程代码提交 `2a7378c6552c20c69deea88e0605a4635c25c04a`，本地同树功能提交 `088018d`；文档/截图随后提交同一 PR。**OPEN、未合并、未发标签/Release**。
+- **本轮范围只 H1-A**：导航重组（未登录：首页/发现/关于回声/登录注册；登录：首页/发现/时间胶囊/我的信笺/管理员专属管理后台/关于回声）；“我的信笺”收纳我的原声/我的回声/我的授权/我的邀请/个人资料/退出；发现下拉四项指向真实页面/查询参数；`/about` 为 `/roadmap` 别名，旧“项目蓝图”页改为普通用户可读的“关于回声”；首页移除版本/阶段/健康检查/数据库/迁移等开发信息并加原声/回声概念、个人真实快捷入口、待确认的漂流本背景；管理后台新增默认折叠的“系统信息与开发资料（仅管理员可见）”；基础设计变量/对比度/焦点/减少动效/移动断点统一。详见 [产品体验设计规范](产品体验设计规范.md) 与 [界面改造记录](界面改造记录.md)。
+- **明确的暂停点**：本轮**未做 H1-B**（回声池数字推荐分/权重/旧筛选/阅读布局未改，算法/权限不变）和 **H1-C**（时间胶囊、创建原声、管理后台整体布局、全站旧样式迁移未改）。没有改数据库结构、迁移、后端 API 或权限。等待所有者亲自查看本地页面并确认是否继续；不要自行推进 H1-B/C 或合并 PR。
+- **实际测试（H1-A）**：前端 **15 文件 / 51 passed**（约 2.02s；新增 `AppNavigation.spec.ts` 2 项、EchoPool 深链接 1 项，首页/退出测试按新 UI 更新，无删除旧功能测试）；`npm.cmd run build` 通过（74 modules / 851ms）；后端回归 **91 passed**（54.51s，未改后端）。Ruff 后端沿用上一轮通过结果（本轮无后端变更）。
+- **实际浏览器验证**：无头 Edge CDP 真实打开演示环境；视口 375/390/768/1024/1366/1440/1920px 均无横向溢出；683px CSS 等效 1366@200% 重排无溢出；≤900px 菜单按钮、桌面横向导航；实际验证 Esc/外部点击关闭、我的信笺菜单、管理员入口、首页深浅链接；对比度按 WCAG 相对亮度计算（见规范 §3.1）。截图（改造前/后）在 `docs/ui-review/`：未登录/登录首页、顶部导航、个人菜单、移动端首页、管理员入口、移动菜单。改造前由旧提交 `576528b` 的临时 worktree 启动拍摄，改造后由当前分支同一独立演示库拍摄。边界：只本机 Win11 + Edge 159；未覆盖 Firefox/Safari、真实手机、读屏、完整 axe/WCAG、动画录制；200% 为等效重排模拟。
+- **本地运行状态**：当前 H1-A 演示环境运行在 http://127.0.0.1:5173 （后端 http://127.0.0.1:8000 ，健康 `ok`，schema `0005_member_invitations`），供所有者亲自查看。本轮启动 `start_demo.py` 使**独立演示库**从 0004 自动升级到 0005；**真实本地数据库未升级/未触碰**，测试只用临时库/虚构账号/演示库。演示账号/密码未写入文档或提交。
+- **未解决/后续**：H1-B 回声池阅读体验（隐藏数字推荐分/精简筛选/自然中文推荐理由/阅读优先）、H1-C 时间胶囊/创建原声/后台布局；验收历史债 P2-08 时区、P2-12 ARM64、通用附件、档案→原声闭环、成员移除、Docker/Postgres 等仍未做，与本轮无关。§1–§6 是此前的交接历史（含旧 PR 状态），以本节为准。
 ## 1. 三分钟摘要
 
 - **仓库/位置**：`buttertoast929/author-personal-paper` 的 `echo-mechanism/` 子项目；外层 Author Persona Lab 未改。

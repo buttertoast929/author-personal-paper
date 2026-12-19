@@ -6,19 +6,20 @@ import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import App from "@/App.vue";
 import { installAuthGuard, routes } from "@/router";
 
-const healthyPayload = {
-  status: "ok",
-  service: "回声机制 API",
-  version: "0.4.0",
-  checked_at: "2026-12-18T08:00:00Z",
-  database: {
-    status: "ok",
-    dialect: "sqlite",
-    schema_revision: "0004_archive_import",
-    detail: null,
+const session = {
+  user: {
+    id: "home-reader",
+    email: "home-reader@example.test",
+    username: "home_reader",
+    display_name: "虚构读者",
+    role: "user",
+    timezone: "Asia/Shanghai",
+    bio: null,
+    is_active: true,
+    created_at: "2026-12-18T08:00:00Z",
   },
+  csrf_token: "csrf-home",
 };
-
 const weights = {
   unanswered: 30,
   historical_distance: 20,
@@ -27,7 +28,7 @@ const weights = {
   anniversary: 10,
   random_exploration: 10,
 };
-const discoveryRulesPayload = {
+const rules = {
   version: "phase3-v1",
   weights,
   default_weights: weights,
@@ -35,19 +36,11 @@ const discoveryRulesPayload = {
   long_undiscovered_days: 90,
   history_distance_years: 50,
   max_topic_preferences: 10,
-  components: [
-    {
-      key: "unanswered",
-      label: "尚未收到公开回声",
-      weight: 30,
-      default_weight: 30,
-      description: "没有公开回声时得 1 分。",
-    },
-  ],
-  steps: ["先权限过滤，再评分。"],
-  notes: ["不使用外部 AI 或点赞排行。"],
+  components: [],
+  steps: [],
+  notes: [],
 };
-const emptyPoolPayload = {
+const emptyPool = {
   items: [],
   total: 0,
   limit: 9,
@@ -80,29 +73,17 @@ interface MountedHome {
   app: VueApp<Element>;
 }
 
-function homeFetch({ healthFailures = 0 }: { healthFailures?: number } = {}) {
-  let failures = healthFailures;
+function homeFetch({ loggedIn = false } = {}) {
   return vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/api/v1/auth/me")) {
-      return Promise.resolve(responseStub({ detail: "请先登录后再继续。" }, 401));
+      return Promise.resolve(
+        loggedIn ? responseStub(session) : responseStub({ detail: "请先登录后再继续。" }, 401),
+      );
     }
-    if (url.includes("/api/v1/health")) {
-      if (failures > 0) {
-        failures -= 1;
-        return Promise.reject(new TypeError("Failed to fetch"));
-      }
-      return Promise.resolve(responseStub(healthyPayload));
-    }
-    if (url.includes("/api/v1/pool/rules")) {
-      return Promise.resolve(responseStub(discoveryRulesPayload));
-    }
-    if (url.includes("/api/v1/pool/tags")) {
-      return Promise.resolve(responseStub({ items: [], total: 0 }));
-    }
-    if (url.includes("/api/v1/pool")) {
-      return Promise.resolve(responseStub(emptyPoolPayload));
-    }
+    if (url.includes("/api/v1/pool/rules")) return Promise.resolve(responseStub(rules));
+    if (url.includes("/api/v1/pool/tags")) return Promise.resolve(responseStub({ items: [], total: 0 }));
+    if (url.includes("/api/v1/pool")) return Promise.resolve(responseStub(emptyPool));
     if (url.includes("/api/v1/origins")) {
       return Promise.resolve(responseStub({ items: [], total: 0, limit: 12, offset: 0 }));
     }
@@ -110,11 +91,9 @@ function homeFetch({ healthFailures = 0 }: { healthFailures?: number } = {}) {
   });
 }
 
-function healthCalls(fetchMock: ReturnType<typeof homeFetch>): number {
-  return fetchMock.mock.calls.filter(([input]) => String(input).includes("/health")).length;
-}
-
-async function mountHome(): Promise<MountedHome> {
+async function mountHome({ loggedIn = false } = {}): Promise<{ mounted: MountedHome; fetchMock: ReturnType<typeof homeFetch> }> {
+  const fetchMock = homeFetch({ loggedIn });
+  vi.stubGlobal("fetch", fetchMock);
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({ history: createMemoryHistory(), routes });
@@ -129,7 +108,7 @@ async function mountHome(): Promise<MountedHome> {
   app.mount(host);
   await flushPromises();
   await flushPromises();
-  return { host, router, app };
+  return { mounted: { host, router, app }, fetchMock };
 }
 
 function unmountHome(mounted: MountedHome): void {
@@ -142,62 +121,83 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-describe("中文首页", () => {
-  it("展示指定标题、副标题、三个真实入口和健康回执", async () => {
-    vi.stubGlobal("fetch", homeFetch());
-    const mounted = await mountHome();
+describe("中文首页 H1-A", () => {
+  it("保留品牌主视觉、三个真实入口与原声/回声概念，不再展示开发、版本或系统连通信息", async () => {
+    const { mounted, fetchMock } = await mountHome();
     const { host } = mounted;
 
     expect(host.querySelector("h1")?.textContent?.trim()).toBe("回声");
     expect(host.textContent).toContain("有些声音，需要很久才能抵达。");
     const actions = Array.from(host.querySelectorAll<HTMLAnchorElement>(".hero__actions a"));
-    expect(actions).toHaveLength(3);
-    expect(actions[0].textContent).toContain("寻找一段回声");
+    expect(actions.map((item) => item.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+      "偶遇一段原声 →",
+      "留下我的原声",
+      "我的时间胶囊 ↗",
+    ]);
     expect(actions[0].getAttribute("href")).toBe("/echo-pool");
-    expect(actions[1].textContent).toContain("留下我的原声");
     expect(actions[1].getAttribute("href")).toBe("/origins/new");
-    expect(actions[2].textContent).toContain("查看我的时间胶囊");
     expect(actions[2].getAttribute("href")).toBe("/capsules");
-    expect(host.textContent).toContain("系统已就绪");
-    expect(host.textContent).toContain("SQLite · 本地开发数据库");
-    expect(host.textContent).toContain("0004_archive_import");
-    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(host.textContent).toContain("一段曾经被写下、留下或保存的文字。");
+    expect(host.textContent).toContain("在某个时间，对那段文字作出的回应。");
+    expect(host.textContent).toContain("从一本漂流本开始");
+    expect(host.textContent).toContain("等项目所有者确认后");
+    expect(host.textContent).toContain("不编造年份、人数或经历");
+    for (const developerText of [
+      "v0.4.0",
+      "阶段 4",
+      "系统连通状态",
+      "迁移版本",
+      "SQLite",
+      "GET /api/v1/health",
+      "接口文档",
+      "项目蓝图",
+    ]) {
+      expect(host.textContent).not.toContain(developerText);
+    }
+    expect(host.querySelector(".system-section")).toBeNull();
+    expect(host.querySelector(".hero__fineprint")).toBeNull();
+    // 首页本身不再为开发健康回执发请求；首次加载只恢复登录状态。
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+      "/api/v1/auth/me",
+    ]);
     unmountHome(mounted);
   });
 
-  it("后端不可用时显示错误状态，点击重试后恢复", async () => {
-    const fetchMock = homeFetch({ healthFailures: 1 });
-    vi.stubGlobal("fetch", fetchMock);
-    const mounted = await mountHome();
+  it("登录后提供真实可用的个人快捷入口，不显示管理员入口或假数字", async () => {
+    const { mounted } = await mountHome({ loggedIn: true });
     const { host } = mounted;
-
-    expect(host.querySelector('[role="alert"]')).not.toBeNull();
-    expect(host.textContent).toContain("暂时没有收到后端的回应");
-    expect(host.textContent).toContain("无法连接到后端服务");
-
-    (host.querySelector(".text-button--error") as HTMLButtonElement).click();
-    await flushPromises();
-    expect(host.textContent).toContain("系统已就绪");
-    expect(healthCalls(fetchMock)).toBe(2);
+    expect(host.textContent).toContain("欢迎回来，虚构读者");
+    const quick = Array.from(host.querySelectorAll<HTMLAnchorElement>(".hero__quick-links a"));
+    expect(quick.map((item) => item.textContent?.trim())).toEqual([
+      "我的原声",
+      "我的回声",
+      "我的授权",
+      "我的邀请",
+    ]);
+    expect(quick.map((item) => item.getAttribute("href"))).toEqual([
+      "/me/origins",
+      "/me/echoes",
+      "/authorizations",
+      "/invitations",
+    ]);
+    expect(host.textContent).not.toContain("管理后台");
+    expect(host.textContent).not.toContain("新回声通知");
     unmountHome(mounted);
   });
 
-  it("首页入口进入真实回声池页，而不是计划占位页", async () => {
-    vi.stubGlobal("fetch", homeFetch());
-    const mounted = await mountHome();
+  it("“偶遇一段原声”进入真实回声池页；关于回声页面可直接访问", async () => {
+    const { mounted } = await mountHome();
     const { host, router } = mounted;
-
     host.querySelector<HTMLAnchorElement>(".hero__actions a")?.dispatchEvent(
       new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
     );
-    await vi.waitFor(() => {
-      expect(router.currentRoute.value.path).toBe("/echo-pool");
-    });
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/echo-pool"));
     await flushPromises();
-    await flushPromises();
-    expect(host.textContent).toContain("不按热度，让时间与回声相遇。");
-    expect(host.textContent).toContain("暂时没有符合条件的原声");
-    expect(host.textContent).toContain("不会用未授权、私密或尚未到公开时间的内容填充结果");
+    expect(host.textContent).toContain("回声池");
+    await router.push("/about");
+    await vi.waitFor(() => expect(host.textContent).toContain("关于回声"));
+    expect(host.textContent).toContain("你的文字，由你决定给谁看");
+    expect(router.currentRoute.value.path).toBe("/about");
     unmountHome(mounted);
   });
 });

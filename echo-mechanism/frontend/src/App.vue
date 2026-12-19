@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useAuthStore } from "@/stores/auth";
@@ -8,13 +8,64 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 const logoutError = ref("");
-const apiDocsUrl =
-  import.meta.env.VITE_API_DOCS_URL ?? "http://127.0.0.1:8000/docs";
+const headerRef = ref<HTMLElement | null>(null);
+const mobileNavOpen = ref(false);
+const discoverOpen = ref(false);
+const accountOpen = ref(false);
+
 const loginTarget = computed(() =>
   route.name === "login" || route.name === "register"
     ? { name: "login" }
     : { name: "login", query: { redirect: route.fullPath } },
 );
+const avatarChar = computed(() => auth.user?.display_name?.trim().slice(0, 1) || "我");
+const discoverActive = computed(() =>
+  ["/echo-pool", "/origins", "/discovery-rules"].includes(route.path),
+);
+const accountActive = computed(
+  () =>
+    route.path.startsWith("/me/") ||
+    ["/authorizations", "/invitations", "/settings"].includes(route.path),
+);
+
+function closeMenus(): void {
+  discoverOpen.value = false;
+  accountOpen.value = false;
+}
+
+function closeNavigation(): void {
+  mobileNavOpen.value = false;
+  closeMenus();
+}
+
+function toggleMobileNav(): void {
+  mobileNavOpen.value = !mobileNavOpen.value;
+  if (!mobileNavOpen.value) closeMenus();
+}
+
+function toggleDiscover(): void {
+  discoverOpen.value = !discoverOpen.value;
+  accountOpen.value = false;
+}
+
+function toggleAccount(): void {
+  accountOpen.value = !accountOpen.value;
+  discoverOpen.value = false;
+}
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (
+    headerRef.value &&
+    event.target instanceof Node &&
+    !headerRef.value.contains(event.target)
+  ) {
+    closeNavigation();
+  }
+}
+
+function onDocumentKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") closeNavigation();
+}
 
 async function handleLogout(): Promise<void> {
   logoutError.value = "";
@@ -27,13 +78,26 @@ async function handleLogout(): Promise<void> {
       caught instanceof Error ? caught.message : "退出登录失败，请检查网络后重试。";
   }
 }
+
+watch(
+  () => route.fullPath,
+  () => closeNavigation(),
+);
+onMounted(() => {
+  document.addEventListener("pointerdown", onDocumentPointerDown);
+  document.addEventListener("keydown", onDocumentKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", onDocumentPointerDown);
+  document.removeEventListener("keydown", onDocumentKeydown);
+});
 </script>
 
 <template>
   <div class="app-shell">
     <a class="skip-link" href="#main-content">跳到主要内容</a>
 
-    <header class="site-header">
+    <header ref="headerRef" class="site-header">
       <div class="site-header__inner site-header__inner--wide">
         <RouterLink class="brand" to="/" aria-label="回声机制首页">
           <span class="brand__seal" aria-hidden="true">回</span>
@@ -43,29 +107,111 @@ async function handleLogout(): Promise<void> {
           </span>
         </RouterLink>
 
-        <nav class="site-nav site-nav--account" aria-label="主导航">
-          <RouterLink to="/" exact-active-class="is-current">首页</RouterLink>
-          <RouterLink to="/echo-pool" active-class="is-current">回声池</RouterLink>
-          <RouterLink to="/origins" active-class="is-current">公开原声</RouterLink>
-          <template v-if="auth.isAuthenticated">
-            <RouterLink to="/me/origins" active-class="is-current">我的原声</RouterLink>
-            <RouterLink to="/me/echoes" active-class="is-current">我的回声</RouterLink>
-            <RouterLink to="/capsules" active-class="is-current">时间胶囊</RouterLink>
-            <RouterLink to="/authorizations" active-class="is-current">授权管理</RouterLink>
-            <RouterLink to="/invitations" active-class="is-current">我的邀请</RouterLink>
-            <RouterLink v-if="auth.isAdmin" to="/admin" active-class="is-current">审核后台</RouterLink>
-            <RouterLink to="/settings" class="nav-user" active-class="is-current">
-              {{ auth.user?.display_name }}
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          :aria-expanded="mobileNavOpen"
+          aria-controls="primary-navigation"
+          :aria-label="mobileNavOpen ? '收起导航菜单' : '打开导航菜单'"
+          @click="toggleMobileNav"
+        >
+          <span class="nav-toggle__icon" aria-hidden="true">{{ mobileNavOpen ? "×" : "☰" }}</span>
+          <span>{{ mobileNavOpen ? "收起" : "菜单" }}</span>
+        </button>
+
+        <nav
+          id="primary-navigation"
+          class="site-nav site-nav--account"
+          :class="{ 'site-nav--open': mobileNavOpen }"
+          aria-label="主导航"
+        >
+          <div class="site-nav__primary">
+            <RouterLink to="/" exact-active-class="is-current">首页</RouterLink>
+
+            <div class="nav-disclosure">
+              <button
+                id="nav-discover-button"
+                class="nav-disclosure__trigger"
+                :class="{ 'is-current': discoverActive }"
+                type="button"
+                aria-haspopup="true"
+                aria-controls="discover-menu"
+                :aria-expanded="discoverOpen"
+                @click="toggleDiscover"
+              >
+                发现
+                <span class="nav-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div
+                v-show="discoverOpen"
+                id="discover-menu"
+                class="nav-disclosure__panel nav-disclosure__panel--discover"
+              >
+                <RouterLink to="/echo-pool">回声池</RouterLink>
+                <RouterLink to="/origins">公开原声</RouterLink>
+                <RouterLink :to="{ name: 'echo-pool', query: { unanswered: '1' } }">
+                  等待回声
+                </RouterLink>
+                <RouterLink :to="{ name: 'echo-pool', query: { today: '1' } }">
+                  历史上的今天
+                </RouterLink>
+              </div>
+            </div>
+
+            <template v-if="auth.isAuthenticated">
+              <RouterLink to="/capsules" active-class="is-current">时间胶囊</RouterLink>
+
+              <div class="nav-disclosure">
+                <button
+                  id="nav-account-button"
+                  class="nav-disclosure__trigger nav-account-trigger"
+                  :class="{ 'is-current': accountActive }"
+                  type="button"
+                  aria-haspopup="true"
+                  aria-controls="account-menu"
+                  :aria-expanded="accountOpen"
+                  :aria-label="`我的信笺，当前用户 ${auth.user?.display_name ?? ''}`"
+                  @click="toggleAccount"
+                >
+                  <span class="nav-avatar" aria-hidden="true">{{ avatarChar }}</span>
+                  <span>我的信笺</span>
+                  <span class="nav-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div
+                  v-show="accountOpen"
+                  id="account-menu"
+                  class="nav-disclosure__panel nav-disclosure__panel--account"
+                >
+                  <div class="nav-account-heading">
+                    <span class="nav-avatar nav-avatar--large" aria-hidden="true">{{ avatarChar }}</span>
+                    <div>
+                      <span class="nav-account-heading__label">我的信笺</span>
+                      <strong>{{ auth.user?.display_name }}</strong>
+                    </div>
+                  </div>
+                  <RouterLink to="/me/origins">我的原声</RouterLink>
+                  <RouterLink to="/me/echoes">我的回声</RouterLink>
+                  <RouterLink to="/authorizations">我的授权</RouterLink>
+                  <RouterLink to="/invitations">我的邀请</RouterLink>
+                  <RouterLink to="/settings">个人资料</RouterLink>
+                  <div class="nav-disclosure__separator" aria-hidden="true"></div>
+                  <button class="nav-panel-logout" type="button" @click="handleLogout">
+                    退出登录
+                  </button>
+                </div>
+              </div>
+
+              <RouterLink v-if="auth.isAdmin" to="/admin" active-class="is-current">
+                管理后台
+              </RouterLink>
+            </template>
+
+            <RouterLink to="/about" active-class="is-current">关于回声</RouterLink>
+            <RouterLink v-if="!auth.isAuthenticated" :to="loginTarget" class="nav-login-button">
+              登录 / 注册
             </RouterLink>
-            <button class="nav-text-button" type="button" @click="handleLogout">退出</button>
-          </template>
-          <RouterLink v-else :to="loginTarget">
-            登录 / 注册
-          </RouterLink>
-          <RouterLink to="/roadmap" active-class="is-current">项目蓝图</RouterLink>
-          <a :href="apiDocsUrl" target="_blank" rel="noopener noreferrer">
-            接口文档 <span aria-hidden="true">↗</span>
-          </a>
+          </div>
         </nav>
       </div>
     </header>
@@ -87,7 +233,7 @@ async function handleLogout(): Promise<void> {
           <p class="site-footer__name">回声机制 <span>Echo Mechanism</span></p>
           <p class="site-footer__line">每一段被留下的文字，都有可能在未来得到回应。</p>
         </div>
-        <p class="site-footer__meta">v0.4.0 · 阶段 4 北秋档案导入</p>
+        <p class="site-footer__meta">把话留下，让时间回应。</p>
       </div>
     </footer>
   </div>

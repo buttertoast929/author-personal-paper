@@ -1,89 +1,54 @@
 <script setup lang="ts">
-const phases = [
-  {
-    number: "00",
-    title: "项目初始化",
-    state: "done",
-    label: "本阶段已完成",
-    text: "保留原有项目、建立独立目录与功能分支；补齐中文文档、项目规则、环境模板与安全清单。",
-  },
-  {
-    number: "01",
-    title: "最小可运行系统",
-    state: "done",
-    label: "本阶段已完成",
-    text: "FastAPI、SQLite、Alembic 初始迁移、Vue 中文首页与真实健康回执，以及 Windows 安装和启动脚本。",
-  },
-  {
-    number: "02",
-    title: "核心业务",
-    state: "done",
-    label: "本阶段已完成",
-    text: "注册登录与安全会话、原声、回声与关系树、三种可见范围、管理员审核、授权确认与撤回、匿名与延迟公开时间胶囊。所有限制都由后端执行，页面连接真实数据库。",
-  },
-  {
-    number: "03",
-    title: "完整回声体验",
-    state: "done",
-    label: "本阶段已完成",
-    text: "真实回声池与随机发现、尚无公开回声筛选、历史年份与标签筛选、历史上的今天、近期浏览去重、可配置的六项推荐权重与公开规则说明；不使用外部 AI、向量库或点赞主排序。",
-  },
-  {
-    number: "04",
-    title: "漂流本数字档案接入",
-    state: "done",
-    label: "本阶段已完成",
-    text: "北秋漂流本独立档案导入：原脚本最小兼容性修补、manifest 校验与只读预览、正常/失败页隔离、原图/整页/分区受保护关联、OCR 原文与人工校对分开保存、历史日期、授权/审核/校对状态、来源追溯、内容指纹去重与失败记录；真实内容默认私有，不自动进入回声池。",
-  },
-  {
-    number: "05",
-    title: "发布准备",
-    state: "next",
-    label: "下一步",
-    text: "全面权限检查、备份恢复演练、Docker 部署、持续集成与适合初学者的完整手册。",
-  },
-  {
-    number: "06",
-    title: "AI 辅助",
-    state: "planned",
-    label: "可选且默认关闭",
-    text: "可配置模型适配器、主题建议与语义关联；没有密钥时核心功能照常可用，用户内容不会自动发送给第三方。",
-  },
-];
+// 路径 /roadmap 保留以兼容旧书签；/about 是同一页面的友好别名。
 </script>
 
 <template>
-  <section class="subpage roadmap">
+  <section class="subpage about-page">
     <div class="subpage__inner">
-      <p class="eyebrow">项目蓝图 · ROADMAP</p>
-      <h1>让每一段回声，<br />都有迹可循。</h1>
+      <p class="eyebrow">关于回声 · ABOUT</p>
+      <h1>让一句话留下，<br />让它在某一天被听见。</h1>
       <p class="subpage__lead">
-        我们先把地基铺稳，再一件一件把功能交到你手里。这里如实标出已经完成的内容，
-        也老实说明哪些还在路上。
+        回声机制是一个安静保存文字、收藏回应的本地小站。这里没有热度排行，也不替你决定该让谁看见。
       </p>
 
-      <ol class="phase-list">
-        <li
-          v-for="item in phases"
-          :key="item.number"
-          class="phase-item"
-          :class="`phase-item--${item.state}`"
-        >
-          <span class="phase-item__number">{{ item.number }}</span>
-          <div class="phase-item__body">
-            <div class="phase-item__heading">
-              <h2>{{ item.title }}</h2>
-              <span class="phase-state">{{ item.label }}</span>
-            </div>
-            <p>{{ item.text }}</p>
-          </div>
-        </li>
-      </ol>
+      <div class="about-concepts">
+        <article class="about-card">
+          <p class="eyebrow">原声 · ORIGIN</p>
+          <h2>原声</h2>
+          <p>一段曾经被写下、留下或保存的文字。</p>
+        </article>
+        <article class="about-card">
+          <p class="eyebrow">回声 · ECHO</p>
+          <h2>回声</h2>
+          <p>在某个时间，对那段文字作出的回应。</p>
+        </article>
+      </div>
 
-      <RouterLink class="button button--paper" to="/">
-        <span aria-hidden="true">←</span>
-        回到首页
-      </RouterLink>
+      <section class="about-section" aria-labelledby="about-story-heading">
+        <p class="eyebrow">漂流本 · THE FIRST PAGE</p>
+        <h2 id="about-story-heading">从一本漂流本开始</h2>
+        <p>
+          这个项目想从保存一本漂流本里的文字开始：先让字被好好留下，再给读到它的人一个安静回应的地方。
+          关于这段旅程的真实故事和细节，将等项目所有者确认后再补充；这里不编造年份、人数或经历。
+        </p>
+      </section>
+
+      <section class="about-section" aria-labelledby="about-trust-heading">
+        <p class="eyebrow">信任 · WHAT YOU CAN EXPECT</p>
+        <h2 id="about-trust-heading">你的文字，由你决定给谁看</h2>
+        <ul class="about-list">
+          <li>新原声默认私有、待审核、未授权。只有你确认公开、审核通过并到约定时间，别人才可能读到。</li>
+          <li>你的文字什么时候写下、什么时候可以公开，分开记录；不知道的过去就保持未知。</li>
+          <li>指定成员可见的内容，只有你邀请的人登录并主动确认后才会加入；邀请不会授予管理员权限。</li>
+          <li>匿名只对普通用户隐藏作者；管理员为审核仍能看到。档案导入则默认私有，不会自动变成公开内容。</li>
+          <li>这里没有热度排行、付费推荐或外部 AI 替你打分；读到什么由你的选择和时间的安排共同决定。</li>
+        </ul>
+      </section>
+
+      <div class="about-actions">
+        <RouterLink class="button button--primary" to="/echo-pool">偶遇一段原声</RouterLink>
+        <RouterLink class="button button--paper" to="/origins/new">留下我的原声</RouterLink>
+      </div>
     </div>
   </section>
 </template>
