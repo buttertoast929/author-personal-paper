@@ -36,6 +36,10 @@ CORE_TABLES = {
     "archive_text_versions",
     "archive_import_failures",
     "archive_proofread_revisions",
+    "archive_collections",
+    "archive_collection_pages",
+    "archive_entries",
+    "archive_entry_sources",
 }
 
 

@@ -432,3 +432,83 @@ export interface ArchiveProofreadingWorkspace {
   page_position: number;
   source_page_count: number;
 }
+
+export type ArchiveEntryType =
+  | "handwritten_note"
+  | "long_text"
+  | "letter"
+  | "drawing"
+  | "photo_caption"
+  | "mixed"
+  | "other";
+
+export interface ArchiveEntrySource {
+  id: string;
+  ordinal: number;
+  archive_page_id: string;
+  archive_page_code: string;
+  region_file_id: string | null;
+  region_ordinal: number | null;
+  proofread_revision_id: string | null;
+  proofread_version_no: number | null;
+}
+
+export interface ArchiveEntry {
+  id: string;
+  entry_code: string;
+  collection_id: string;
+  collection_title: string;
+  entry_type: ArchiveEntryType;
+  author_display_name: string;
+  author_user_id: string | null;
+  historical_date: ContentTime;
+  raw_text: string;
+  proofread_text: string;
+  notes: string | null;
+  usage_scope: string | null;
+  review_status: string;
+  authorization_status: string;
+  sources: ArchiveEntrySource[];
+  created_by: Author | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ArchiveEntryListResponse {
+  items: ArchiveEntry[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ArchiveCollection {
+  id: string;
+  title: string;
+  description: string | null;
+  created_by: Author | null;
+  created_at: string;
+  updated_at: string;
+  page_count: number;
+  entry_count: number;
+}
+
+export interface ArchiveCollectionListResponse {
+  items: ArchiveCollection[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ArchiveCollectionPage extends ArchivePageSummary {
+  files: ArchiveFileOut[];
+}
+
+export interface ArchiveCollectionDetail extends ArchiveCollection {
+  pages: ArchiveCollectionPage[];
+  entries: ArchiveEntry[];
+}
+
+export interface ArchiveAssignmentResult {
+  collection: ArchiveCollectionDetail;
+  message: string;
+}

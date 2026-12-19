@@ -82,6 +82,9 @@ onMounted(load);
         <RouterLink class="button button--paper button--small" :to="{ name: 'archive-proofread-history', params: { id: page.id } }">
           校对版本历史
         </RouterLink>
+        <RouterLink class="button button--paper button--small" :to="{ name: 'archive-page-browser', params: { id: page.id } }">
+          浏览页面与分区
+        </RouterLink>
         <span class="muted-text">仅管理员可读 · 不是公开原声</span>
       </div>
 
