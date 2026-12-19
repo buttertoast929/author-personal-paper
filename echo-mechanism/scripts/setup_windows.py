@@ -28,10 +28,12 @@ def run(
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
 ) -> int:
+    child_env = os.environ.copy() if env is None else dict(env)
+    child_env.setdefault("PYTHONUTF8", "1")
     return subprocess.run(
         [str(part) for part in command],
         cwd=str(cwd) if cwd is not None else None,
-        env=env,
+        env=child_env,
         check=False,
     ).returncode
 

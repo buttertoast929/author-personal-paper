@@ -1,5 +1,5 @@
-# 由验证通过的 Windows / Python 3.11 虚拟环境导出（pip freeze --all，排除安装工具本身）
-# 安装前由 scripts/setup_windows.bat 先升级到 pip==26.3.1。
+# Locked with pip freeze --all from a verified Windows / Python 3.11 virtual environment.
+# The Windows setup scripts use pip==26.3.1 before installing this file.
 alembic==1.20.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
