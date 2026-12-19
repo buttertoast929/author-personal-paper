@@ -91,6 +91,11 @@ def publicly_visible_origin(
         return False
     if origin.publish_at is None or ensure_utc(origin.publish_at) > now:
         return False
+    # M4：有档案条目的原声，公开可见性还取决于该条目最新的有效公开展示授权与审核。
+    from app.services.archive_origins import archive_origin_public_gate
+
+    if not archive_origin_public_gate(session, origin):
+        return False
     return active_public_authorization(session, origin.id, now)
 
 
