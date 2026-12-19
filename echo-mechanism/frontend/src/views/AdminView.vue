@@ -49,6 +49,21 @@ const weightTotal = computed(() =>
 const weightsSaving = ref(false);
 const weightsMessage = ref("");
 const weightsError = ref("");
+const recentActions = ref<{ id: string; text: string; at: string }[]>([]);
+let recentActionSeq = 0;
+const pendingTotal = computed(() =>
+  overview.value
+    ? overview.value.pending_origins.length + overview.value.pending_echoes.length
+    : 0,
+);
+
+function recordRecentAction(text: string): void {
+  recentActionSeq += 1;
+  recentActions.value = [
+    { id: `session-action-${recentActionSeq}`, text, at: new Date().toISOString() },
+    ...recentActions.value,
+  ].slice(0, 5);
+}
 
 function syncWeights(rulesData: DiscoveryRules): void {
   rules.value = rulesData;
@@ -112,6 +127,7 @@ async function moderateOrigin(origin: OriginDetail, decision: string): Promise<v
       body: { decision, reason: originReasons[origin.id]?.trim() || null },
     });
     message.value = `《${origin.title}》已记录审核结果：${moderationLabel(decision)}。`;
+    recordRecentAction(message.value);
     originReasons[origin.id] = "";
     await load();
   } catch (caught) {
@@ -131,6 +147,7 @@ async function moderateEcho(echo: Echo, decision: string): Promise<void> {
       body: { decision, reason: echoReasons[echo.id]?.trim() || null },
     });
     message.value = `回声已记录审核结果：${moderationLabel(decision)}。`;
+    recordRecentAction(message.value);
     echoReasons[echo.id] = "";
     await load();
   } catch (caught) {
@@ -144,85 +161,65 @@ onMounted(load);
 </script>
 
 <template>
-  <section class="content-page">
-    <p class="eyebrow">基础管理后台 · MODERATION</p>
-    <h1>审核后台</h1>
-    <p class="page-lead">
-      审核、授权、生命周期、可见范围和时间是分开的状态。在这里通过审核，<strong>不等于</strong>自动获得作者授权；
-      管理员也不能绕过作者撤回授权的决定。审核说明和决定会记入审核记录与审计。
-    </p>
-    <div class="action-row">
-      <RouterLink class="button button--paper button--small" :to="{ name: 'archive-import' }">
-        北秋档案批量导入 <span aria-hidden="true">→</span>
-      </RouterLink>
-      <span class="muted-text">独立私有档案库：先只读预览 manifest 与预处理输出，再确认导入；不是公开原声。</span>
-    </div>
-
-    <details class="admin-system-info">
-      <summary>系统信息与开发资料（仅管理员可见）</summary>
-      <div class="admin-system-info__body">
-        <p class="muted-text">
-          当前界面版本 v{{ appVersion }}。版本、开发阶段和接口资料只在管理员区域提供，普通用户页面用自然中文说明功能。
+  <section class="content-page admin-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">管理后台 · OPERATIONS</p>
+        <h1>审核后台</h1>
+        <p class="page-lead">
+          这里先放每天需要处理的事：读一读待审核的原声与回声，按需要导入档案，再查看成员情况。
+          通过审核不等于自动获得作者授权；管理员也不能绕过作者撤回授权的决定。审核决定与说明会记入审核记录和审计。
         </p>
-        <a class="inline-link inline-link--small" :href="apiDocsUrl" target="_blank" rel="noopener noreferrer">
-          查看接口文档 <span aria-hidden="true">↗</span>
-        </a>
       </div>
-    </details>
+    </header>
 
     <p v-if="message" class="form-message form-message--success" role="status">{{ message }}</p>
     <p v-if="error" class="form-message form-message--error" role="alert">{{ error }}</p>
     <p v-if="loading" class="loading-line" role="status">正在整理待审核队列……</p>
 
     <template v-else-if="overview">
-      <div class="stat-grid">
-        <div class="stat-card"><span>注册用户</span><strong>{{ overview.total_users }}</strong></div>
-        <div class="stat-card"><span>原声总数</span><strong>{{ overview.total_origins }}</strong></div>
-        <div class="stat-card"><span>回声总数</span><strong>{{ overview.total_echoes }}</strong></div>
-        <div class="stat-card stat-card--warm"><span>待审核原声</span><strong>{{ overview.pending_origins.length }}</strong></div>
-        <div class="stat-card stat-card--warm"><span>待审核回声</span><strong>{{ overview.pending_echoes.length }}</strong></div>
-      </div>
-
-      <section v-if="rules" class="admin-section" aria-labelledby="discovery-weights-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">回声池配置 · {{ rules.version }}</p>
-            <h2 id="discovery-weights-title">推荐权重</h2>
-          </div>
-          <p class="section-heading__note">
-            先做权限过滤，再按权重计算 0–100 的排序分。权限、授权、审核、公开时间与近期浏览去重不由这里控制。
-            <RouterLink class="inline-link inline-link--small" :to="{ name: 'discovery-rules' }">查看完整规则</RouterLink>
-          </p>
+      <section class="admin-ops" aria-labelledby="admin-ops-title">
+        <div class="admin-ops__intro">
+          <p class="eyebrow">日常运营 · TODAY</p>
+          <h2 id="admin-ops-title">今天先看这三件事</h2>
+          <p>待审核的内容放在最前面；档案导入与成员资料在下方，推荐权重属于低频设置，默认收起。</p>
         </div>
-        <p v-if="weightsMessage" class="form-message form-message--success" role="status">{{ weightsMessage }}</p>
-        <p v-if="weightsError" class="form-message form-message--error" role="alert">{{ weightsError }}</p>
-        <form class="form-card form-stack" @submit.prevent="saveWeights">
-          <div class="form-grid form-grid--three">
-            <div v-for="component in rules.components" :key="component.key" class="field">
-              <label :for="`pool-weight-${component.key}`">{{ component.label }}</label>
-              <input
-                :id="`pool-weight-${component.key}`"
-                v-model.number="weightForm[component.key]"
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                :aria-describedby="`pool-weight-hint-${component.key}`"
-              />
-              <p :id="`pool-weight-hint-${component.key}`" class="field-hint">{{ component.description }}</p>
-            </div>
-          </div>
-          <div class="action-row pool-weight-save-row">
-            <strong :class="{ 'weight-total--invalid': weightTotal !== 100 }">合计：{{ weightTotal }}%</strong>
-            <span class="muted-text">六项之和必须恰好为 100；初始权重为 30/20/15/15/10/10。</span>
-            <button class="button button--primary button--small" type="submit" :disabled="weightsSaving || weightTotal !== 100">
-              {{ weightsSaving ? "正在保存……" : "保存推荐权重" }}
-            </button>
-          </div>
-        </form>
+        <div class="admin-ops-grid">
+          <a class="admin-op admin-op--warm" href="#pending-origins">
+            <span class="admin-op__label">待审核原声</span>
+            <strong>{{ overview.pending_origins.length }}</strong>
+            <span class="admin-op__hint">去看看等待被读到的文字 <span aria-hidden="true">↓</span></span>
+          </a>
+          <a class="admin-op admin-op--warm" href="#pending-echoes">
+            <span class="admin-op__label">待审核回声</span>
+            <strong>{{ overview.pending_echoes.length }}</strong>
+            <span class="admin-op__hint">去听听等待被听见的回应 <span aria-hidden="true">↓</span></span>
+          </a>
+          <RouterLink class="admin-op admin-op--archive" :to="{ name: 'archive-import' }">
+            <span class="admin-op__label">北秋档案批量导入</span>
+            <strong class="admin-op__action">开始导入 <span aria-hidden="true">→</span></strong>
+            <span class="admin-op__hint">先只读预览，确认后再导入；档案默认私有，不会自动公开。</span>
+          </RouterLink>
+        </div>
+        <p v-if="pendingTotal > 0" class="admin-attention" role="status">
+          <strong>待处理提醒</strong>
+          还有 {{ overview.pending_origins.length }} 条原声、{{ overview.pending_echoes.length }} 条回声等待审核。
+        </p>
+        <p v-else class="admin-all-clear">目前没有待审核内容，可以查看档案或成员概况。</p>
+        <p class="admin-ops__summary">
+          当前共 {{ overview.total_origins }} 段原声 · {{ overview.total_echoes }} 条回声 · {{ overview.total_users }} 位成员
+        </p>
       </section>
 
-      <section class="admin-section" aria-labelledby="pending-origins-title">
+      <nav class="admin-subnav" aria-label="后台分区">
+        <a href="#pending-origins">原声审核</a>
+        <a href="#pending-echoes">回声审核</a>
+        <a href="#admin-activity">近期操作</a>
+        <a href="#admin-users">成员概况</a>
+        <a href="#admin-weights">推荐权重</a>
+      </nav>
+
+      <section id="pending-origins" class="admin-section" aria-labelledby="pending-origins-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">原声审核队列</p>
@@ -264,7 +261,7 @@ onMounted(load);
         </div>
       </section>
 
-      <section class="admin-section" aria-labelledby="pending-echoes-title">
+      <section id="pending-echoes" class="admin-section" aria-labelledby="pending-echoes-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">回声审核队列</p>
@@ -303,7 +300,24 @@ onMounted(load);
         </div>
       </section>
 
-      <section class="admin-section" aria-labelledby="admin-users-title">
+      <section id="admin-activity" class="admin-section" aria-labelledby="admin-activity-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">近期操作 · THIS SESSION</p>
+            <h2 id="admin-activity-title">本次处理记录</h2>
+          </div>
+          <p class="section-heading__note">仅记录本次打开页面后完成的审核，刷新后不保留；不会在此显示或复制你的审核说明。</p>
+        </div>
+        <ol v-if="recentActions.length" class="admin-recent-list">
+          <li v-for="action in recentActions" :key="action.id">
+            <span>{{ action.text }}</span>
+            <time :datetime="action.at">{{ formatDateTime(action.at) }}</time>
+          </li>
+        </ol>
+        <p v-else class="admin-recent-empty">这次打开页面后还没有处理记录。</p>
+      </section>
+
+      <section id="admin-users" class="admin-section" aria-labelledby="admin-users-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">成员概览</p>
@@ -326,6 +340,63 @@ onMounted(load);
           </table>
         </div>
       </section>
+
+      <details id="admin-weights" class="admin-low-frequency">
+        <summary>
+          <span>回声池推荐权重</span>
+          <span class="admin-low-frequency__hint">低频设置 · 通常无需调整</span>
+        </summary>
+        <section v-if="rules" class="admin-weights" aria-labelledby="discovery-weights-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">回声池配置 · {{ rules.version }}</p>
+              <h2 id="discovery-weights-title">推荐权重</h2>
+            </div>
+            <p class="section-heading__note">
+              先做权限过滤，再按权重计算 0–100 的排序分。权限、授权、审核、公开时间与近期浏览去重不由这里控制。
+              <RouterLink class="inline-link inline-link--small" :to="{ name: 'discovery-rules' }">查看完整规则</RouterLink>
+            </p>
+          </div>
+          <p v-if="weightsMessage" class="form-message form-message--success" role="status">{{ weightsMessage }}</p>
+          <p v-if="weightsError" class="form-message form-message--error" role="alert">{{ weightsError }}</p>
+          <form class="form-card form-stack" @submit.prevent="saveWeights">
+            <div class="form-grid form-grid--three">
+              <div v-for="component in rules.components" :key="component.key" class="field">
+                <label :for="`pool-weight-${component.key}`">{{ component.label }}</label>
+                <input
+                  :id="`pool-weight-${component.key}`"
+                  v-model.number="weightForm[component.key]"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  :aria-describedby="`pool-weight-hint-${component.key}`"
+                />
+                <p :id="`pool-weight-hint-${component.key}`" class="field-hint">{{ component.description }}</p>
+              </div>
+            </div>
+            <div class="action-row pool-weight-save-row">
+              <strong :class="{ 'weight-total--invalid': weightTotal !== 100 }">合计：{{ weightTotal }}%</strong>
+              <span class="muted-text">六项之和必须恰好为 100；初始权重为 30/20/15/15/10/10。</span>
+              <button class="button button--primary button--small" type="submit" :disabled="weightsSaving || weightTotal !== 100">
+                {{ weightsSaving ? "正在保存……" : "保存推荐权重" }}
+              </button>
+            </div>
+          </form>
+        </section>
+      </details>
+
+      <details class="admin-system-info">
+        <summary>系统信息与开发资料（仅管理员可见）</summary>
+        <div class="admin-system-info__body">
+          <p class="muted-text">
+            当前界面版本 v{{ appVersion }}。版本、开发阶段和接口资料只在管理员区域提供，普通用户页面用自然中文说明功能。
+          </p>
+          <a class="inline-link inline-link--small" :href="apiDocsUrl" target="_blank" rel="noopener noreferrer">
+            查看接口文档 <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </details>
     </template>
   </section>
 </template>
