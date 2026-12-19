@@ -166,6 +166,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: "编辑内容条目", requiresAuth: true, adminOnly: true },
   },
   {
+    path: "/admin/archive/reviews",
+    name: "archive-review-view",
+    component: () => import("@/views/ArchiveReviewView.vue"),
+    meta: { title: "档案审核", requiresAuth: true, adminOnly: true },
+  },
+  {
+    path: "/admin/archive/authorizations",
+    name: "archive-authorization-view",
+    component: () => import("@/views/ArchiveAuthorizationView.vue"),
+    meta: { title: "档案授权登记", requiresAuth: true, adminOnly: true },
+  },
+  {
     path: "/admin/archive/pages/:id",
     name: "archive-page-detail",
     component: () => import("@/views/ArchivePageDetailView.vue"),

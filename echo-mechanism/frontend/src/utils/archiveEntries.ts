@@ -1,4 +1,8 @@
-import type { ArchiveEntry, ArchiveEntryType } from "@/api/types";
+import type {
+  ArchiveEntry,
+  ArchiveEntryType,
+  ArchivePermissions,
+} from "@/api/types";
 
 export const ARCHIVE_ENTRY_TYPE_OPTIONS: { value: ArchiveEntryType; label: string }[] = [
   { value: "handwritten_note", label: "手写便条" },
@@ -24,4 +28,53 @@ export function archiveEntrySourceLabel(entry: ArchiveEntry): string {
         : `${source.archive_page_code} · 整页`,
     )
     .join("；");
+}
+
+export const ARCHIVE_PERMISSION_OPTIONS: {
+  key: keyof ArchivePermissions;
+  label: string;
+  hint: string;
+}[] = [
+  { key: "digital_save", label: "数字化保存", hint: "保存扫描/数字化备份与元数据" },
+  { key: "internal_view", label: "内部查看", hint: "仅授权内部整理或馆藏人员查看" },
+  { key: "public_display", label: "公开展示", hint: "允许公开展示经审核的指定文本/图片；不是自动公开" },
+  { key: "generate_origin", label: "生成原声", hint: "允许以条目内容起草 Echo 原声；仍需独立审核/授权检查" },
+  { key: "allow_echo", label: "他人回应", hint: "允许其他人在符合规则时创建回声" },
+  { key: "allow_recommendation", label: "随机推荐", hint: "允许进入符合公开条件的推荐/随机展示候选" },
+  { key: "allow_download", label: "下载", hint: "允许下载获准公开的附件/展示版本" },
+  { key: "external_ai", label: "外部 AI 处理", hint: "仅记录许可；当前没有调用任何外部 AI 功能" },
+];
+
+export function emptyArchivePermissions(): ArchivePermissions {
+  return {
+    digital_save: false,
+    internal_view: false,
+    public_display: false,
+    generate_origin: false,
+    allow_echo: false,
+    allow_recommendation: false,
+    allow_download: false,
+    external_ai: false,
+  };
+}
+
+export function archiveAuthorizationStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    missing: "未登记授权",
+    pending: "授权待确认",
+    granted: "已授权（全部 8 项）",
+    partially_granted: "部分授权",
+    rejected: "授权已拒绝",
+    revoked: "已撤回",
+    expired: "已过期",
+  };
+  return labels[status] ?? status;
+}
+
+export function enabledArchivePermissions(
+  permissions: ArchivePermissions,
+): string[] {
+  return ARCHIVE_PERMISSION_OPTIONS.filter(
+    (option) => permissions[option.key],
+  ).map((option) => option.label);
 }

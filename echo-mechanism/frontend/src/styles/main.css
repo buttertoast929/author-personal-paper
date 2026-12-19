@@ -5477,3 +5477,239 @@ main {
     min-height: 240px;
   }
 }
+
+/* M3：独立档案审核与 8 项授权登记（管理页面，仍不接公开出口）。 */
+.archive-review-layout,
+.archive-authorization-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.archive-review-queue {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.archive-review-queue .form-card {
+  margin: 0;
+}
+
+.archive-review-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.archive-review-toggle input {
+  accent-color: var(--green);
+}
+
+.archive-governance-subtitle {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+}
+
+.archive-review-target-list {
+  display: grid;
+  gap: 7px;
+}
+
+.archive-review-target {
+  display: flex;
+  width: 100%;
+  padding: 10px 11px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.archive-review-target:hover {
+  border-color: var(--green);
+}
+
+.archive-review-target--active {
+  border-color: var(--green);
+  background: var(--green-pale);
+  box-shadow: 0 0 0 2px rgba(100, 123, 104, 0.13);
+}
+
+.archive-review-target span:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.archive-review-target strong {
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+
+.archive-review-target small {
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.archive-review-form {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+
+.archive-review-form h2,
+.archive-authorization-form h2,
+.archive-authorization-history h2,
+.archive-authorization-target h2 {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+
+.archive-review-history {
+  display: grid;
+  gap: 10px;
+}
+
+.archive-review-record,
+.archive-auth-record {
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.archive-review-record__head,
+.archive-auth-record__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.archive-review-record__notes,
+.archive-auth-record__basis {
+  margin: 8px 0;
+  font-size: 0.9rem;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.archive-authorization-target {
+  margin: 16px 0 18px;
+}
+
+.archive-authorization-target-summary {
+  display: flex;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.archive-authorization-form,
+.archive-authorization-history {
+  min-width: 0;
+}
+
+.archive-auth-permission-fieldset {
+  margin: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.archive-auth-permission-fieldset legend {
+  padding: 0 6px;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+}
+
+.archive-auth-permission {
+  display: flex;
+  padding: 6px 0;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.archive-auth-permission input {
+  margin-top: 0.3em;
+  accent-color: var(--green);
+}
+
+.archive-auth-permission span {
+  display: grid;
+  gap: 2px;
+}
+
+.archive-auth-permission strong {
+  font-size: 0.9rem;
+}
+
+.archive-auth-permission small {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.archive-revoke-box {
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid #e4c7c0;
+  border-radius: var(--radius-sm);
+  background: var(--error-pale);
+}
+
+.archive-revoke-box h3 {
+  margin: 0 0 6px;
+  color: var(--error);
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+
+.archive-auth-records {
+  display: grid;
+  gap: 12px;
+}
+
+.archive-auth-record__permissions {
+  display: flex;
+  margin: 10px 0 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.archive-auth-record .notice {
+  margin-top: 9px;
+}
+
+@media (max-width: 980px) {
+  .archive-review-layout,
+  .archive-authorization-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .archive-review-form {
+    position: static;
+  }
+}

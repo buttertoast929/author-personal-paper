@@ -40,6 +40,9 @@ CORE_TABLES = {
     "archive_collection_pages",
     "archive_entries",
     "archive_entry_sources",
+    "archive_reviews",
+    "archive_authorizations",
+    "archive_authorization_events",
 }
 
 

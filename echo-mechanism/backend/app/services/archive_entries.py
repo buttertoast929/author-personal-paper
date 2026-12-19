@@ -45,6 +45,7 @@ from app.schemas.archive_entries import (
     ArchiveEntryUpdateRequest,
 )
 from app.schemas.origin import ContentTimeOut
+from app.services.archive_governance import refresh_expired_authorizations
 from app.services.archive_import import _file_out, _page_out
 from app.services.audit import log_audit
 from app.services.presenters import author_out
@@ -132,6 +133,7 @@ def _source_out(session: Session, source: ArchiveEntrySource) -> ArchiveEntrySou
 
 
 def archive_entry_out(session: Session, entry: ArchiveEntry) -> ArchiveEntryOut:
+    refresh_expired_authorizations(session)
     collection = session.get(ArchiveCollection, entry.collection_id)
     creator = (
         session.get(User, entry.created_by_user_id)
