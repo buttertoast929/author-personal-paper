@@ -167,9 +167,13 @@ onMounted(load);
           <div class="form-card">
             <p class="eyebrow">只读原始记录 · IMMUTABLE</p>
             <h2>OCR 原始文本</h2>
-            <pre v-if="page.ocr_raw" class="proofread-raw-text">{{ page.ocr_raw.text || "（OCR 原文为空）" }}</pre>
+            <pre v-if="page.ocr_current" class="proofread-raw-text">{{ page.ocr_current.raw_text || "（OCR 原文为空）" }}</pre>
+            <pre v-else-if="page.ocr_raw" class="proofread-raw-text">{{ page.ocr_raw.text || "（OCR 原文为空）" }}</pre>
             <p v-else class="notice">这页没有 OCR 原始记录；不会用人工文本冒充 OCR 原文。</p>
-            <p v-if="page.ocr_raw" class="field-hint">引擎：{{ page.ocr_raw.engine ?? "未记录" }} · 入档 {{ formatDateTime(page.ocr_raw.created_at) }}</p>
+            <p v-if="page.ocr_current" class="field-hint">
+              引擎：{{ page.ocr_current.provider }} / {{ page.ocr_current.model }} · 第 {{ page.ocr_current.version_no }} 次识别 · {{ formatDateTime(page.ocr_current.finished_at ?? page.ocr_current.created_at) }}
+            </p>
+            <p v-else-if="page.ocr_raw" class="field-hint">引擎：{{ page.ocr_raw.engine ?? "未记录" }} · 入档 {{ formatDateTime(page.ocr_raw.created_at) }}</p>
           </div>
           <div class="form-card">
             <p class="eyebrow">当前正式版本 · PROOFREAD</p>

@@ -1,8 +1,20 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-19 · **R1.1 Alpha 验收收尾完成（待所有者审阅，不自动合并）；基线远程 main `5743440289320d911a789087bcfb9fde303abb19`；R1.1 修复分支 `fix/alpha-acceptance-followup`，独立 worktree `../alpha-r1.1-fix`。暂停新增功能；当前版本状态入口见 [CURRENT_STATUS.md](../CURRENT_STATUS.md)。**
+最后更新：2026-12-20 · **R4-OCR-1A 自动 OCR 单页引擎已实现，位于独立分支 `feature/mohe-ocr-engine`，待所有者审阅，不自动合并/部署。真实本地印刷体验证成功；手写/真实Qwen、GLM调用未验收；真实10页未执行识别。以下旧 R1.1/R2/R3 段落为历史交接，当前以 R4 节和最新验收报告为准。**
 
-## 0. R1.1 最新交接（当前状态以本节为准）
+## R4. 最新交接：R4-OCR-1A 单页自动识别引擎（2026-12-20）
+
+- **分支/边界**：`feature/mohe-ocr-engine` 独立开发分支（基于 R4-OCR-0A 文档分支 `docs/r4-ocr-integration-review`，它基于 main `0339167`）；未改墨河原程序/原始文件/真实 data，未在所有者真实10页上运行 OCR，未自动停止或重启正在使用的 R3 演示服务，未自动合并 PR/标签/Release。PR 见最终交付回复与 GitHub。
+- **实现**：`backend/app/services/ocr/` 统一 Provider 架构（local/qwen/glm/mock；registry/service/normalization/merger/base/schemas；固定本地 worker；提示词 `handwriting_zh_v1`）；本地 **RapidOCR 3.10.1 + onnxruntime 1.32.0 CPU**，独立 `backend/.ocr-venv`（319MB，pip check 0；不入库），实际模型 `PP-OCRv6_det_small + PP-OCRv6_rec_small + cls`；Qwen 默认 `qwen3.5-ocr`、GLM 默认 `glm-4.6v` 的官方核对配置接口，**外部默认关闭、无Key、未真实调用**；Mock 仅测试默认禁用。
+- **保存/权限**：新增迁移 `0010_archive_ocr_runs` 的追加式 `archive_ocr_runs`（首次/后续/失败/超时都保留；旧导入 OCR/人工校对/审核/授权/原声不被覆盖，无新磁盘目录，R2 全库备份自动包含并新增测试）。来源支持处理后整页（默认）/原始扫描/当前分区，绑定 archive_page_id + ArchiveFile UUID/SHA，不按文件名，同名不同漂流本不串页。外部调用四重闸门：外部总开关+Key配置、逐次确认、必须填写授权依据、既有授权最新有效且 external_ai 覆盖（有引用条目时要求所有条目；无条目则页级）。本地/admin-only。
+- **界面/API**：`ArchiveProofreadView` 增加 Provider 选择、整页来源/分区选择、识别本页/重新识别本页、识别当前分区、查看识别结果、查看识别历史、载入人工校对编辑器（替换前确认）；无人工校对且无脏编辑时自动预填工作副本（不创建 Revision）；已有草稿/正式人工文本保留。`ArchivePageDetailView/BrowserView` 优先 `page.ocr_current`。API：`GET /admin/archive/ocr/providers`、`GET .../pages/{id}/ocr/runs`、`POST .../pages/{id}/ocr/recognize`、`GET .../ocr/runs/{run_id}/export/mohe`；工作台 GET/草稿/提交/恢复响应统一附 `ocr_runs`/`ocr_providers`，页面详情附 `ocr_current`；旧 `ocr_raw` 仍是导入原文通道。
+- **实际真实验证（非 Mock）**：本机 Windows 11 中文/24逻辑核/31.4GB RAM/RTX5060 8GB（但CPU onnxruntime）；独立临时 SQLite 迁移0010 + 独立临时档案存储 + 完全虚构1280×520印刷中文图 5 个非空行→RapidOCR实际5 blocks、真实坐标/真实均值 confidence0.999、68字符与预期一致（标点正确）；**差异：故意放的空行被合并，未保留空行**；本地 worker 冷启动约2.1s。经 Echo API 真实识别 HTTP201→人工草稿/提交 official v2→重建应用重开仍见原 OCR run/人工 official 文本；旧 `ocr_raw` 仍空，未冒充导入原文。**仅印刷体，不等于手写验收**；下一 pending 由所有者提供完全虚构手写样本。
+- **测试/构建**：后端最终 **115 passed / 92.10s**（原106 + 新9，1条框架 warning）；前端 **22 files / 77 passed**；`npm.cmd run build` 成功；`ruff check app tests ../scripts` 全过；新 `.bat` ASCII+CRLF；后端 `.venv` 与 OCR venv `pip check` 均通；Alembic 全新升级到0010、降级0009、再升级成功（含 proofread `source_ocr_run_id` 列回退）；R2备份恢复新表通过。最终全量/CI以 PR head 为准。
+- **新文档**：[识别引擎架构](R4-OCR-识别引擎架构.md)、[Windows安装教程](R4-OCR-Windows安装教程.md)、[单页识别使用说明](R4-OCR-单页识别使用说明.md)、[识别结果数据规范](R4-OCR-识别结果数据规范.md)、[隐私与费用说明](R4-OCR-隐私与费用说明.md)、[单页识别验收报告](R4-OCR-单页识别验收报告.md)；以及 R4-OCR-0A 的四份盘点/方案文档。`.env.example`/`.gitignore`/setup+check脚本同步。
+- **下一步/待所有者**：(1) 审阅是否合并本分支 PR；合并前看最终PR状态/CI，不自动合并；(2) 批准前不要用真实10页试识别；若批准，先R2备份、更新迁移、重启到新代码（旧R3服务不会热加载），再用页面按钮；(3) 提供完全虚构手写样本评估本地/外部质量；(4) 若要真实外部Qwen/GLM，需另行明确授权、后端配置Key/端点/模型、逐次确认与外部AI授权覆盖；“公开展示”或单个作者授权不够，本轮未产生付费调用。
+- **已知限制（详见验收报告§6）**：手写未验收；外部未真实成功调用/未计费；无批量任务/自动重试/并发队列/模型路由/自动双模型全书/自动纠错；没做真实浏览器人工点击（真实本地API TestClient + Vue/jsdom单测 + build）；当前旧R3对话/演示服务/真实数据未动。既有目录解析旧发现/历史OCR补录未在本轮修改。
+
+## 0. R1.1 历史交接（以下为旧阶段记录，非当前最新）
 - **R1 文档已合并**：PR #23 已合并，main `5743440`；Alpha 业务候选/已合并代码 `e4ec2536d25c610ab2e76c5d50d72d93c4801e0b`（PR #22）。R1.1 修复尚未合并：分支从最新 origin/main 建立，代码+回归+验收文档待审阅 PR，不自动合并/标签/Release/部署。
 - **已修复**：Alpha-L01 授权误导（档案 8 项标签现在按真实 permissions 计数/范围；原声 coarse 状态独立 `originAuthorizationCoarseLabel`，不再声称全部8项；关联卡新增当前档案公开闸门是否满足的提示，区分原声自身字段 vs 实际公开）；Alpha-L02 当前状态文档滞后（CURRENT_STATUS.md 权威入口；README/AGENTS/CHANGELOG/docs10/12/13/HANDOFF 更新；历史验收报告保留原日期/记录）；Alpha-L03 测试收集（根 `pytest.ini` 仅收后端；`scripts/run_tests.py` 独立环境统一入口，不删除预处理测试）。
 - **新发现并已最小修复的阻断**：R11-B01：档案生成原声在编辑页保存可见范围时 PATCH 发送 `source_type=archive_import` 被旧 schema 拒绝（422）——所有者无法通过 UI 把生成原声改为 public。已允许既有 archive_import 保留且来源不可改写/不可伪造，编辑页正确显示锁定来源，原声详情来源标签修正。修复后步骤17浏览器重验通过；不新增权限/不改变公开闸门。

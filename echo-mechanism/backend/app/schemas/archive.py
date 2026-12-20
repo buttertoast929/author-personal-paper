@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
+from app.schemas.archive_ocr import ArchiveOcrRunOut
 from app.schemas.common import ApiModel, UtcDatetime
 from app.schemas.origin import ContentTimeOut
 
@@ -160,6 +161,7 @@ class ArchivePageDetailOut(ArchivePageOut):
     preprocess: dict[str, Any] | None
     files: list[ArchiveFileOut]
     ocr_raw: ArchiveTextOut | None
+    ocr_current: ArchiveOcrRunOut | None = None
     proofread: ArchiveTextOut | None
 
 

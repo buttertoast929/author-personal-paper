@@ -12,6 +12,8 @@ __pycache__/
 .coverage
 htmlcov/
 backend/.venv/
+backend/.ocr-venv/
+.backend/
 
 # 前端依赖与构建产物
 frontend/node_modules/

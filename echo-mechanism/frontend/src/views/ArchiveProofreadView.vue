@@ -5,6 +5,8 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { ApiError, apiRequest, apiUrl } from "@/api/client";
 import type {
   ArchiveFileOut,
+  ArchiveOcrProviderStatus,
+  ArchiveOcrRun,
   ArchiveProofreadMark,
   ArchiveProofreadMarkKind,
   ArchiveProofreadRevision,
@@ -35,10 +37,20 @@ const draftNotes = ref("");
 const marks = ref<ArchiveProofreadMark[]>([]);
 const loadedSnapshot = ref("");
 const expectedVersionNo = ref(0);
+const sourceOcrRunId = ref<string | null>(null);
 const markMessage = ref("");
 const editorRef = ref<HTMLTextAreaElement | null>(null);
 
 const selectedFileId = ref<string | null>(null);
+const ocrProviderKey = ref("");
+const ocrPageSource = ref<"page" | "original">("page");
+const ocrRegionFileId = ref<string | null>(null);
+const ocrBusy = ref<"page" | "region" | null>(null);
+const ocrError = ref("");
+const ocrMessage = ref("");
+const ocrHistoryOpen = ref(false);
+const ocrExternalConfirmed = ref(false);
+const ocrExternalBasis = ref("");
 const zoom = ref(1);
 const offsetX = ref(0);
 const offsetY = ref(0);
@@ -47,6 +59,24 @@ let dragOrigin: { x: number; y: number; offsetX: number; offsetY: number } | nul
 
 const page = computed(() => workspace.value?.page ?? null);
 const revisions = computed(() => workspace.value?.revisions ?? []);
+const ocrRuns = computed(() => workspace.value?.ocr_runs ?? []);
+const ocrProviders = computed(() => workspace.value?.ocr_providers ?? []);
+const availableOcrProviders = computed(() => ocrProviders.value.filter((item) => item.available));
+const selectedOcrProvider = computed<ArchiveOcrProviderStatus | null>(
+  () => ocrProviders.value.find((item) => item.key === ocrProviderKey.value) ?? null,
+);
+const ocrRegions = computed(() => {
+  return (page.value?.files ?? [])
+    .filter((file) => file.role === "region")
+    .slice()
+    .sort((a, b) => a.ordinal - b.ordinal);
+});
+const currentOcrRun = computed<ArchiveOcrRun | null>(() => {
+  return ocrRuns.value.find((run) => run.status === "succeeded") ?? page.value?.ocr_current ?? null;
+});
+const hasOcrResult = computed(() => Boolean(currentOcrRun.value || page.value?.ocr_raw));
+const latestOcrRun = computed(() => ocrRuns.value[0] ?? null);
+const hasAnyOcr = computed(() => hasOcrResult.value || ocrRuns.value.length > 0);
 const currentEditRevision = computed(
   () => workspace.value?.draft ?? workspace.value?.official ?? null,
 );
@@ -144,17 +174,49 @@ function endDrag(event: PointerEvent): void {
   (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
 }
 
+function syncOcrControls(target: ArchiveProofreadingWorkspace): void {
+  const providers = target.ocr_providers ?? [];
+  const selected = providers.find(
+    (item) => item.key === ocrProviderKey.value && item.available,
+  );
+  if (!selected) {
+    ocrProviderKey.value =
+      providers.find((item) => item.available)?.key ??
+      providers.find((item) => item.key === "local")?.key ??
+      "";
+  }
+  const regions = target.page.files
+    .filter((file) => file.role === "region")
+    .slice()
+    .sort((a, b) => a.ordinal - b.ordinal);
+  if (!regions.some((file) => file.id === ocrRegionFileId.value)) {
+    ocrRegionFileId.value = regions[0]?.id ?? null;
+  }
+}
+
 function applyWorkspace(target: ArchiveProofreadingWorkspace, resetEditor = true): void {
   const previousPageId = workspace.value?.page.id;
   workspace.value = target;
   expectedVersionNo.value = target.head_version_no;
+  syncOcrControls(target);
   if (resetEditor) {
     const working = target.draft ?? target.official;
-    draftText.value = working?.text ?? target.page.proofread?.text ?? "";
+    const ocrSeed = target.draft || target.official || target.page.proofread?.text
+      ? null
+      : target.ocr_runs?.find((run) => run.status === "succeeded") ?? target.page.ocr_current ?? null;
+    draftText.value =
+      working?.text ??
+      target.page.proofread?.text ??
+      ocrSeed?.raw_text ??
+      target.page.ocr_raw?.text ??
+      "";
     // 旧版本（尤其是导入时的上游校对说明）留在历史里；新一次编辑从草稿自己的说明继续，
     // 没有草稿则从空白说明开始，避免把“导入带入”误当成这次正式校对的说明。
     draftNotes.value = target.draft?.notes ?? "";
-    marks.value = (working?.uncertain_marks ?? []).map((item) => ({ ...item }));
+    marks.value = (working?.uncertain_marks ?? ocrSeed?.uncertain_marks ?? []).map((item) => ({
+      ...item,
+    }));
+    sourceOcrRunId.value = working?.source_ocr_run_id ?? (ocrSeed?.id || null);
     loadedSnapshot.value = snapshot();
     markMessage.value = "";
     conflict.value = false;
@@ -203,12 +265,14 @@ async function refreshLatest(): Promise<void> {
 }
 
 function payload() {
-  return {
+  const data: Record<string, unknown> = {
     text: draftText.value,
     notes: draftNotes.value || null,
     uncertain_marks: marks.value.map((item) => ({ ...item })),
     expected_version_no: expectedVersionNo.value,
   };
+  if (sourceOcrRunId.value) data.source_ocr_run_id = sourceOcrRunId.value;
+  return data;
 }
 
 async function saveDraft(): Promise<void> {
@@ -324,6 +388,116 @@ function removeMark(index: number): void {
   markMessage.value = "已移除这条标注。";
 }
 
+function ocrSourceLabel(run: ArchiveOcrRun): string {
+  if (run.source_type === "original") return "原始扫描";
+  if (run.source_type === "region") return `分区 #${run.region_ordinal ?? "?"}`;
+  return "处理后整页";
+}
+
+function ocrStatusLabel(run: ArchiveOcrRun): string {
+  if (run.status === "succeeded") return "成功";
+  if (run.status === "timeout") return "超时";
+  return "失败";
+}
+
+function scrollToOcrResult(): void {
+  const target = document.getElementById("ocr-recognition-result");
+  target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  target?.focus?.();
+}
+
+function loadOcrIntoEditor(): void {
+  const source = currentOcrRun.value;
+  const raw = source ? source.raw_text : page.value?.ocr_raw?.text ?? "";
+  if (!source && !page.value?.ocr_raw) return;
+  const hasDifferentContent = draftText.value !== raw;
+  if (
+    hasDifferentContent &&
+    !window.confirm(
+      "将用当前 OCR 原始文本替换编辑器的当前工作内容。未保存的编辑会被替换；已经保存的人工校对版本、历史与 OCR 识别版本不会被删除。确定载入吗？",
+    )
+  ) {
+    return;
+  }
+  draftText.value = raw;
+  draftNotes.value = "";
+  marks.value = (source?.uncertain_marks ?? []).map((item) => ({ ...item }));
+  sourceOcrRunId.value = source?.id ?? null;
+  markMessage.value = "";
+  ocrError.value = "";
+  ocrMessage.value = "已把 OCR 原始文本载入人工校对工作副本；它还不是已保存的人工校对版本。请校对后保存草稿或提交。";
+}
+
+async function recognizeOcr(kind: "page" | "region", pageSource: "page" | "original" = ocrPageSource.value): Promise<void> {
+  if (ocrBusy.value || !page.value) return;
+  const provider = selectedOcrProvider.value;
+  if (!provider || !provider.available) {
+    ocrError.value = "当前没有可用的 OCR 引擎，请先完成本地环境安装或管理员外部配置。";
+    return;
+  }
+  if (provider.is_external) {
+    if (!ocrExternalBasis.value.trim() || !ocrExternalConfirmed.value) {
+      ocrError.value = "外部识别需要填写外部处理授权依据并明确确认发送范围及可能费用。未发送图片。";
+      return;
+    }
+  }
+  if (kind === "region" && !ocrRegionFileId.value) {
+    ocrError.value = "当前页面没有可选择的分区。";
+    return;
+  }
+  const dirtyBefore = isDirty.value;
+  const hadManualProofread = Boolean(
+    workspace.value?.draft || workspace.value?.official || workspace.value?.page.proofread,
+  );
+  ocrBusy.value = kind;
+  ocrError.value = "";
+  ocrMessage.value = "";
+  try {
+    const body: Record<string, unknown> = {
+      provider: provider.key,
+      source_type: kind === "page" ? pageSource : "region",
+      region_file_id: kind === "region" ? ocrRegionFileId.value : null,
+    };
+    if (provider.is_external) {
+      body.external_confirmed = true;
+      body.external_processing_basis = ocrExternalBasis.value.trim();
+    }
+    const result = await apiRequest<ArchiveProofreadingWorkspace>(
+      `/admin/archive/pages/${recordId.value}/ocr/recognize`,
+      { method: "POST", body },
+    );
+    applyWorkspace(result, false);
+    const latest = result.ocr_runs?.[0] ?? null;
+    if (latest?.status === "succeeded") {
+      const sourceText = ocrSourceLabel(latest);
+      ocrMessage.value = `第 ${latest.version_no} 次识别完成（${sourceText}，${latest.provider}/${latest.model}）。原始结果已保存；人工校对历史未被替换。`;
+      if (!hadManualProofread && !dirtyBefore) {
+        draftText.value = latest.raw_text;
+        draftNotes.value = "";
+        marks.value = (latest.uncertain_marks ?? []).map((item) => ({ ...item }));
+        sourceOcrRunId.value = latest.id;
+        loadedSnapshot.value = snapshot();
+        markMessage.value = "";
+        ocrMessage.value += latest.raw_text
+          ? " 已预填到人工校对工作副本；预填不等于人工校对完成。"
+          : " 识别结果为空，未伪造文字，请人工核对图片。";
+      } else if (!hadManualProofread && dirtyBefore) {
+        ocrMessage.value += " 当前未保存的编辑已保留；如需改用新结果，请点击“载入人工校对编辑器”并确认。";
+      } else {
+        ocrMessage.value += " 已有或正在编辑的人工校对内容已保留。";
+      }
+    } else if (latest) {
+      ocrError.value = latest.error_message || `识别${ocrStatusLabel(latest)}；未写入识别文本。`;
+      if (latest.status === "timeout") ocrHistoryOpen.value = true;
+    }
+  } catch (caught) {
+    handleFailure(caught, "OCR 识别请求失败，请稍后重试。");
+    ocrError.value = error.value;
+  } finally {
+    ocrBusy.value = null;
+  }
+}
+
 async function goAdjacent(id: string | null): Promise<void> {
   if (!id) return;
   if (
@@ -345,6 +519,11 @@ watch(
     if (nextId && nextId !== previousId) void load();
   },
 );
+
+watch(ocrProviderKey, () => {
+  ocrExternalConfirmed.value = false;
+  ocrError.value = "";
+});
 
 onBeforeRouteLeave(() => {
   if (!isDirty.value || saving.value) return true;
@@ -511,6 +690,125 @@ onMounted(load);
         </aside>
 
         <div class="proofread-editor-panel">
+          <section class="proofread-ocr-tools" aria-labelledby="proofread-ocr-tools-title">
+            <div class="proofread-editor-title-row">
+              <div>
+                <p class="eyebrow">单页 OCR · LOCAL FIRST</p>
+                <h2 id="proofread-ocr-tools-title">识别本页</h2>
+              </div>
+              <span class="field-hint">每次结果追加保存；不覆盖 OCR 原文或人工校对</span>
+            </div>
+            <p v-if="!availableOcrProviders.length" class="notice" role="status">
+              当前没有配置可用的 OCR 引擎。本地引擎请先运行 scripts\setup_ocr_windows.bat 并用
+              scripts\check_ocr_environment.bat 检查；外部模型默认关闭，须管理员显式配置、授权并确认后才能使用。
+            </p>
+            <div class="field">
+              <label for="ocr-provider">识别引擎</label>
+              <select id="ocr-provider" v-model="ocrProviderKey" :disabled="!!ocrBusy || !availableOcrProviders.length">
+                <option
+                  v-for="provider in ocrProviders"
+                  :key="provider.key"
+                  :value="provider.key"
+                  :disabled="!provider.available"
+                >
+                  {{ provider.label }} · {{ provider.available ? `${provider.model}` : "未配置" }}
+                </option>
+              </select>
+              <p v-if="selectedOcrProvider" class="field-hint">
+                <template v-if="selectedOcrProvider.available">
+                  {{ selectedOcrProvider.is_external
+                    ? (selectedOcrProvider.costs_may_apply ? "外部模型会把所选图片发送到第三方，可能产生费用。" : "外部模型会把所选图片发送到第三方。")
+                    : "本地 CPU 推理，图片和文字不会离开本机，不产生模型 API 费用。" }}
+                </template>
+                <template v-else>{{ selectedOcrProvider.reason }}</template>
+              </p>
+            </div>
+            <div v-if="selectedOcrProvider?.is_external" class="notice">
+              <p>
+                外部处理闸门：必须已配置服务、本页全部相关内容都有有效的“外部 AI 处理”授权、管理员明确确认本次范围及可能费用。公开展示授权不等于外部处理授权；未获授权不会发送图片。
+              </p>
+              <label for="ocr-external-basis">外部处理授权依据（本次，仅管理员可见）</label>
+              <input
+                id="ocr-external-basis"
+                v-model="ocrExternalBasis"
+                type="text"
+                maxlength="1000"
+                placeholder="例如：已核对页/条目授权记录与本次识别范围"
+                :disabled="!!ocrBusy"
+              />
+              <label class="proofread-ocr-check">
+                <input v-model="ocrExternalConfirmed" type="checkbox" :disabled="!!ocrBusy" />
+                我确认本次会把所选图片发送给该外部服务，并已知悉可能费用
+              </label>
+            </div>
+            <div class="action-row">
+              <label for="ocr-page-source">整页图片来源</label>
+              <select id="ocr-page-source" v-model="ocrPageSource" :disabled="!!ocrBusy">
+                <option value="page">处理后整页（默认）</option>
+                <option value="original">原始扫描</option>
+              </select>
+              <button
+                id="ocr-recognize-page"
+                class="button button--primary button--small"
+                type="button"
+                :disabled="!!ocrBusy || !availableOcrProviders.length"
+                @click="recognizeOcr('page')"
+              >
+                {{ ocrBusy === "page" ? "正在识别……" : hasAnyOcr ? "重新识别本页" : "识别本页" }}
+              </button>
+            </div>
+            <div class="action-row">
+              <label for="ocr-region-source">已有页面分区</label>
+              <select id="ocr-region-source" v-model="ocrRegionFileId" :disabled="!!ocrBusy || !ocrRegions.length">
+                <option v-if="!ocrRegions.length" :value="null">当前页面没有分区</option>
+                <option v-for="region in ocrRegions" :key="region.id" :value="region.id">
+                  分区 #{{ region.ordinal }}
+                </option>
+              </select>
+              <button
+                id="ocr-recognize-region"
+                class="button button--paper button--small"
+                type="button"
+                :disabled="!!ocrBusy || !availableOcrProviders.length || !ocrRegionFileId"
+                @click="recognizeOcr('region')"
+              >
+                {{ ocrBusy === "region" ? "正在识别……" : "识别当前分区" }}
+              </button>
+            </div>
+            <div class="action-row">
+              <button class="text-button" type="button" @click="scrollToOcrResult">查看识别结果</button>
+              <button class="text-button" type="button" @click="ocrHistoryOpen = !ocrHistoryOpen">
+                查看识别历史（{{ ocrRuns.length }}）
+              </button>
+            </div>
+            <p v-if="ocrError" class="notice" role="alert">{{ ocrError }}</p>
+            <p v-if="ocrMessage" class="field-hint" role="status">{{ ocrMessage }}</p>
+            <div v-if="ocrHistoryOpen" id="ocr-history-panel" class="proofread-ocr-history">
+              <p v-if="!ocrRuns.length" class="field-hint">
+                还没有通过 OCR 引擎的识别记录。{{
+                  page.ocr_raw ? "当前显示的是导入时保留的 OCR 原文；新识别会作为独立版本追加。" : ""
+                }}
+              </p>
+              <details
+                v-for="run in ocrRuns"
+                :key="run.id"
+                :open="run.id === latestOcrRun?.id"
+              >
+                <summary>
+                  第 {{ run.version_no }} 次 · {{ ocrStatusLabel(run) }} · {{ run.provider }}/{{ run.model }}
+                  · {{ ocrSourceLabel(run) }}
+                </summary>
+                <p class="field-hint">
+                  开始 {{ formatDateTime(run.started_at) }} · 完成 {{ run.finished_at ? formatDateTime(run.finished_at) : "未完成" }}
+                  · 输入图片标识 {{ run.archive_file_id }} · input SHA-256 {{ run.input_sha256.slice(0, 12) }}…
+                  · prompt {{ run.prompt_version ?? "不适用" }}
+                </p>
+                <p v-if="run.status !== 'succeeded'" class="notice">错误类型：{{ run.error_type ?? "未分类" }}。{{ run.error_message ?? "" }}</p>
+                <pre v-else class="proofread-raw-text">{{ run.raw_text || "（OCR 原文为空）" }}</pre>
+              </details>
+            </div>
+          </section>
+
           <section class="proofread-raw" aria-labelledby="proofread-raw-title">
             <div class="proofread-editor-title-row">
               <div>
@@ -519,11 +817,29 @@ onMounted(load);
               </div>
               <span class="field-hint">人工修改永远不会覆盖这里</span>
             </div>
-            <pre v-if="page.ocr_raw" class="proofread-raw-text">{{ page.ocr_raw.text || "（OCR 原文为空）" }}</pre>
-            <p v-else class="notice">这页没有 OCR 原始记录；不会用人工文本冒充 OCR 原文，也不会自动补写。</p>
-            <p v-if="page.ocr_raw" class="field-hint">
+            <div id="ocr-recognition-result" tabindex="-1">
+              <pre v-if="currentOcrRun" class="proofread-raw-text">{{ currentOcrRun.raw_text || "（OCR 原文为空）" }}</pre>
+              <pre v-else-if="page.ocr_raw" class="proofread-raw-text">{{ page.ocr_raw.text || "（OCR 原文为空）" }}</pre>
+              <p v-else class="notice">这页没有 OCR 原始记录；不会用人工文本冒充 OCR 原文，也不会自动补写。可在上方选择可用引擎识别本页。</p>
+              <p v-if="currentOcrRun" class="field-hint">
+                引擎：{{ currentOcrRun.provider }} / {{ currentOcrRun.model }}
+                <template v-if="currentOcrRun.model_version">（{{ currentOcrRun.model_version }}）</template>
+                · 第 {{ currentOcrRun.version_no }} 次识别 · {{ currentOcrRun.prompt_version ? `提示词 ${currentOcrRun.prompt_version}` : "无提示词版本" }}
+                · {{ formatDateTime(currentOcrRun.finished_at ?? currentOcrRun.created_at) }}
+              </p>
+              <p v-else-if="page.ocr_raw" class="field-hint">
               引擎：{{ page.ocr_raw.engine ?? "未记录" }} · 入档 {{ formatDateTime(page.ocr_raw.created_at) }}
-            </p>
+              </p>
+              <button
+                v-if="hasOcrResult"
+                id="ocr-load-editor"
+                class="button button--paper button--small"
+                type="button"
+                @click="loadOcrIntoEditor"
+              >
+                载入人工校对编辑器
+              </button>
+            </div>
           </section>
 
           <section class="proofread-editor" aria-labelledby="proofread-editor-title">

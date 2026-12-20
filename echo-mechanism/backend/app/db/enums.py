@@ -109,6 +109,18 @@ class ArchiveTextKind(StrEnum):
     MANUAL_PROOFREAD = "manual_proofread"
 
 
+class ArchiveOcrSourceType(StrEnum):
+    PAGE = "page"
+    ORIGINAL = "original"
+    REGION = "region"
+
+
+class ArchiveOcrRunStatus(StrEnum):
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    TIMEOUT = "timeout"
+
+
 class ArchiveProofreadRevisionStatus(StrEnum):
     """校对工作台单个保存版本的归属状态；草稿不等于当前正式文本。"""
 
