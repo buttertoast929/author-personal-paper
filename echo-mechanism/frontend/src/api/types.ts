@@ -479,6 +479,14 @@ export interface ArchiveProofreadRevision {
   restored_from_revision_id: string | null;
   restored_from_version_no: number | null;
   source_ocr_run_id?: string | null;
+  record_origin?: "native" | "legacy_import";
+  legacy_source_table?: string | null;
+  legacy_source_id?: string | null;
+  legacy_original_status?: string | null;
+  legacy_operator_ref?: string | null;
+  legacy_recorded_at_raw?: string | null;
+  imported_at?: string | null;
+  imported_by?: Author | null;
 }
 
 export interface ArchiveProofreadingWorkspace {

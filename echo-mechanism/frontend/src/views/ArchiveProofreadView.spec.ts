@@ -458,4 +458,39 @@ describe("档案 OCR 人工校对工作台", () => {
     expect(host.querySelector(".proofread-conflict")).toBeNull();
     unmount(mounted);
   });
+
+  it("历史导入校对标为旧系统完成/原记录时间，不伪装成本次已提交时间", async () => {
+    const legacy = makeRevision(1, "submitted", "旧系统人工校对文本", {
+      record_origin: "legacy_import",
+      created_by: null,
+      submitted_at: null,
+      legacy_source_table: "archive_text_versions",
+      legacy_original_status: "done",
+      legacy_recorded_at_raw: "2025-03-04 05:06:07.123456",
+      imported_at: "2026-12-20T08:00:00Z",
+      imported_by: { display_name: "虚构新管理员", username: "proofread_admin" },
+    });
+    const workspace = makeWorkspace({ official: legacy, revisions: [legacy] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/me")) return responseStub({ user: adminUser, csrf_token: "csrf-proof" });
+        if (url.endsWith("/api/v1/admin/archive/pages/page-record-001/proofreading")) return responseStub(workspace);
+        throw new Error(`unexpected ${url}`);
+      }),
+    );
+    const mounted = await mountAt("/admin/archive/pages/page-record-001/proofreading/history");
+    const { host } = mounted;
+    await vi.waitFor(() => expect(host.querySelector(".proofread-history")).not.toBeNull());
+    const history = host.querySelector(".proofread-history")?.textContent ?? "";
+    const legacyCard = host.querySelector(".proofread-revision-card")?.textContent ?? "";
+    expect(legacyCard).toContain("历史导入（旧系统完成）");
+    expect(legacyCard).toContain("当前采用的历史校对");
+    expect(legacyCard).toContain("旧系统记录于");
+    expect(legacyCard).toContain("未经本系统重新提交");
+    expect(legacyCard).not.toContain("已提交");
+    expect(history).toContain("历史人工校对（未经本系统重新提交）");
+    unmount(mounted);
+  });
 });

@@ -85,6 +85,14 @@ class ArchiveProofreadRevisionOut(ApiModel):
     restored_from_revision_id: uuid.UUID | None
     restored_from_version_no: int | None
     source_ocr_run_id: uuid.UUID | None = None
+    record_origin: Literal["native", "legacy_import"] = "native"
+    legacy_source_table: str | None = None
+    legacy_source_id: uuid.UUID | None = None
+    legacy_original_status: str | None = None
+    legacy_operator_ref: str | None = None
+    legacy_recorded_at_raw: str | None = None
+    imported_at: UtcDatetime | None = None
+    imported_by: AuthorOut | None = None
 
 
 class ArchiveProofreadingWorkspaceOut(ApiModel):

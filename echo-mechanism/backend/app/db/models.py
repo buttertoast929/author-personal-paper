@@ -44,6 +44,7 @@ from app.db.enums import (
     ArchiveOriginLinkRelation,
     ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
+    ArchiveRecordOrigin,
     ArchiveReviewDecision,
     ArchiveTargetType,
     ArchiveTextKind,
@@ -860,6 +861,20 @@ class ArchiveSource(Base):
     operator_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # 选择性历史导入只保留可审计的旧主体引用，不把旧账号/凭据/token带入新库。
+    record_origin: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=ArchiveRecordOrigin.NATIVE.value,
+        server_default=ArchiveRecordOrigin.NATIVE.value,
+    )
+    legacy_operator_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    imported_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    imported_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
     manifest_name: Mapped[str] = mapped_column(String(255), nullable=False)
     manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     manifest_version: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -889,6 +904,18 @@ class ArchiveSource(Base):
         CheckConstraint(
             "manifest_pages = imported_pages + duplicate_pages + failed_pages",
             name="archive_source_counts_sum",
+        ),
+        CheckConstraint(
+            f"record_origin IN ({values_for(ArchiveRecordOrigin)})",
+            name="record_origin_valid",
+        ),
+        CheckConstraint(
+            "(record_origin = 'native' AND legacy_operator_ref IS NULL "
+            "AND imported_at IS NULL AND imported_by_user_id IS NULL) "
+            "OR (record_origin = 'legacy_import' AND operator_user_id IS NULL "
+            "AND legacy_operator_ref IS NOT NULL AND imported_at IS NOT NULL "
+            "AND imported_by_user_id IS NOT NULL)",
+            name="legacy_provenance_consistency",
         ),
         Index("ix_archive_sources_manifest_sha", "manifest_sha256"),
         Index("ix_archive_sources_created", "created_at"),
@@ -1146,10 +1173,38 @@ class ArchiveProofreadRevision(Base):
     source_ocr_run_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), nullable=True
     )
+    # 历史导入：保留旧系统记录时间、旧done状态与旧操作者引用；
+    # 新管理员只是导入执行人(imported_by_user_id)，不是历史校对创建者。
+    record_origin: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=ArchiveRecordOrigin.NATIVE.value,
+        server_default=ArchiveRecordOrigin.NATIVE.value,
+    )
+    legacy_source_table: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    legacy_source_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True
+    )
+    legacy_original_status: Mapped[str | None] = mapped_column(
+        String(24), nullable=True
+    )
+    legacy_operator_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    legacy_recorded_at_raw: Mapped[str | None] = mapped_column(Text, nullable=True)
+    imported_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    imported_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+    )
 
     __table_args__ = (
         UniqueConstraint(
             "archive_page_id", "version_no", name="uq_archive_proofread_page_version"
+        ),
+        UniqueConstraint(
+            "legacy_source_table",
+            "legacy_source_id",
+            name="uq_archive_proofread_legacy_source",
         ),
         CheckConstraint("version_no >= 1", name="version_no_positive"),
         CheckConstraint(
@@ -1157,9 +1212,28 @@ class ArchiveProofreadRevision(Base):
             name="status_valid",
         ),
         CheckConstraint(
-            "(status = 'submitted' AND submitted_at IS NOT NULL) "
-            "OR (status = 'draft' AND submitted_at IS NULL)",
+            f"record_origin IN ({values_for(ArchiveRecordOrigin)})",
+            name="record_origin_valid",
+        ),
+        CheckConstraint(
+            "((record_origin = 'native' AND status = 'submitted' AND submitted_at IS NOT NULL) "
+            "OR (record_origin = 'native' AND status = 'draft' AND submitted_at IS NULL) "
+            "OR (record_origin = 'legacy_import' AND status = 'submitted' AND submitted_at IS NULL))",
             name="submitted_consistency",
+        ),
+        CheckConstraint(
+            "(record_origin = 'native' AND legacy_source_table IS NULL "
+            "AND legacy_source_id IS NULL AND legacy_original_status IS NULL "
+            "AND legacy_operator_ref IS NULL AND legacy_recorded_at_raw IS NULL "
+            "AND imported_at IS NULL AND imported_by_user_id IS NULL) "
+            "OR (record_origin = 'legacy_import' AND status = 'submitted' "
+            "AND submitted_at IS NULL AND created_by_user_id IS NULL "
+            "AND restored_from_revision_id IS NULL AND source_ocr_run_id IS NULL "
+            "AND legacy_source_table IS NOT NULL AND legacy_source_id IS NOT NULL "
+            "AND legacy_original_status = 'done' AND legacy_operator_ref IS NOT NULL "
+            "AND legacy_recorded_at_raw IS NOT NULL AND imported_at IS NOT NULL "
+            "AND imported_by_user_id IS NOT NULL)",
+            name="legacy_provenance_consistency",
         ),
         CheckConstraint(
             "restored_from_revision_id IS NULL OR status = 'submitted'",

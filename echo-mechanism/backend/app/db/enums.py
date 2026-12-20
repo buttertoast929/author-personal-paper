@@ -128,6 +128,13 @@ class ArchiveProofreadRevisionStatus(StrEnum):
     SUBMITTED = "submitted"
 
 
+class ArchiveRecordOrigin(StrEnum):
+    """历史记录来源：本系统产生，或从旧库选择性导入。"""
+
+    NATIVE = "native"
+    LEGACY_IMPORT = "legacy_import"
+
+
 class ArchiveEntryType(StrEnum):
     """M2 档案内容条目的内容类型。"""
 
