@@ -7,12 +7,19 @@ from app.services.ocr.base import OcrProvider, OcrProviderUnavailable
 from app.services.ocr.providers.glm import GlmOcrProvider
 from app.services.ocr.providers.local import LocalOcrProvider
 from app.services.ocr.providers.mock import MockOcrProvider
+from app.services.ocr.providers.ollama import OllamaVisionProvider
 from app.services.ocr.providers.qwen import QwenOcrProvider
 from app.services.ocr.schemas import OcrProviderStatusOut
 
 
 def provider_classes() -> list[type[OcrProvider]]:
-    return [LocalOcrProvider, QwenOcrProvider, GlmOcrProvider, MockOcrProvider]
+    return [
+        LocalOcrProvider,
+        OllamaVisionProvider,
+        QwenOcrProvider,
+        GlmOcrProvider,
+        MockOcrProvider,
+    ]
 
 
 def build_providers(settings: Settings) -> list[OcrProvider]:
@@ -38,6 +45,12 @@ def preferred_provider_key(settings: Settings) -> str | None:
 
     for provider in build_providers(settings):
         if provider.key == "local":
+            available, _ = provider.check_availability()
+            if available:
+                return provider.key
+    # 本地视觉模型仍是本机处理；外部 qwen/glm 永不自动兜底。
+    for provider in build_providers(settings):
+        if provider.key == "ollama":
             available, _ = provider.check_availability()
             if available:
                 return provider.key

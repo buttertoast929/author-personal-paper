@@ -9,4 +9,5 @@ class QwenOcrProvider(OpenAICompatibleVisionProvider):
     key = "qwen"
     label = "千问视觉 OCR（阿里云百炼）"
     env_prefix = "ocr_qwen"
-    default_model = "qwen3.5-ocr"
+    default_model = "qwen3-vl-plus"
+    supports_json_schema = True

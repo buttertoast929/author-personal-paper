@@ -1611,6 +1611,10 @@ class ArchiveOcrRun(Base):
         JSON, nullable=False, default=list
     )
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # VLM 的正式 Pydantic 校验结果（segments/self-report 候选等）；本地 RapidOCR 旧行为为 null。
+    structured_result: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     error_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)

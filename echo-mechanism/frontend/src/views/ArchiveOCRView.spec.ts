@@ -85,6 +85,10 @@ function makeRun(): ArchiveOcrRun {
     provider: "local", model: "PP-OCRv6 small", model_version: "rapidocr 3.10.1",
     prompt_version: null, raw_text: "虚构新识别原文⟦存疑⟧。\n第二行。", raw_response: null,
     blocks: [], uncertain_marks: [{ text: "存疑", kind: "uncertain" }], confidence: 0.99,
+    structured_result: {
+      page_type: "mixed", author_guess: "虚构候选作者（未确认）", date_guess: null,
+      confidence: "medium", uncertain_chars: 0, issues: [],
+    },
     status: "succeeded", error_type: null, error_message: null, external_confirmed: false,
     external_processing_basis: null, started_at: "2026-12-20T01:10:00Z",
     finished_at: "2026-12-20T01:10:02Z", created_by: adminUser, created_at: "2026-12-20T01:10:02Z",
@@ -153,6 +157,9 @@ describe("R4-OCR 单页识别工作台", () => {
     expect(host.querySelector<HTMLButtonElement>("#ocr-recognize-page")?.textContent?.trim()).toBe("重新识别本页");
     expect(host.textContent).toContain("预填不等于人工校对完成");
     expect(host.textContent).toContain("第 1 次识别");
+    expect(host.textContent).toContain("模型自评 confidence = medium");
+    expect(host.textContent).toContain("主观自评，不是真实 OCR 准确率百分比");
+    expect(host.textContent).toContain("作者候选（未确认）：虚构候选作者（未确认）");
 
     Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.includes("查看识别历史"))?.click();
     await nextTick();

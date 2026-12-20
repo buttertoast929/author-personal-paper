@@ -417,6 +417,15 @@ export interface ArchiveOcrRun {
   blocks: Record<string, unknown>[] | null;
   uncertain_marks: ArchiveProofreadMark[];
   confidence: number | null;
+  structured_result?: {
+    page_type?: string;
+    author_guess?: string | null;
+    date_guess?: string | null;
+    date_raw?: string | null;
+    confidence?: string;
+    uncertain_chars?: number;
+    issues?: string[];
+  } | null;
   status: ArchiveOcrRunStatus;
   error_type: string | null;
   error_message: string | null;

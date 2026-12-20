@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +75,50 @@ def main() -> int:
     )
     for name in ("ECHO_OCR_QWEN_API_KEY", "ECHO_OCR_GLM_API_KEY"):
         print(f"{name}：", "已设置（值不显示）" if os.environ.get(name) else "未设置")
+    # 补充：仅检查本机 Ollama 是否存在/已有哪些模型名；不执行 pull，不下载任何模型。
+    ollama = shutil.which("ollama")
+    print(
+        "Ollama CLI：",
+        ollama or "未找到（R4-OCR-1A 补充推荐，尚未安装时本地视觉模型不可用）",
+    )
+    if ollama:
+        version = subprocess.run(
+            [ollama, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+        )
+        print(
+            "Ollama 版本：", (version.stdout or version.stderr).strip()[:200] or "未知"
+        )
+    ollama_base = os.environ.get(
+        "ECHO_OCR_OLLAMA_BASE_URL", "http://127.0.0.1:11434"
+    ).rstrip("/")
+    target_model = os.environ.get(
+        "ECHO_OCR_OLLAMA_MODEL", "qwen3-vl:4b-instruct-q4_K_M"
+    )
+    try:
+        with urllib.request.urlopen(ollama_base + "/api/tags", timeout=1.0) as response:
+            tags = json.loads(response.read().decode("utf-8", errors="replace"))
+        names = [
+            str(item.get("name") or item.get("model") or "")
+            for item in tags.get("models", [])
+            if isinstance(item, dict)
+        ]
+        print(
+            f"Ollama 本机服务：可访问；已列出 {len(names)} 个模型；目标模型 {target_model}：{'已安装' if target_model in names else '未安装'}"
+        )
+    except (
+        OSError,
+        TimeoutError,
+        ValueError,
+        json.JSONDecodeError,
+        urllib.error.URLError,
+    ):
+        print(f"Ollama 本机服务：未检测到（只探测 {ollama_base}，不自动下载模型）")
     print(
         "结论：",
         "本地 OCR worker 依赖可用；仍未验证手写效果。"

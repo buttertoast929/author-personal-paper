@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -38,11 +37,13 @@ from app.services.ocr.base import (
     OcrProviderTimeout,
     OcrProviderUnavailable,
 )
-from app.services.ocr.normalization import (
-    PROMPT_VERSION,
-    normalize_text,
-    to_mohe_page_json,
+from app.services.ocr.mohe_handwriting import (
+    MOHE_PROMPT_VERSION,
+    MoheHandwritingResult,
+    render_mohe_prompt,
+    to_mohe_page_json_from_structured,
 )
+from app.services.ocr.normalization import normalize_text, to_mohe_page_json
 from app.services.ocr.registry import (
     get_provider,
     list_provider_statuses,
@@ -51,12 +52,13 @@ from app.services.ocr.registry import (
 
 logger = logging.getLogger(__name__)
 
-PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "handwriting_zh_v1.txt"
 SUPPORTED_STATUSES = {"granted", "partially_granted"}
 
 
-def load_prompt() -> str:
-    return PROMPT_PATH.read_text(encoding="utf-8").strip()
+def load_prompt(page_id: str) -> str:
+    """版本化墨河手写规范 + 程序控制的页面编号（模型不能决定目标页/路径）。"""
+
+    return render_mohe_prompt(page_id)
 
 
 def list_ocr_provider_statuses(settings: Settings) -> list[OcrProviderStatusOut]:
@@ -103,6 +105,7 @@ def ocr_run_out(session: Session, run: ArchiveOcrRun) -> ArchiveOcrRunOut:
         blocks=run.blocks,
         uncertain_marks=run.uncertain_marks or [],
         confidence=run.confidence,
+        structured_result=run.structured_result,
         status=run.status,
         error_type=run.error_type,
         error_message=run.error_message,
@@ -254,7 +257,7 @@ def recognize_page_ocr(
             )
         ensure_external_processing_authorized(session, page, file, request.source_type)
     image_path, _ = archive_file_path(session, settings.archive_storage_dir, file.id)
-    prompt = load_prompt()
+    prompt = load_prompt(page.page_id)
     region_id = str(file.id) if request.source_type == "region" else None
     region_ordinal = file.ordinal if request.source_type == "region" else None
     started = utc_now()
@@ -263,6 +266,7 @@ def recognize_page_ocr(
     raw_response: str | None = None
     uncertain_marks: list[dict[str, str]] = []
     confidence: float | None = None
+    structured_result: dict[str, Any] | None = None
     model = ""
     model_version: str | None = None
     prompt_version: str | None = None
@@ -277,7 +281,7 @@ def recognize_page_ocr(
             region_id=region_id,
             region_ordinal=region_ordinal,
             prompt=prompt,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=MOHE_PROMPT_VERSION,
         )
         model = output.model
         model_version = output.model_version
@@ -291,6 +295,7 @@ def recognize_page_ocr(
             if output.confidence is not None and 0 <= output.confidence <= 1
             else None
         )
+        structured_result = output.structured_result
     except OcrProviderTimeout as error:
         status_value, error_type, error_message = (
             "timeout",
@@ -334,6 +339,7 @@ def recognize_page_ocr(
         blocks=blocks,
         uncertain_marks=uncertain_marks,
         confidence=confidence,
+        structured_result=structured_result,
         status=status_value,
         error_type=error_type,
         error_message=error_message,
@@ -354,6 +360,17 @@ def recognize_page_ocr(
 def export_ocr_run_as_mohe_json(session: Session, run: ArchiveOcrRun) -> dict[str, Any]:
     file = session.get(ArchiveFile, run.archive_file_id)
     image_name = file.display_name if file is not None else f"{run.page_id}.png"
+    if run.structured_result is not None:
+        structured = MoheHandwritingResult.model_validate(run.structured_result)
+        return to_mohe_page_json_from_structured(
+            structured,
+            run_id=str(run.id),
+            image_name=image_name,
+            provider=run.provider,
+            model=run.model,
+            model_version=run.model_version,
+            prompt_version=run.prompt_version,
+        )
     return to_mohe_page_json(
         page_id=run.page_id,
         image_name=image_name,

@@ -33,6 +33,7 @@ class ArchiveOcrRunOut(ApiModel):
     blocks: list[dict[str, Any]] | None
     uncertain_marks: list[dict[str, str]]
     confidence: float | None
+    structured_result: dict[str, Any] | None = None
     status: OcrRunStatus
     error_type: str | None
     error_message: str | None

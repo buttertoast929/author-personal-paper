@@ -22,6 +22,10 @@ from app.db.models import (
 from app.main import create_app
 from app.services.ocr.base import OcrProviderError, OcrProviderTimeout
 from app.services.ocr.providers.mock import MockOcrProvider
+from app.services.ocr.providers.ollama import (
+    OllamaVisionProvider,
+    clear_availability_cache,
+)
 from app.services.ocr.schemas import OcrProviderOutput
 from tests.api_helpers import register_account
 from tests.archive_helpers import build_fictional_archive, fictional_png, import_payload
@@ -115,7 +119,7 @@ def test_single_page_mock_flow_appends_history_and_protects_manual_proofread(
         providers["qwen"]["available"] is False
         and providers["qwen"]["is_external"] is True
     )
-    assert "qwen3.5-ocr" in providers["qwen"]["model"]
+    assert providers["qwen"]["model"] == "qwen3-vl-plus"
     assert "glm-4.6v" in providers["glm"]["model"]
     # 只读取工作台不会自动调用识别/产生任何版本。
     assert _count(engine, ArchiveOcrRun) == 0
@@ -514,3 +518,122 @@ def test_sqlite_backup_carries_new_ocr_table_and_raw_results(
             connection.execute("SELECT count(*) FROM archive_ocr_runs").fetchone()[0]
             == 1
         )
+
+
+def test_ollama_structured_result_persists_strict_mohe_json_and_rejects_wrong_page_id(
+    client: TestClient, engine, test_settings: Settings, tmp_path: Path, monkeypatch
+) -> None:
+    admin = register_account(client, "OcrVlm")
+    _, detail = _import_virtual_page(admin, test_settings, tmp_path / "虚构 VLM本")
+    page_record_id = detail["id"]
+    business_page_id = detail["page_id"]
+    clear_availability_cache()
+    # 不实际调用 Ollama：只 stub 本地 Provider 的可用性与 /api/chat 返回，验证 Echo 服务/严格校验/入库/导出。
+    monkeypatch.setattr(
+        OllamaVisionProvider, "check_availability", lambda self: (True, None)
+    )
+    model_result = {
+        "page_id": business_page_id,
+        "page_type": "mixed",
+        "segments": [
+            {"idx": 1, "kind": "body", "text": "虚构正文第一行。\n\n虚构正文第二段。"},
+            {"idx": 2, "kind": "note", "text": "[便签] 虚构便签。"},
+            {"idx": 3, "kind": "image", "text": "[图：虚构的小图]"},
+        ],
+        "author_guess": "虚构候选作者（未确认）",
+        "date_guess": None,
+        "date_raw": None,
+        "date_precision": "unknown",
+        "confidence": "medium",
+        "uncertain_chars": 0,
+        "issues": [],
+    }
+    raw = json.dumps(
+        {
+            "model": "qwen3-vl:4b-instruct-q4_K_M",
+            "message": {
+                "role": "assistant",
+                "content": json.dumps(model_result, ensure_ascii=False),
+            },
+            "done": True,
+            "done_reason": "stop",
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(
+        OllamaVisionProvider, "_post_chat", lambda self, payload: (raw, "200")
+    )
+    created = admin.post(
+        f"/api/v1/admin/archive/pages/{page_record_id}/ocr/recognize",
+        json={"provider": "ollama", "source_type": "page"},
+    )
+    assert created.status_code == 201, created.text
+    run = created.json()["ocr_runs"][0]
+    assert run["status"] == "succeeded" and run["provider"] == "ollama"
+    assert run["prompt_version"] == "mohe_handwriting_zh_v1"
+    assert run["confidence"] is None  # 模型自评 medium 不得假冒 numeric/Ocr准确率
+    assert run["structured_result"] == model_result
+    assert len(run["blocks"]) == 4  # 非空行级 blocks，保留空行于 merged_text/segments
+    assert all(
+        "bbox" not in block and "bbox_approx" not in block for block in run["blocks"]
+    )
+    assert (
+        run["blocks"][1]["segment_idx"] == 1
+        and run["blocks"][1]["segment_line_index"] == 3
+    )
+    assert (
+        run["blocks"][2]["segment_kind"] == "note"
+        and run["blocks"][3]["segment_kind"] == "image"
+    )
+    assert "虚构正文第一行。\n\n虚构正文第二段。" in run["raw_text"]
+    assert created.json()["page"]["ocr_current"]["structured_result"] == model_result
+    # 旧墨河格式导出：merged_text 非空行与 blocks 一一对应；原始 segments 不丢。
+    exported = admin.get(f"/api/v1/admin/archive/ocr/runs/{run['id']}/export/mohe")
+    assert exported.status_code == 200, exported.text
+    page_json = exported.json()
+    assert page_json["segments"] == model_result["segments"]
+    assert page_json["merged_text"] == run["raw_text"]
+    assert [block["text"] for block in page_json["blocks"]] == [
+        line for line in page_json["merged_text"].split("\n") if line.strip()
+    ]
+    assert (
+        page_json["meta"]["model_candidates"]["author_guess"]
+        == "虚构候选作者（未确认）"
+    )
+    assert page_json["meta"]["model_candidates"]["confidence_self_report"] == "medium"
+    assert "author" not in page_json["meta"] and "date" not in page_json["meta"]
+    assert page_json["meta"]["coordinate_status"] == "model_returned_no_coordinates"
+
+    # 模型返回错误 page_id：整条 run 失败，raw_text 空/structured_result 空，不串到其他页；旧成功 current 保留。
+    wrong = {**model_result, "page_id": "另一虚构页"}
+    raw_wrong = json.dumps(
+        {
+            "model": "qwen3-vl:4b-instruct-q4_K_M",
+            "message": {
+                "role": "assistant",
+                "content": json.dumps(wrong, ensure_ascii=False),
+            },
+            "done": True,
+            "done_reason": "stop",
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(
+        OllamaVisionProvider, "_post_chat", lambda self, payload: (raw_wrong, "200")
+    )
+    rejected = admin.post(
+        f"/api/v1/admin/archive/pages/{page_record_id}/ocr/recognize",
+        json={"provider": "ollama", "source_type": "page"},
+    )
+    assert rejected.status_code == 201, rejected.text
+    failed_body = rejected.json()
+    failed_run = failed_body["ocr_runs"][0]
+    assert (
+        failed_run["status"] == "failed"
+        and failed_run["error_type"] == "model_page_id_mismatch"
+    )
+    assert failed_run["raw_text"] == "" and failed_run["structured_result"] is None
+    assert failed_run["raw_response"] == raw_wrong
+    assert failed_run["confidence"] is None
+    assert failed_body["ocr_runs"][1]["id"] == run["id"]
+    assert failed_body["page"]["ocr_current"]["id"] == run["id"]

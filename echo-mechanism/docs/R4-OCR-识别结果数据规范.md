@@ -2,6 +2,8 @@
 
 日期：2026-12-20。本文规范 `archive_ocr_runs`、Provider 统一结果、原文/结构化/人工文本区别、墨河兼容与备份。
 
+> **补充任务更新**：迁移已推进至 `0011_ocr_structured_result`，新增 `archive_ocr_runs.structured_result` JSON 与严格 `mohe_handwriting_zh_v1`；默认 VLM 提示词、Qwen 默认模型、Ollama Provider 及多行 segment→blocks 无损映射以 [模型数据结构](R4-OCR-模型数据结构.md) 为准；下方首次实现的字段/迁移说明是历史基线。
+
 ## 1. 原则
 
 1. **追加而非覆盖**：每次识别尝试都是新 run；首次、后续、成功、失败、超时都保留。旧导入 OCR 原文与人工校对 Revision 不改。

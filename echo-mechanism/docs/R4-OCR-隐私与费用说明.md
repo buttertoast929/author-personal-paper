@@ -2,6 +2,8 @@
 
 日期：2026-12-20。原则：**本地 OCR 与外部 AI 处理严格区分；默认只本地、不向外部发送图片；外部调用默认关闭且需要逐次确认。**
 
+> **补充任务更新**：新增 Ollama 本地视觉模型（仅回环地址、未安装/未下载模型，真实调用未验证）；新的结构化提示词为 `mohe_handwriting_zh_v1`，Qwen 默认 `qwen3-vl-plus`；外部默认关闭/无 Key/未计费的边界不变。详见 [模型选择与部署](R4-OCR-模型选择与部署.md) 与 [识别质量评估](R4-OCR-识别质量评估.md)。
+
 ## 1. 本地 OCR（默认路径）
 
 - Provider `local` 在 Echo 后端进程之外启动**固定入口** `backend/app/services/ocr/local_worker.py`，使用独立 `backend/.ocr-venv` 的 Python，读取所选受保护图片（整页/原图/分区），CPU 推理，返回 stdout JSON。**不发送网络请求**，不把图片/文字交给 Qwen/GLM 或其他第三方。
@@ -31,7 +33,7 @@
 
 ### 2.3 外部传输与第三方
 
-- Qwen 请求为图片 Base64 data URL + `handwriting_zh_v1` 提示词到管理员配置的阿里云百炼端点（默认 `dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`，模型默认 `qwen3.5-ocr`）；GLM 为同类结构到 `open.bigmodel.cn/api/paas/v4/chat/completions`，模型默认 `glm-4.6v`。详见架构文档官方链接；使用前应由所有者确认最新官方条款/数据地域/隐私政策。
+- 补充任务后的结构化 VLM 请求为图片 Base64 data URL + `mohe_handwriting_zh_v1` 提示词；Qwen 默认 `qwen3-vl-plus`（带 JSON Schema response_format）、GLM 默认 `glm-4.6v`，模型/地址仅由管理员后端环境配置；详见 [模型选择与部署](R4-OCR-模型选择与部署.md) 的官方链接；使用前应由所有者确认最新官方条款/数据地域/隐私政策。
 - 端点/模型仅后端环境配置可覆盖，不信任客户端传来的 URL/命令。图片离开本机后受第三方服务条款约束；本轮没有签署/验证第三方数据处理协议。若资料包含未授权作者/其他人内容，即使部分作者同意也不得整页外发，授权闸门会要求所有引用条目外部 AI 权限；无法建立条目/授权覆盖时不要用外部 Provider。
 - 外部 Provider 返回的 `raw_response`（含模型原始响应）与 `raw_text` 一样是受保护数据，存本机 SQLite 并随 R2 数据库备份加密/保管范围走；不写入普通日志，不在公开摘要/原声/条目自动展示。
 
