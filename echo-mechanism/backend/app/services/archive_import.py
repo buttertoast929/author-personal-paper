@@ -1672,6 +1672,10 @@ def archive_page_detail(session: Session, page: ArchivePage) -> ArchivePageDetai
         .order_by(ArchiveTextVersion.created_at)
     ).all()
     by_kind = {text.kind: text for text in texts}
+    # 追加式识别结果不覆盖旧的导入 OCR 原始文本；页面详情同时给出当前可用识别结果。
+    from app.services.ocr.service import get_current_ocr_run, ocr_run_out
+
+    current_ocr = get_current_ocr_run(session, page)
     return ArchivePageDetailOut(
         **_page_out(session, page).model_dump(),
         manifest_name=source.manifest_name,
@@ -1684,6 +1688,9 @@ def archive_page_detail(session: Session, page: ArchivePage) -> ArchivePageDetai
             if ArchiveTextKind.OCR_RAW.value in by_kind
             else None
         ),
+        ocr_current=ocr_run_out(session, current_ocr)
+        if current_ocr is not None
+        else None,
         proofread=(
             _text_out(by_kind[ArchiveTextKind.MANUAL_PROOFREAD.value])
             if ArchiveTextKind.MANUAL_PROOFREAD.value in by_kind

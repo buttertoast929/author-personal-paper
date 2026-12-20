@@ -13,7 +13,7 @@ def test_batch_files_are_ascii_only_with_crlf_line_endings() -> None:
     """cmd.exe 在中文代码页下解析 UTF-8 批处理会错位；入口必须纯 ASCII + CRLF。"""
 
     batch_files = sorted(SCRIPTS_DIR.glob("*.bat"))
-    assert len(batch_files) == 7
+    assert len(batch_files) == 9
     for batch_file in batch_files:
         content = batch_file.read_bytes()
         assert not content.startswith(b"\xef\xbb\xbf"), (

@@ -390,7 +390,57 @@ export interface ArchivePageDetail extends ArchivePageSummary {
   preprocess: Record<string, unknown> | null;
   files: ArchiveFileOut[];
   ocr_raw: ArchiveTextOut | null;
+  ocr_current?: ArchiveOcrRun | null;
   proofread: ArchiveTextOut | null;
+}
+
+export type ArchiveOcrSourceType = "page" | "original" | "region";
+export type ArchiveOcrRunStatus = "succeeded" | "failed" | "timeout";
+
+export interface ArchiveOcrRun {
+  id: string;
+  archive_page_id: string;
+  archive_file_id: string;
+  input_sha256: string;
+  input_media_type: string;
+  source_type: ArchiveOcrSourceType;
+  page_id: string;
+  region_id: string | null;
+  region_ordinal: number | null;
+  version_no: number;
+  provider: string;
+  model: string;
+  model_version: string | null;
+  prompt_version: string | null;
+  raw_text: string;
+  raw_response: string | null;
+  blocks: Record<string, unknown>[] | null;
+  uncertain_marks: ArchiveProofreadMark[];
+  confidence: number | null;
+  status: ArchiveOcrRunStatus;
+  error_type: string | null;
+  error_message: string | null;
+  external_confirmed: boolean;
+  external_processing_basis: string | null;
+  started_at: string;
+  finished_at: string | null;
+  created_by: Author | null;
+  created_at: string;
+}
+
+export interface ArchiveOcrProviderStatus {
+  key: string;
+  label: string;
+  available: boolean;
+  configured: boolean;
+  reason: string | null;
+  model: string;
+  model_version: string | null;
+  is_external: boolean;
+  costs_may_apply: boolean;
+  supports_images: string[];
+  requires_confirmation: boolean;
+  requires_external_basis: boolean;
 }
 
 export interface ArchivePageListResponse {
@@ -431,6 +481,8 @@ export interface ArchiveProofreadingWorkspace {
   next_record_id: string | null;
   page_position: number;
   source_page_count: number;
+  ocr_runs?: ArchiveOcrRun[];
+  ocr_providers?: ArchiveOcrProviderStatus[];
 }
 
 export type ArchiveEntryType =

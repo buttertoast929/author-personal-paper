@@ -165,7 +165,13 @@ onMounted(load);
         <div class="archive-text-grid">
           <article class="archive-text-card">
             <h3>OCR 原始文本</h3>
-            <template v-if="page.ocr_raw">
+            <template v-if="page.ocr_current">
+              <p class="muted-text">
+                当前识别：{{ page.ocr_current.provider }} / {{ page.ocr_current.model }} · 第 {{ page.ocr_current.version_no }} 次识别 · {{ formatDateTime(page.ocr_current.finished_at ?? page.ocr_current.created_at) }}
+              </p>
+              <pre class="archive-text">{{ page.ocr_current.raw_text || "（OCR 原文为空）" }}</pre>
+            </template>
+            <template v-else-if="page.ocr_raw">
               <p class="muted-text">
                 引擎：{{ page.ocr_raw.engine ?? "未记录" }} · 入档 {{ formatDateTime(page.ocr_raw.created_at) }}
               </p>

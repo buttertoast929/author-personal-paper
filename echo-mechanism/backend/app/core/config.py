@@ -47,6 +47,19 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     allow_first_user_admin: bool = True
     archive_storage_dir: str = Field(default_factory=default_archive_storage_dir)
+    # OCR：本地识别默认使用独立 backend/.ocr-venv 的固定 worker；网页不能提交任意命令/程序路径。
+    ocr_local_python: str = ""
+    ocr_local_timeout_seconds: int = Field(default=180, ge=5, le=900)
+    ocr_enable_mock: bool = False
+    ocr_enable_external: bool = False
+    ocr_remote_timeout_seconds: int = Field(default=120, ge=5, le=600)
+    # 模型 ID 来自官方文档核对（2026-12-20），均可通过同名前缀 ECHO_OCR_* 环境变量覆盖。
+    ocr_qwen_api_key: str | None = Field(default=None, repr=False)
+    ocr_qwen_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    ocr_qwen_model: str = "qwen3.5-ocr"
+    ocr_glm_api_key: str | None = Field(default=None, repr=False)
+    ocr_glm_base_url: str = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+    ocr_glm_model: str = "glm-4.6v"
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://127.0.0.1:5173",

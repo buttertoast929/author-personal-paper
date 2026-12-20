@@ -45,6 +45,7 @@ from app.services.archive_proofreading import (
     submit_proofread,
 )
 from app.services.moderation import ensure_admin
+from app.services.ocr.service import attach_workspace_ocr
 
 router = APIRouter(prefix="/admin/archive", tags=["档案导入"])
 
@@ -162,12 +163,16 @@ def archive_page(
 )
 def archive_page_proofreading(
     record_id: uuid.UUID,
+    request: Request,
     auth: AuthContext = Depends(get_current_auth),
     session: Session = Depends(get_db),
 ) -> ArchiveProofreadingWorkspaceOut:
     ensure_admin(auth.user)
     page = get_archive_page_or_404(session, record_id)
-    return get_proofreading_workspace(session, page)
+    workspace = get_proofreading_workspace(session, page)
+    return attach_workspace_ocr(
+        session, page, cast(Settings, request.app.state.settings), workspace
+    )
 
 
 @router.post(
@@ -186,12 +191,15 @@ def save_archive_proofreading_draft(
     ensure_admin(auth.user)
     enforce_rate_limit(request, "archive:proofread", str(auth.user.id), *WRITE_LIMIT)
     page = get_archive_page_or_404(session, record_id)
-    return save_proofread_draft(
+    workspace = save_proofread_draft(
         session,
         page,
         data,
         expected_version_no=data.expected_version_no,
         actor=auth.user,
+    )
+    return attach_workspace_ocr(
+        session, page, cast(Settings, request.app.state.settings), workspace
     )
 
 
@@ -211,12 +219,15 @@ def submit_archive_proofreading(
     ensure_admin(auth.user)
     enforce_rate_limit(request, "archive:proofread", str(auth.user.id), *WRITE_LIMIT)
     page = get_archive_page_or_404(session, record_id)
-    return submit_proofread(
+    workspace = submit_proofread(
         session,
         page,
         data,
         expected_version_no=data.expected_version_no,
         actor=auth.user,
+    )
+    return attach_workspace_ocr(
+        session, page, cast(Settings, request.app.state.settings), workspace
     )
 
 
@@ -237,12 +248,15 @@ def restore_archive_proofreading_revision(
     ensure_admin(auth.user)
     enforce_rate_limit(request, "archive:proofread", str(auth.user.id), *WRITE_LIMIT)
     page = get_archive_page_or_404(session, record_id)
-    return restore_proofread_revision(
+    workspace = restore_proofread_revision(
         session,
         page,
         revision_id,
         expected_version_no=data.expected_version_no,
         actor=auth.user,
+    )
+    return attach_workspace_ocr(
+        session, page, cast(Settings, request.app.state.settings), workspace
     )
 
 

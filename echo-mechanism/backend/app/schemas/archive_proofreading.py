@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import Field, field_validator
 
 from app.schemas.archive import ArchivePageDetailOut
+from app.schemas.archive_ocr import ArchiveOcrRunOut, OcrProviderStatusOut
 from app.schemas.common import ApiModel, AuthorOut, UtcDatetime
 
 ProofreadMarkKind = Literal["uncertain", "unreadable"]
@@ -93,3 +94,5 @@ class ArchiveProofreadingWorkspaceOut(ApiModel):
     next_record_id: uuid.UUID | None
     page_position: int
     source_page_count: int
+    ocr_runs: list[ArchiveOcrRunOut] = Field(default_factory=list)
+    ocr_providers: list[OcrProviderStatusOut] = Field(default_factory=list)

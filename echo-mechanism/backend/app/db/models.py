@@ -39,6 +39,8 @@ from app.db.enums import (
     ArchiveAuthorizationStatus,
     ArchiveEntryType,
     ArchiveFileRole,
+    ArchiveOcrRunStatus,
+    ArchiveOcrSourceType,
     ArchiveOriginLinkRelation,
     ArchiveProofreadRevisionStatus,
     ArchiveProofreadStatus,
@@ -1563,4 +1565,85 @@ class ArchiveImportFailure(Base):
         CheckConstraint("length(trim(error_code)) > 0", name="error_code_not_empty"),
         CheckConstraint("length(trim(message)) > 0", name="message_not_empty"),
         Index("ix_archive_failures_source", "source_id"),
+    )
+
+
+class ArchiveOcrRun(Base):
+    """追加式 OCR 识别运行记录；不覆盖旧归档 OCR、人工校对或任何审核/授权/原声。"""
+
+    __tablename__ = "archive_ocr_runs"
+
+    id: Mapped[uuid.UUID] = _id_column()
+    archive_page_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_pages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    archive_file_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("archive_files.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    input_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    input_media_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    page_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    region_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    region_ordinal: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    version_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    model: Mapped[str] = mapped_column(String(100), nullable=False)
+    model_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    raw_response: Mapped[str | None] = mapped_column(Text, nullable=True)
+    blocks: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)
+    uncertain_marks: Mapped[list[dict[str, str]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    external_confirmed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    external_processing_basis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint(
+            "archive_page_id", "version_no", name="uq_archive_ocr_runs_page_version"
+        ),
+        CheckConstraint("version_no > 0", name="version_no_positive"),
+        CheckConstraint(
+            f"status IN ({values_for(ArchiveOcrRunStatus)})", name="status_valid"
+        ),
+        CheckConstraint(
+            f"source_type IN ({values_for(ArchiveOcrSourceType)})",
+            name="source_type_valid",
+        ),
+        CheckConstraint("length(trim(provider)) > 0", name="provider_not_empty"),
+        CheckConstraint("length(trim(model)) > 0", name="model_not_empty"),
+        CheckConstraint("length(trim(page_id)) > 0", name="page_id_not_empty"),
+        CheckConstraint(
+            "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
+            name="confidence_range",
+        ),
+        CheckConstraint(
+            "(source_type = 'region' AND region_id IS NOT NULL AND region_ordinal IS NOT NULL) "
+            "OR (source_type <> 'region' AND region_id IS NULL AND region_ordinal IS NULL)",
+            name="region_fields_consistent",
+        ),
+        Index("ix_archive_ocr_runs_page_version", "archive_page_id", "version_no"),
+        Index("ix_archive_ocr_runs_page_created", "archive_page_id", "created_at"),
     )
