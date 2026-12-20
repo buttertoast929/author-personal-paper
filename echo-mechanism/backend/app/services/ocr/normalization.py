@@ -100,6 +100,30 @@ def parse_structured_model_text(
     return raw_text, None, "plain_text_fallback"
 
 
+def merge_line(a: str, b: str) -> str:
+    """逐字符合并两份识别结果；与墨河 import_pages.merge_line 的分歧标记约定一致。
+
+    相同处直接保留；一方不同的字符用 `⟦左/右⟧`，删除为 `⟦左/⟧`，插入为 `⟦/右⟧`。
+    """
+
+    if a == b:
+        return a
+    from difflib import SequenceMatcher
+
+    out: list[str] = []
+    matcher = SequenceMatcher(a=a, b=b, autojunk=False)
+    for op, i1, i2, j1, j2 in matcher.get_opcodes():
+        if op == "equal":
+            out.append(a[i1:i2])
+        elif op == "replace":
+            out.append(f"⟦{a[i1:i2]}/{b[j1:j2]}⟧")
+        elif op == "delete":
+            out.append(f"⟦{a[i1:i2]}/⟧")
+        elif op == "insert":
+            out.append(f"⟦/{b[j1:j2]}⟧")
+    return "".join(out)
+
+
 def merge_two_texts(
     left_text: str,
     right_text: str,
@@ -107,14 +131,15 @@ def merge_two_texts(
     left_label: str = "qwen",
     right_label: str = "glm",
 ) -> tuple[str, str, str]:
-    """按行对齐两份结果并生成带 `⟦候选一/候选二⟧` 分歧标记的合并文本。
+    """按行对齐两份结果并逐字符合并；复用墨河 import_pages.merge_line/merge_two 逻辑。
 
-    预留双模型交叉识别；本轮不自动调用两个付费模型。
+    预留双模型交叉识别；本轮不自动调用两个付费模型。`left_label`/`right_label`
+    仅为调用兼容保留，旧墨河标记本身不写来源名。空行按旧逻辑不参与行对齐。
     """
 
     from difflib import SequenceMatcher
-    from itertools import zip_longest
 
+    _ = (left_label, right_label)
     left = [line for line in left_text.splitlines() if line.strip()]
     right = [line for line in right_text.splitlines() if line.strip()]
     merged: list[str] = []
@@ -124,14 +149,21 @@ def merge_two_texts(
         if tag == "equal":
             merged.extend(a)
         elif tag == "delete":
-            merged.extend(f"⟦{x or left_label}/{right_label}⟧" for x in a)
+            merged.extend(f"⟦{value}⟧" for value in a)
         elif tag == "insert":
-            merged.extend(f"⟦{left_label}/{x or right_label}⟧" for x in b)
+            merged.extend(f"⟦{value}⟧" for value in b)
         else:
-            for x, y in zip_longest(a, b, fillvalue=None):
-                xv = x or "▢"
-                yv = y or "▢"
-                merged.append(xv if x == y else f"⟦{xv}/{yv}⟧")
+            for first, second in zip(a, b, strict=False):
+                merged.append(
+                    merge_line(first, second)
+                    if first and second
+                    else f"⟦{first or second}⟧"
+                )
+            # 行数不同时保留较长一侧的剩余行，风格与旧 merge_two 的 replace 分支一致。
+            if len(a) > len(b):
+                merged.extend(f"⟦{value}⟧" for value in a[len(b) :])
+            elif len(b) > len(a):
+                merged.extend(f"⟦{value}⟧" for value in b[len(a) :])
     return "\n".join(left), "\n".join(right), "\n".join(merged)
 
 

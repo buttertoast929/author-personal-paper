@@ -828,7 +828,17 @@ onMounted(load);
                 · {{ formatDateTime(currentOcrRun.finished_at ?? currentOcrRun.created_at) }}
               </p>
               <p v-else-if="page.ocr_raw" class="field-hint">
-              引擎：{{ page.ocr_raw.engine ?? "未记录" }} · 入档 {{ formatDateTime(page.ocr_raw.created_at) }}
+               引擎：{{ page.ocr_raw.engine ?? "未记录" }} · 入档 {{ formatDateTime(page.ocr_raw.created_at) }}
+              </p>
+              <p v-if="currentOcrRun?.structured_result" class="field-hint">
+                结构化结果：page_type = {{ currentOcrRun.structured_result.page_type ?? "未记录" }}
+                · 模型自评 confidence = {{ currentOcrRun.structured_result.confidence ?? "unknown" }}（主观自评，不是真实 OCR 准确率百分比）
+                <template v-if="currentOcrRun.structured_result.author_guess">
+                  · 作者候选（未确认）：{{ currentOcrRun.structured_result.author_guess }}
+                </template>
+                <template v-if="currentOcrRun.structured_result.date_guess">
+                  · 日期候选（未确认）：{{ currentOcrRun.structured_result.date_guess }}
+                </template>
               </p>
               <button
                 v-if="hasOcrResult"

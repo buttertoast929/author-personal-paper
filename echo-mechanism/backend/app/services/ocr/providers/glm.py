@@ -7,6 +7,6 @@ from app.services.ocr.providers.openai_compat import OpenAICompatibleVisionProvi
 
 class GlmOcrProvider(OpenAICompatibleVisionProvider):
     key = "glm"
-    label = "GLM 视觉模型（智谱开放平台）"
+    label = "GLM 视觉模型复核（智谱开放平台）"
     env_prefix = "ocr_glm"
     default_model = "glm-4.6v"

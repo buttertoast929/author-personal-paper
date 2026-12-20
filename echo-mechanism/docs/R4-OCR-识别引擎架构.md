@@ -3,6 +3,8 @@
 日期：2026-12-20。分支：`feature/mohe-ocr-engine`（独立开发分支，未自动合并）。
 本文件只描述本轮实际实现的单页识别服务层；不重复项目全量盘点，不改墨河原程序，不重新开发人工校对/档案管理系统。
 
+> **补充任务更新（R4-OCR-1A 补充）**：本文件保留首次实现记录；后续补充新增 Ollama 本地视觉模型 Provider、`mohe_handwriting_zh_v1` 严格 JSON 规范/`structured_result`（迁移0011），Qwen 默认改为通用 `qwen3-vl-plus` + JSON Schema。以下关于默认模型/旧提示词的原始描述已被 [模型选择与部署](R4-OCR-模型选择与部署.md)、[墨河手写转录规范](R4-OCR-墨河手写转录规范.md)、[模型数据结构](R4-OCR-模型数据结构.md) 取代。
+
 ## 1. 背景和边界
 
 R4-OCR-0A 已确认：墨河 `ocr_proof` 是校对/导入/存储/导出工具，原始 OCR 主程序未在授权目录内；Echo G3-M1 只有“导入已有 OCR 原文”和人工校对，没有图像→文字执行层。因此本轮新增的是**可替换的 OCR 执行层**：
@@ -62,7 +64,7 @@ Provider 公共接口：
 | --- | --- | --- | --- | --- |
 | `local` | 本地 CPU，可通过独立 venv 安装 | RapidOCR 3.10.1 / onnxruntime 1.32.0；wheel 内置 `PP-OCRv6_det_small`、`PP-OCRv6_rec_small`、`ch_ppocr_mobile_v2.0_cls_mobile` | 本机已配置且可用；代码中按 venv/worker 是否存在判定 | 固定入口子进程；不发送网络；返回原始行、真实坐标、真实平均置信度；不保证手写质量 |
 | `mock` | 自动化测试专用 | mock-ocr/1 | 默认不可用，仅 `ECHO_OCR_ENABLE_MOCK=true` 时启用 | 返回明确标记的虚构文本，不给坐标/置信度；不得用于真实验收 |
-| `qwen` | 外部视觉/OCR 模型，OpenAI 兼容 Chat Completions | 默认 `qwen3.5-ocr`，可覆盖；官方文档还列出 `qwen-vl-ocr` 等更早选项 | 默认关闭，无 Key；本机未配置、未调用 | 构造 `image_url` data URL + 提示词请求；只实现适配器，真实调用需后续授权/配置 |
+| `qwen` | 外部视觉模型，OpenAI 兼容 Chat Completions | **补充任务默认改为 `qwen3-vl-plus`**（首次记录曾为 `qwen3.5-ocr`）；可覆盖，详见模型选择与部署 | 默认关闭，无 Key；本机未配置、未调用 | 构造 `image_url` data URL + 提示词/JSON Schema 请求；只实现适配器，真实调用需后续授权/配置 |
 | `glm` | 外部视觉模型，Chat Completions | 默认 `glm-4.6v`，可覆盖 | 默认关闭，无 Key；本机未配置、未调用 | 同上；`glm-ocr` 走独立 `/layout_parsing` 接口，本轮未把它作为通用转录适配器 |
 
 官方核对（2026-12-20）：

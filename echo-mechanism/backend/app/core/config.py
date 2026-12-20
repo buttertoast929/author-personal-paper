@@ -56,10 +56,18 @@ class Settings(BaseSettings):
     # 模型 ID 来自官方文档核对（2026-12-20），均可通过同名前缀 ECHO_OCR_* 环境变量覆盖。
     ocr_qwen_api_key: str | None = Field(default=None, repr=False)
     ocr_qwen_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    ocr_qwen_model: str = "qwen3.5-ocr"
+    # 自定义手写规范 + JSON Schema：官方结构化输出文档列出 qwen3-vl-plus（非思考、图像输入）。
+    ocr_qwen_model: str = "qwen3-vl-plus"
     ocr_glm_api_key: str | None = Field(default=None, repr=False)
     ocr_glm_base_url: str = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
     ocr_glm_model: str = "glm-4.6v"
+    # 本地 VLM 通过 Ollama（独立本地服务）；默认只允许回环地址，不向公网开放。
+    ocr_ollama_enabled: bool = True
+    ocr_ollama_base_url: str = "http://127.0.0.1:11434"
+    ocr_ollama_model: str = "qwen3-vl:4b-instruct-q4_K_M"
+    ocr_ollama_timeout_seconds: int = Field(default=300, ge=5, le=1800)
+    ocr_ollama_num_ctx: int = Field(default=8192, ge=2048, le=131072)
+    ocr_ollama_num_predict: int = Field(default=4096, ge=256, le=32768)
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://127.0.0.1:5173",

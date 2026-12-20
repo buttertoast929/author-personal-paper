@@ -12,9 +12,13 @@ from typing import Any, ClassVar
 
 from app.core.config import Settings
 from app.services.ocr.base import OcrProvider, OcrProviderError, OcrProviderTimeout
-from app.services.ocr.normalization import (
-    extract_uncertain_marks,
-    parse_structured_model_text,
+from app.services.ocr.mohe_handwriting import (
+    MoheHandwritingResult,
+    MoheModelOutputError,
+    legacy_mohe_blocks,
+    marks_from_result,
+    transcription_text,
+    validate_mohe_model_output,
 )
 from app.services.ocr.schemas import OcrProviderOutput
 
@@ -31,6 +35,7 @@ class OpenAICompatibleVisionProvider(OcrProvider):
     )
     env_prefix = ""
     default_model = ""
+    supports_json_schema = False
 
     def __init__(self, settings: Settings) -> None:
         super().__init__(settings)
@@ -94,6 +99,15 @@ class OpenAICompatibleVisionProvider(OcrProvider):
         }
         if self.key == "qwen":
             payload["messages"][0]["content"][0]["min_pixels"] = 3072
+        if self.supports_json_schema:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "mohe_handwriting_result",
+                    "strict": True,
+                    "schema": MoheHandwritingResult.model_json_schema(),
+                },
+            }
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.api_key}",
@@ -159,7 +173,8 @@ class OpenAICompatibleVisionProvider(OcrProvider):
         raw, _ = self._post(request)
         try:
             response = json.loads(raw)
-            content = response["choices"][0]["message"]["content"]
+            choice = response["choices"][0]
+            content = choice["message"]["content"]
             if isinstance(content, list):
                 content = "\n".join(
                     str(item.get("text", ""))
@@ -180,16 +195,28 @@ class OpenAICompatibleVisionProvider(OcrProvider):
                 "外部 OCR 响应结构无法解析。",
                 raw_response=raw[:100000],
             ) from error
-        raw_text, blocks, parse_mode = parse_structured_model_text(content)
+        finish_reason = (
+            choice.get("finish_reason") if isinstance(choice, dict) else None
+        )
         raw_response = json.dumps(
             {
                 "provider": self.key,
                 "model": self.model,
-                "parse_mode": parse_mode,
+                "finish_reason": finish_reason,
+                "parse_mode": "strict_mohe_handwriting_v1",
                 "response": response,
             },
             ensure_ascii=False,
         )
+        try:
+            result = validate_mohe_model_output(
+                content, expected_page_id=page_id, finish_reason=finish_reason
+            )
+        except MoheModelOutputError as error:
+            raise OcrProviderError(
+                error.error_type, error.message, raw_response=raw_response
+            ) from error
+        raw_text = transcription_text(result)
         return OcrProviderOutput(
             provider=self.key,
             model=self.model,
@@ -197,7 +224,8 @@ class OpenAICompatibleVisionProvider(OcrProvider):
             prompt_version=prompt_version,
             raw_text=raw_text,
             raw_response=raw_response,
-            blocks=blocks,
-            uncertain_marks=extract_uncertain_marks(raw_text),
+            blocks=legacy_mohe_blocks(result),
+            uncertain_marks=marks_from_result(result),
             confidence=None,
+            structured_result=result.model_dump(mode="json"),
         )

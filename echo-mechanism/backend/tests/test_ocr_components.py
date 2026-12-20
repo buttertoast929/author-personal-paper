@@ -50,9 +50,9 @@ def test_dual_model_merge_marks_differences_without_overwriting_candidates() -> 
     )
     assert left == "虚构第一行\n虚构候选甲\n虚构最后一行"
     assert right == "虚构第一行\n虚构候选乙\n虚构最后一行"
-    assert merged == "虚构第一行\n⟦虚构候选甲/虚构候选乙⟧\n虚构最后一行"
+    assert merged == "虚构第一行\n虚构候选⟦甲/乙⟧\n虚构最后一行"
     _, _, missing = merge_two_texts("虚构甲\n共同", "共同")
-    assert "⟦虚构甲/glm⟧" in missing
+    assert "⟦虚构甲⟧" in missing
 
 
 def test_mohe_export_only_copies_present_real_coordinates_and_confidence() -> None:
@@ -108,7 +108,7 @@ def test_external_models_default_to_config_interface_off_and_official_model_name
     assert statuses["qwen"].available is False and statuses["qwen"].is_external is True
     assert statuses["glm"].available is False
     assert statuses["mock"].available is False
-    assert statuses["qwen"].model == "qwen3.5-ocr"
+    assert statuses["qwen"].model == "qwen3-vl-plus"
     assert statuses["glm"].model == "glm-4.6v"
 
     settings.ocr_enable_external = True
@@ -127,11 +127,18 @@ def test_external_models_default_to_config_interface_off_and_official_model_name
             endpoint
             == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
         )
-        assert payload["model"] == "qwen3.5-ocr"
+        assert payload["model"] == "qwen3-vl-plus"
         content = payload["messages"][0]["content"]
         assert content[1] == {"type": "text", "text": "虚构提示词"}
         assert content[0]["image_url"]["url"].startswith("data:image/png;base64,")
         assert content[0]["min_pixels"] == 3072
+        assert payload["response_format"]["type"] == "json_schema"
+        assert payload["response_format"]["json_schema"]["strict"] is True
+        schema = payload["response_format"]["json_schema"]["schema"]
+        assert (
+            "page_id" in schema["properties"]
+            and schema["additionalProperties"] is False
+        )
         assert headers["Authorization"] == "Bearer synthetic-test-key"
         assert qwen.get_config_status().model_dump().get("api_key") is None
         endpoint_g, payload_g, _ = glm.build_request(tiny, "image/png", "虚构提示词")

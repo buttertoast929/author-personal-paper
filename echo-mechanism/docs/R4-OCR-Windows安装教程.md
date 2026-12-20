@@ -2,6 +2,8 @@
 
 日期：2026-12-20。适用：`echo-mechanism` Windows x64 本地开发/体验环境；不要在生产数据库上直接试装。
 
+> **补充任务更新**：本地传统 RapidOCR 的安装保留；本地视觉模型（推荐 Ollama + `qwen3-vl:4b-instruct-q4_K_M`，尚未下载/安装）及 Qwen `qwen3-vl-plus` 的配置见 [模型选择与部署](R4-OCR-模型选择与部署.md) 与 [硬件适配报告](R4-OCR-硬件适配报告.md)。下方原始默认模型已由补充文档更新。
+
 ## 1. 本机资源实测（只读检查）
 
 | 项目 | 实测 |
@@ -83,7 +85,7 @@ ECHO_OCR_REMOTE_TIMEOUT_SECONDS=120
 # 只有后续明确配置/授权后才填写外部 Provider（本教程不要求填写）
 ECHO_OCR_QWEN_API_KEY=
 ECHO_OCR_QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-ECHO_OCR_QWEN_MODEL=qwen3.5-ocr
+ECHO_OCR_QWEN_MODEL=qwen3-vl-plus
 ECHO_OCR_GLM_API_KEY=
 ECHO_OCR_GLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4/chat/completions
 ECHO_OCR_GLM_MODEL=glm-4.6v

@@ -33,3 +33,4 @@ class OcrProviderOutput(ApiModel):
     blocks: list[dict[str, Any]] | None = None
     uncertain_marks: list[dict[str, str]] = Field(default_factory=list)
     confidence: float | None = None
+    structured_result: dict[str, Any] | None = None
