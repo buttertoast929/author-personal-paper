@@ -1,6 +1,17 @@
 # 回声机制 · 交接文档（HANDOFF）
 
-最后更新：2026-12-20 · **R4-OCR-1B 真实部署/实测完成：PR #27、#28 均已合并，main `a0d7327`。Ollama v0.40.25 已实际安装、`qwen3-vl:4b-instruct-q4_K_M` 已实际下载（3,337,225,651 bytes/digest84f7ed8042fa），真实文本+本地图片推理/真实Edge工作台完整流程均通过；100% GPU、采样显存峰值6828MiB/8151MiB、三张虚构图真实CER 6.4417%。真实手写仍未测；旧真实10页/旧R3未动。**
+最后更新：2026-12-20 · **R4-OCR-1B.1 真人手写虚构样本验收完成：只使用所有者提供的一张完全虚构本人手写图及人工标准，独立单页环境真实本地 Ollama 识别三轮成功且输出完全一致；技术链路/预填/草稿/重识别保护/重启持久化通过。严格 CER 42.00%（S5/D49/I30，200参考字符），漏整条批注、把划去的“普通”当正文、误读署名、图画描述/分类不符；质量未达高准确，仍需人工校对。未读取其他真实/私人资料，未调用云端；业务代码未改。**
+
+## R4-OCR-1B.1. 最新交接：真人手写虚构样本验收（2026-12-20）
+
+- **代码/范围**：前序 PR #27、#28 已合并，PR #29（仅文档）已合并为 main `c0a4d76c1d193655ca903a0ff0a997502910fc70`。新 worktree `<alpha-ocr-1b1>` / 分支 `feature/r4-ocr-1b1-handwriting` 从 main 新建；本次仅新增验收报告与文档更新，无业务代码改动、无新修复 PR、未自动合并。旧真实10页、旧R3、原墨河程序未动。
+- **仅授权输入**：所有者指定目录/图片/标准路径均实际存在。只读取 `MOHE-HANDWRITING-001.jpg`（JPEG/RGB/1280×1622，205,082 bytes，SHA256 `012b198c702a03a198f28aa8c4525d3e83462ef5cfe35504ca6c2dd6ed21dd74`，无EXIF）和 `MOHE-HANDWRITING-001.json`（896 bytes，SHA256 `d192ced2bea792472a80963f345a02aa6ff73002a6bd490bf0853f72686ca7b5`）；未列出/读取任何其他私人目录、真实扫描、木一9.jpg、原 ocr_proof。原始图片/参考未改；副本在 ignored 测试data，公开Git不含手写图、原图截图或账号凭据。
+- **独立环境**：新空 SQLite 迁移至0011；新后端 `127.0.0.1:8131`、新前端 `http://127.0.0.1:5201`、独立Edge159 headless CDP9231；Ollama v0.40.25 + `qwen3-vl:4b-instruct-q4_K_M` 100%GPU ctx8192；外部/Mock关闭、无云端调用。只重启本次8131后端，重启后测试页仍有效。旧测试环境在5191/8121；**B.1结果只在5201/8131独立单页库**。测试账号凭据只在ignored runtime，不入Git/公开文档。
+- **三轮真实推理**：全 `provider=ollama,status=succeeded,prompt=mohe_handwriting_zh_v1,done_reason=stop`、合法严格JSON。v1首次(卸载后重载)墙钟**9.099s**/load3.017/prompt3454/eval252，GPU采样峰6746MiB、空闲最低1154、util max100%、RAM峰17846.1MB；v2热**4.023s**峰6773MiB/free min1127/util max98%/RAM峰17856.5；v3（保存草稿后重识别）**3.739s**。三轮 raw_text/structured_result 逐字完全相同。总显存8151MiB；`ollama ps` 4.4GB 100% GPU，`/api/ps size_vram==size==4,351,915,458`，无CPU回退/OOM。
+- **真实手写质量**：对用户标准严格 `eval_ocr.py` CER **42.00%**：ref200/hyp181, S5,D49,I30, edit84; 0失败；newline17→15、blank6→6、paragraph6→6但newline_count_preserved=false；标记▢/⟦⟧/~~实际0/0/0。辅助诊断（非成绩）：去全部空白 S4/D19/I28 CER33.33%；仅正文去空白/开放式图描述 S4/D1/I3 CER5.93%。标准含25个尾随空格、独立批注和开放式图描述，严格CER包含这些；不得把5.93%当验收成绩或宣传准确率。
+- **实际偏差**：v1-v3输出同1个body段、page_type=text（标准mixed、3段body/annotation/image）。漏掉整条`[批注] 这是批注。`；图中划去的“普通”却输出为普通正文（未~~标记，标准不收入）；署名标准“墨河测试员”→输出“墨河计划成员”；标点改动（纸上，→。；看到这里，→删逗号；想说：→，）；标准英文后单独`。`未输出；图画被写成较长`[图：简笔画小房子，有门和窗，地基用三条短线表示]`并入正文、非独立image且与标准`[图：一个房子]`不同。模型author_guess="墨河计划成员"/date_guess="2026年12月20日"/date_raw.../date_precision=day/confidence=medium/uncertain_chars=0；仅候选不入已审核元数据。模型自评不是准确率。标准kind="annotation"不在当前Schema枚举(comment等)，故仅按text评估，不算kind准确率。
+- **工作台/持久化**：真实Edge预览导入仅1页(新增1,失败0)→工作台初始无OCR/无人工版本→选Ollama+处理后整页→识别→自动预填(181chars=OCR原文,无Revision)→用人工标准三段`\n\n`连接(200chars)填入编辑器保存草稿v1→DB草稿200字符与标准逐字一致，source_ocr_run_id关联v2 `bfbffa0348ec4557b5d9f88f7142a912`；v3重识别后OCR原文更新但人工草稿仍标准稿(保留)，历史3→仅重启8131→真实Edge重开仍见OCR原文181/人工草稿200/历史3/校对草稿；DB pages=1,runs=3,revisions=1,text_versions=0。验收截图仅本地ignored runtime，未入Git。
+- **判定**：技术链路通过；**质量未达可直接采用的高准确转录，需要人工校对，不能宣称真人手写识别准确**。不能把前序合成字体C CER4.26%或三页合成6.44%覆盖真实手写42%。建议后续再评估分区域(批注/划去/图画)与提示词/后处理；任何代码修改独立分支+回归、不自动合并。仅一张完全虚构真人手写单页，结果不能外推全部真人手写。完整报告 [R4-OCR-1B.1真人手写虚构样本验收](R4-OCR-1B.1真人手写虚构样本验收.md)。
 
 ## R4-OCR-1B. 最新交接：本地千问视觉模型正式部署与真实识别验证（2026-12-20）
 
