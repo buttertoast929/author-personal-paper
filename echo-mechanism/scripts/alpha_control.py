@@ -35,7 +35,7 @@ VENV_PYTHON = BACKEND / ".venv" / "Scripts" / "python.exe"
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-EXPECTED_SCHEMA = "0011_ocr_structured_result"
+EXPECTED_SCHEMA = "0012_archive_legacy_provenance"
 
 
 class ControlError(RuntimeError):

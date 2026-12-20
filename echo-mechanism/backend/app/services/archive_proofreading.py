@@ -65,6 +65,11 @@ def _revision_out(
         )
         restored_version = restored.version_no if restored is not None else None
     raw_marks = revision.uncertain_marks or []
+    importer = (
+        session.get(User, revision.imported_by_user_id)
+        if revision.imported_by_user_id is not None
+        else None
+    )
     marks = [
         ArchiveProofreadMark.model_validate(
             {"text": str(item.get("text", "")), "kind": item.get("kind")}
@@ -85,6 +90,14 @@ def _revision_out(
         restored_from_revision_id=revision.restored_from_revision_id,
         restored_from_version_no=restored_version,
         source_ocr_run_id=revision.source_ocr_run_id,
+        record_origin=revision.record_origin or "native",
+        legacy_source_table=revision.legacy_source_table,
+        legacy_source_id=revision.legacy_source_id,
+        legacy_original_status=revision.legacy_original_status,
+        legacy_operator_ref=revision.legacy_operator_ref,
+        legacy_recorded_at_raw=revision.legacy_recorded_at_raw,
+        imported_at=revision.imported_at,
+        imported_by=author_out(importer) if importer is not None else None,
     )
 
 

@@ -608,15 +608,21 @@ onMounted(load);
               <div class="proofread-revision-head">
                 <div class="proofread-revision-title">
                   <strong>第 {{ revision.version_no }} 版</strong>
-                  <span class="status-tag" :class="revision.status === 'submitted' ? 'status-tag--ok' : 'status-tag--warm'">
-                    {{ revision.status === "submitted" ? "已提交" : "草稿" }}
+                  <span class="status-tag" :class="revision.record_origin === 'legacy_import' ? 'status-tag--neutral' : revision.status === 'submitted' ? 'status-tag--ok' : 'status-tag--warm'">
+                    {{ revision.record_origin === "legacy_import" ? "历史导入（旧系统完成）" : revision.status === "submitted" ? "已提交" : "草稿" }}
                   </span>
-                  <span v-if="workspace.official?.id === revision.id" class="status-tag status-tag--neutral">当前正式版</span>
+                  <span v-if="workspace.official?.id === revision.id" class="status-tag status-tag--neutral">{{ revision.record_origin === "legacy_import" ? "当前采用的历史校对" : "当前正式版" }}</span>
                   <span v-if="workspace.draft?.id === revision.id" class="status-tag status-tag--neutral">当前草稿</span>
                 </div>
                 <span class="muted-text proofread-revision-meta">
-                  {{ formatDateTime(revision.created_at) }} · {{ revision.created_by?.display_name ?? "导入/系统" }}
-                  <template v-if="revision.submitted_at"> · 提交于 {{ formatDateTime(revision.submitted_at) }}</template>
+                  <template v-if="revision.record_origin === 'legacy_import'">
+                    旧系统记录于 {{ formatDateTime(revision.created_at) }} · 历史人工校对（未经本系统重新提交）
+                    <template v-if="revision.imported_at"> · 导入于 {{ formatDateTime(revision.imported_at) }}</template>
+                  </template>
+                  <template v-else>
+                    {{ formatDateTime(revision.created_at) }} · {{ revision.created_by?.display_name ?? "导入/系统" }}
+                    <template v-if="revision.submitted_at"> · 提交于 {{ formatDateTime(revision.submitted_at) }}</template>
+                  </template>
                 </span>
               </div>
               <p v-if="revision.restored_from_version_no" class="field-hint">
@@ -859,7 +865,7 @@ onMounted(load);
                 <h2 id="proofread-editor-title">人工校对</h2>
               </div>
               <span class="field-hint">
-                {{ currentEditRevision ? `${currentEditRevision.status === "draft" ? "草稿" : "正式版"} · 第 ${currentEditRevision.version_no} 版` : "尚无人工校对版本" }}
+                {{ currentEditRevision ? `${currentEditRevision.record_origin === "legacy_import" ? "历史导入（旧系统完成）" : currentEditRevision.status === "draft" ? "草稿" : "正式版"} · 第 ${currentEditRevision.version_no} 版` : "尚无人工校对版本" }}
               </span>
             </div>
 
