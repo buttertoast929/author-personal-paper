@@ -157,11 +157,13 @@ def test_single_page_mock_flow_appends_history_and_protects_manual_proofread(
             "notes": "人工修改，不是 OCR",
             "uncertain_marks": [],
             "expected_version_no": 0,
+            "source_ocr_run_id": run1["id"],
         },
     )
     assert draft.status_code == 201, draft.text
     draft_payload = draft.json()
     assert draft_payload["draft"]["text"] == edited
+    assert draft_payload["draft"]["source_ocr_run_id"] == run1["id"]
     assert len(draft_payload["ocr_runs"]) == 1
     submitted = admin.post(
         f"/api/v1/admin/archive/pages/{page_id}/proofreading/submit",
@@ -170,11 +172,13 @@ def test_single_page_mock_flow_appends_history_and_protects_manual_proofread(
             "notes": "已人工校对",
             "uncertain_marks": [],
             "expected_version_no": draft_payload["head_version_no"],
+            "source_ocr_run_id": run1["id"],
         },
     )
     assert submitted.status_code == 201, submitted.text
     final = submitted.json()
     assert final["official"]["text"] == edited
+    assert final["official"]["source_ocr_run_id"] == run1["id"]
     assert final["page"]["ocr_current"]["raw_text"] == run1["raw_text"]
     assert final["ocr_runs"][0]["id"] == run1["id"]
     with Session(engine) as check:
@@ -424,6 +428,18 @@ def test_same_page_id_different_archives_and_source_types_do_not_cross(
     assert b_body["page"]["ocr_current"]["archive_file_id"] == original_b["id"]
     assert b_body["ocr_runs"][0]["archive_page_id"] == detail_b["id"]
     assert b_body["ocr_runs"][0]["page_id"] == fixture_b["page_id"]
+    cross_link = admin.post(
+        f"/api/v1/admin/archive/pages/{detail_b['id']}/proofreading/drafts",
+        json={
+            "text": "虚构跨页关联应被拒绝",
+            "notes": None,
+            "uncertain_marks": [],
+            "expected_version_no": 0,
+            "source_ocr_run_id": r_region.json()["page"]["ocr_current"]["id"],
+        },
+    )
+    assert cross_link.status_code == 422, cross_link.text
+    assert "不属于当前档案页面" in cross_link.json()["detail"]
     with Session(engine) as check:
         first = check.scalars(
             select(ArchiveOcrRun).where(

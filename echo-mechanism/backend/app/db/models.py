@@ -1141,6 +1141,11 @@ class ArchiveProofreadRevision(Base):
         ForeignKey("archive_proofread_revisions.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # 可选：本次人工校对工作副本最初载入的是哪一次 OCR 识别结果。
+    # 只记录关联，不改变/覆盖 OCR 版本，也不改变人工校对本身的版本链。
+    source_ocr_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True
+    )
 
     __table_args__ = (
         UniqueConstraint(
@@ -1161,6 +1166,10 @@ class ArchiveProofreadRevision(Base):
             name="restored_only_submitted",
         ),
         Index("ix_archive_proofread_revisions_page", "archive_page_id"),
+        Index(
+            "ix_archive_proofread_revisions_source_ocr_run",
+            "source_ocr_run_id",
+        ),
     )
 
 

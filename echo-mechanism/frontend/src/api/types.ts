@@ -469,6 +469,7 @@ export interface ArchiveProofreadRevision {
   submitted_at: string | null;
   restored_from_revision_id: string | null;
   restored_from_version_no: number | null;
+  source_ocr_run_id?: string | null;
 }
 
 export interface ArchiveProofreadingWorkspace {

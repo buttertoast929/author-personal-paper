@@ -108,6 +108,7 @@ Provider 公共接口：
 - `ArchivePage` 保持不变；`ArchivePageDetailOut` 增加 `ocr_current`（最新成功 run），原有 `ocr_raw` 仍表示旧导入固定原文，不接收新 AI 结果冒充。工作台响应增加 `ocr_runs`（含失败/超时的全部尝试，最新在前）和 `ocr_providers`（配置状态）。
 - **首次/重新识别都仅追加新表**；不覆盖旧 OCR run。当前已有10页的 `archive_text_versions` 仍 0 条导入原文、0 条人工版本；新 run 首次成功后在 `page.ocr_current` 和工作台 OCR 原文字段显示，并在原有人工历史为空时可自动预填工作副本（前端，不创建已提交人工版）。
 - 旧人工校对/审核/授权/原声关系完全不动；若已有正式或草稿人工校对，前端默认保留其文字，只在独立 OCR 区显示新原文。
+- 人工校对 Revision 增加可选 `source_ocr_run_id`：草稿/提交请求可带本次工作副本最初载入的 OCR run；服务端校验它属于当前页（跨页/不存在→422）后随 Revision 保存。自动预填/“载入人工校对编辑器”会在前端记住该 run；已有旧人工 Revision/未用 OCR 预填时保持 null。该字段只做关联，不改变校对状态/内容/版本链。
 - 墨河兼容：已有 `archive_import` 仍可导入 `pages/annotations`；新增只读导出接口将某次 run 转为 `page_id/image/source/blocks/merged_text/meta` 的墨河 page JSON 形状，真实坐标和 conf 仅在存在时输出，不伪造 `bbox_approx`。
 - 备份恢复：未新增磁盘目录/文件类型；OCR 正文/元数据都在 SQLite 新表，R2 的 SQLite 在线备份会自动包含；新增测试确认备份/独立恢复包含该表。`raw_response` 在数据库保护范围内；备份文件按现有敏感等级保管。
 

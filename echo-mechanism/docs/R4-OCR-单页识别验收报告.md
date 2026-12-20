@@ -71,7 +71,7 @@
 - `GET /admin/archive/ocr/providers`：`local available=true`，`qwen/glm=false`（外部开关默认关闭），`mock=false`；
 - `POST /admin/archive/pages/{id}/ocr/recognize` body `{"provider":"local","source_type":"page"}` → HTTP 201，run `status=succeeded`、`provider=local`、5 blocks、confidence0.999，`raw_text` 同一 68 字符匹配（无空行）；
 - 识别前 `page.ocr_raw=null`、`draft/official=null`、`proofread_status=missing`；识别后旧 `ocr_raw` 仍 null（不冒充导入原文），`page.ocr_current` 有该 run，OCR 记录1条；无自动 Revision；
-- 通过既有校对 API 草稿→提交（人工把标题一行改成“虚构人工校对后的标题。”及其余原文），`official.version_no=2` 提交成功；`ocr_runs` 仍仅该真实 run，OCR 原文不变；
+- 通过既有校对 API 草稿→提交（人工把标题一行改成“虚构人工校对后的标题。”及其余原文），`official.version_no=2` 提交成功；`ocr_runs` 仍仅该真实 run，OCR 原文不变；自动化回归进一步确认带 `source_ocr_run_id` 的草稿/提交能保存与返回该 OCR run 关联，跨页关联422拒绝（恢复路径沿用原关联由实现保证，未单独加断言）。
 - 重建应用/重开后读取：同一 run id、同一真实 OCR 原文、同一人工 official 文本均存在；历史 `[(version_no=1,status=succeeded,source_type=page)]`。
 
 **通过范围**：真实本地引擎、整页 API、首次追加、自动预填 API 前置、人工版本写入、重开持久化。**未据此验证**：真实手写准确率、批量/并发吞吐、分区真实图片识别效果（分区/原始来源与失败/超时/重试用 Mock/纯单元测试覆盖）、云端 Qwen/GLM 真实响应。
@@ -80,11 +80,12 @@
 
 ### 4.1 后端
 
-最终全量：**115 passed / 90.44s**（Python3.11.3；原106 + 新增9）。新增文件 `tests/test_archive_ocr.py`（6项）＋`tests/test_ocr_components.py`（3项），并更新 Windows 批处理数量回归。
+最终全量：**115 passed / 92.10s**（Python3.11.3；原106 + 新增9；1条测试框架 warning 不影响结果）。新增文件 `tests/test_archive_ocr.py`（6项）＋`tests/test_ocr_components.py`（3项），并更新 Windows 批处理数量回归。
 
 新增覆盖：
 
 - 单页 Mock 全流程：无 OCR 已有页、Provider 状态/默认外部关闭、POST 后 OCR 原文/工作台字段、旧 `ocr_raw`/proofread 不改、无自动 Revision、追加历史；保存草稿/提交后 OCR 不变、重开持久化；导出墨河格式。
+- 人工校对关联：草稿/提交携带当前 `source_ocr_run_id` 时 Revision 输出保留该 UUID；另一同名虚构页的 run 跨页关联草稿被抓422，不串页。
 - 失败/超时/空文本：失败 run `status=failed/error_type=mock_failure`、超时 `timeout`、空识别成功 `raw_text=""` 仍保留；旧成功 OCR 继续为 current；重复识别 version 1..5 全保留（含失败/超时）；GET 不产生新 run。
 - 外部闸门：默认关闭即使有测试 Key 也409；开启但未确认403；已确认+依据但无 external_ai 授权403；未知/任意命令字符串409；unauthorized 请求期间 `urllib.request.urlopen` monkeypatch 断言不得被调用；响应不含测试 Secret；不写 run。
 - 同名隔离：两个独立虚构漂流本都用 `虚构页_001` 与同名图片（不同哈希），region/original 来源分别识别，run 的 archive_page_id/file/page_id/input_sha 各自正确，另一页历史不可见。

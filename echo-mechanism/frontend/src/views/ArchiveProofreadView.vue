@@ -37,6 +37,7 @@ const draftNotes = ref("");
 const marks = ref<ArchiveProofreadMark[]>([]);
 const loadedSnapshot = ref("");
 const expectedVersionNo = ref(0);
+const sourceOcrRunId = ref<string | null>(null);
 const markMessage = ref("");
 const editorRef = ref<HTMLTextAreaElement | null>(null);
 
@@ -215,6 +216,7 @@ function applyWorkspace(target: ArchiveProofreadingWorkspace, resetEditor = true
     marks.value = (working?.uncertain_marks ?? ocrSeed?.uncertain_marks ?? []).map((item) => ({
       ...item,
     }));
+    sourceOcrRunId.value = working?.source_ocr_run_id ?? (ocrSeed?.id || null);
     loadedSnapshot.value = snapshot();
     markMessage.value = "";
     conflict.value = false;
@@ -263,12 +265,14 @@ async function refreshLatest(): Promise<void> {
 }
 
 function payload() {
-  return {
+  const data: Record<string, unknown> = {
     text: draftText.value,
     notes: draftNotes.value || null,
     uncertain_marks: marks.value.map((item) => ({ ...item })),
     expected_version_no: expectedVersionNo.value,
   };
+  if (sourceOcrRunId.value) data.source_ocr_run_id = sourceOcrRunId.value;
+  return data;
 }
 
 async function saveDraft(): Promise<void> {
@@ -418,6 +422,7 @@ function loadOcrIntoEditor(): void {
   draftText.value = raw;
   draftNotes.value = "";
   marks.value = (source?.uncertain_marks ?? []).map((item) => ({ ...item }));
+  sourceOcrRunId.value = source?.id ?? null;
   markMessage.value = "";
   ocrError.value = "";
   ocrMessage.value = "已把 OCR 原始文本载入人工校对工作副本；它还不是已保存的人工校对版本。请校对后保存草稿或提交。";
@@ -470,6 +475,7 @@ async function recognizeOcr(kind: "page" | "region", pageSource: "page" | "origi
         draftText.value = latest.raw_text;
         draftNotes.value = "";
         marks.value = (latest.uncertain_marks ?? []).map((item) => ({ ...item }));
+        sourceOcrRunId.value = latest.id;
         loadedSnapshot.value = snapshot();
         markMessage.value = "";
         ocrMessage.value += latest.raw_text

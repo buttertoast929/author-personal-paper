@@ -71,6 +71,8 @@ HTTP/DB 统一结果在输出模型 `ArchiveOcrRunOut` 中还包括：
 
 页面显示：`ArchivePageDetailOut.ocr_raw` 仍是旧导入原文；新增 `ocr_current` =最新 `status=succeeded` run（按 `version_no` 倒序）；工作台 `ocr_runs` 包含全部状态。前端 OCR 区优先显示 `ocr_current`，否则回退旧 `ocr_raw`；绝不拿人工 `proofread` 当 OCR 原始文本。
 
+**OCR run ↔ 人工校对版本关联**：迁移0010在同一 `archive_proofread_revisions` 表加可空 UUID `source_ocr_run_id`（普通索引 `ix_archive_proofread_revisions_source_ocr_run`，无删除/更新旧版本路径）。`ArchiveProofreadContentRequest` 的草稿/提交可选 `source_ocr_run_id`；服务仅在该 run 存在且 `run.archive_page_id == page.id` 时写入（否则422，不保存人工校对）。`ArchiveProofreadRevisionOut` 返回该值；恢复一条历史版本时沿用它最初的关联。旧客户端可不传，值为 null。前端在自动预填 OCR 或显式“载入人工校对编辑器”时记录该 run 并在保存/提交 payload 发送；只做审计/来源关联，不改 OCR 原文、不等于 OCR 自动提交人工版本。
+
 ## 5. blocks / 坐标 / 置信度
 
 本地 RapidOCR block 示例（虚构）：

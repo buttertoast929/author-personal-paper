@@ -35,6 +35,8 @@ class ArchiveProofreadContentRequest(ApiModel):
     uncertain_marks: list[ArchiveProofreadMark] = Field(
         default_factory=list, max_length=50
     )
+    # 可选关联：本次工作副本最初载入的 OCR run；不传/None 时保持旧客户端兼容。
+    source_ocr_run_id: uuid.UUID | None = None
 
     @field_validator("notes")
     @classmethod
@@ -82,6 +84,7 @@ class ArchiveProofreadRevisionOut(ApiModel):
     submitted_at: UtcDatetime | None
     restored_from_revision_id: uuid.UUID | None
     restored_from_version_no: int | None
+    source_ocr_run_id: uuid.UUID | None = None
 
 
 class ArchiveProofreadingWorkspaceOut(ApiModel):

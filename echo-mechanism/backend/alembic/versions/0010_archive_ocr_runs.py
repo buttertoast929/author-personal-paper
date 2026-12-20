@@ -128,9 +128,25 @@ def upgrade() -> None:
         ["archive_page_id", "created_at"],
         unique=False,
     )
+    # 人工校对版本可选记录“最初从哪一次 OCR 结果载入”；人工修改/提交仍走原有版本链。
+    op.add_column(
+        "archive_proofread_revisions",
+        sa.Column("source_ocr_run_id", sa.Uuid(), nullable=True),
+    )
+    op.create_index(
+        "ix_archive_proofread_revisions_source_ocr_run",
+        "archive_proofread_revisions",
+        ["source_ocr_run_id"],
+        unique=False,
+    )
 
 
 def downgrade() -> None:
+    op.drop_index(
+        "ix_archive_proofread_revisions_source_ocr_run",
+        table_name="archive_proofread_revisions",
+    )
+    op.drop_column("archive_proofread_revisions", "source_ocr_run_id")
     op.drop_index("ix_archive_ocr_runs_page_created", table_name="archive_ocr_runs")
     op.drop_index("ix_archive_ocr_runs_page_version", table_name="archive_ocr_runs")
     op.drop_table("archive_ocr_runs")

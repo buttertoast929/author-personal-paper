@@ -16,6 +16,7 @@ from app.db.enums import (
     ModerationStatus,
 )
 from app.db.models import (
+    ArchiveOcrRun,
     ArchivePage,
     ArchiveProofreadRevision,
     ArchiveTextVersion,
@@ -83,6 +84,7 @@ def _revision_out(
         submitted_at=revision.submitted_at,
         restored_from_revision_id=revision.restored_from_revision_id,
         restored_from_version_no=restored_version,
+        source_ocr_run_id=revision.source_ocr_run_id,
     )
 
 
@@ -230,6 +232,7 @@ def _new_revision(
     version_no: int,
     submitted: bool,
     restored_from_revision_id: uuid.UUID | None = None,
+    source_ocr_run_id: uuid.UUID | None = None,
 ) -> ArchiveProofreadRevision:
     now = utc_now()
     revision = ArchiveProofreadRevision(
@@ -247,10 +250,27 @@ def _new_revision(
         created_at=now,
         submitted_at=now if submitted else None,
         restored_from_revision_id=restored_from_revision_id,
+        source_ocr_run_id=source_ocr_run_id,
     )
     session.add(revision)
     page.updated_at = now
     return revision
+
+
+def _checked_source_ocr_run_id(
+    session: Session, page: ArchivePage, run_id: uuid.UUID | None
+) -> uuid.UUID | None:
+    """可选关联必须存在且属于当前档案页；不能拿另一漂流本的同名页 OCR 结果。"""
+
+    if run_id is None:
+        return None
+    run = session.get(ArchiveOcrRun, run_id)
+    if run is None or run.archive_page_id != page.id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="关联的 OCR 识别版本不属于当前档案页面，未保存人工校对。",
+        )
+    return run.id
 
 
 def _workspace_after_commit(
@@ -269,6 +289,9 @@ def save_proofread_draft(
     actor: User,
 ) -> ArchiveProofreadingWorkspaceOut:
     current = _check_expected_version(session, page, expected_version_no)
+    source_ocr_run_id = _checked_source_ocr_run_id(
+        session, page, request.source_ocr_run_id
+    )
     marks = _marks_as_dicts(request.uncertain_marks)
     try:
         revision = _new_revision(
@@ -280,6 +303,7 @@ def save_proofread_draft(
             created_by_user_id=actor.id,
             version_no=current + 1,
             submitted=False,
+            source_ocr_run_id=source_ocr_run_id,
         )
         page.proofread_status = ArchiveProofreadStatus.DRAFT.value
         log_audit(
@@ -319,6 +343,9 @@ def submit_proofread(
     actor: User,
 ) -> ArchiveProofreadingWorkspaceOut:
     current = _check_expected_version(session, page, expected_version_no)
+    source_ocr_run_id = _checked_source_ocr_run_id(
+        session, page, request.source_ocr_run_id
+    )
     previous_official = _latest_submitted(session, page.id)
     marks = _marks_as_dicts(request.uncertain_marks)
     changed = _content_changed(previous_official, request.text, marks)
@@ -332,6 +359,7 @@ def submit_proofread(
             created_by_user_id=actor.id,
             version_no=current + 1,
             submitted=True,
+            source_ocr_run_id=source_ocr_run_id,
         )
         _upsert_current_proofread_text(session, page, request.text)
         page.proofread_status = (
@@ -407,6 +435,7 @@ def restore_proofread_revision(
             version_no=current + 1,
             submitted=True,
             restored_from_revision_id=target.id,
+            source_ocr_run_id=target.source_ocr_run_id,
         )
         _upsert_current_proofread_text(session, page, target.text)
         page.proofread_status = (
