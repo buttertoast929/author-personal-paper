@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/letter.schema.json",
+  "title": "BIC 北秋来信 recommendation letter (draft)",
+  "description": "A limited, auditable recommendation artifact from an Agent to one consenting recipient; not a WeChat message and not automatically sent, approved, or published.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["letter_id", "recipient_user_id", "author_agent_id", "subject", "body_text", "recommendation_ids", "citations", "status", "created_at"],
+  "properties": {
+    "letter_id": {"$ref": "common.schema.json#/$defs/Uuid"},
+    "recipient_user_id": {"$ref": "common.schema.json#/$defs/UserId"},
+    "author_agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "subject": {"type": "string", "minLength": 1, "maxLength": 160},
+    "body_text": {"type": "string", "minLength": 1, "maxLength": 16000, "description": "Plain text draft; no active HTML."},
+    "recommendation_ids": {"type": "array", "maxItems": 3, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/ResourceId"}},
+    "citations": {
+      "type": "array", "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["resource_id"],
+        "properties": {"resource_id": {"$ref": "common.schema.json#/$defs/ResourceId"}, "note": {"type": "string", "maxLength": 300}}
+      }
+    },
+    "status": {"type": "string", "enum": ["draft", "ready", "delivered", "dismissed"]},
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "delivered_at": {"$ref": "common.schema.json#/$defs/NullableUtcDateTime"},
+    "feedback": {"type": ["string", "null"], "enum": ["positive", "neutral", "negative", null]}
+  }
+}

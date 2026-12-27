@@ -1,0 +1,16 @@
+{
+  "letter_id": "66666666-6666-4666-8666-666666666666",
+  "recipient_user_id": "77777777-7777-4777-8777-777777777777",
+  "author_agent_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "subject": "虚构来信：一份关于晨光与纸页的小提议",
+  "body_text": "这是一封完全虚构的示例来信。依据你授权使用的标签，我想到两个虚构条目：《晨光里的旧书桌》和《窗边的一小时》。它们都谈到光线与纸页，但仅为建议，是否喜欢由你决定。",
+  "recommendation_ids": ["dddddddd-dddd-4ddd-8ddd-dddddddddddd", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"],
+  "citations": [
+    {"resource_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "note": "虚构策展摘要条目；无真实作品或真实作者。"},
+    {"resource_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "note": "虚构策展摘要条目；无真实作品或真实作者。"}
+  ],
+  "status": "draft",
+  "created_at": "2026-12-27T10:05:00Z",
+  "delivered_at": null,
+  "feedback": null
+}

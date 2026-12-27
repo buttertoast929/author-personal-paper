@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-capability.schema.json",
+  "title": "BIC Agent capability declaration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["capability_id", "agent_id", "code", "version", "description", "effect", "input_schema_ref", "output_schema_ref", "requires_user_grant", "enabled", "created_at"],
+  "properties": {
+    "capability_id": {"$ref": "common.schema.json#/$defs/Uuid"},
+    "agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "code": {"$ref": "common.schema.json#/$defs/CapabilityCode"},
+    "version": {"type": "integer", "minimum": 1, "maximum": 1000},
+    "description": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "effect": {"type": "string", "enum": ["read", "suggest", "coordinate"], "description": "First phase allows read/suggest/task coordination only; no direct write to existing content domains."},
+    "input_schema_ref": {"type": "string", "format": "uri-reference", "description": "URI reference resolved by the implementing service; never executable code."},
+    "output_schema_ref": {"type": "string", "format": "uri-reference"},
+    "requires_user_grant": {"const": true},
+    "enabled": {"type": "boolean"},
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"}
+  }
+}

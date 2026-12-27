@@ -1,5 +1,13 @@
 # 回声机制 · 交接文档（HANDOFF）
 
+## E0-01 · 最新交接（2026-12-27）：开放Agent平台设计与BIC-0.1-DRAFT（仅文档/契约，未实现）
+
+- **本轮分支**：`docs/echo-agent-platform-foundation` 独立worktree，基于已合并PR#35/36的main树 `14e7ab21…`（远端main `2bd0ee66…`）。只新增`docs/platform/E0-01-*`、`contracts/`与更新AGENTS/ROADMAP/HANDOFF；没有修改现有业务代码/模型/迁移/运行API，没有启动/停止正式服务、没有读取真实正文或改真实库、无部署/Release/标签/外云/模型下载，不改小程序。未合并，等待所有者审阅。
+- **Alpha核对**：已有本地R4.1B-2C迁移/2D切换完成证据：候选已切为日常入口；0012 head，release `0.4.0-r4.1b2a-a86177c`。人工验收后20条修订=10 legacy v1（未改）+10 native submitted v2；10页/32图私有保持。旧稳定0011及备份保留。Git尚未集成2B–2D脱敏记录/旧顶部状态滞后→建议作为必要文档收尾（不在本轮改真实环境）。详见[Alpha收尾状态](platform/E0-01-Alpha收尾状态.md)。
+- **实际检查**：30模型表、75路由操作、25后端测试文件、66前端spec；无既有正式Agent/MCP/A2A实现。本轮重新运行后端145 passed（1个既有Starlette弃用警告）。复用现有用户/内容权限/审核/授权/档案/OCR/审计/备份；Agent身份/Grant/Task/Message/Result/Activity/Budget为建议新增领域，不把Agent塞进users或复用档案授权；私人档案首期对Agent API无路由/无Grant类型。
+- **交付**：11份平台文档 + `contracts/README.md`、`CHANGELOG.md`、`openapi/echo-api-v1-draft.yaml`（OpenAPI3.1自包含，35操作=5现有锚点+30建议）、9份Draft2020-12 JSON Schema、4虚构示例、4份设计文档、`scripts/validate_contracts.py`（不用业务模块/不连DB）。离线解析与Schema验证通过，但**proposed API/0013迁移均未实现**。统一契约状态、跨域边界、2027路线详见[统一接口契约](platform/E0-01-统一接口契约.md)、[双工作区交接摘要](platform/E0-01-双工作区交接摘要.md)。
+- **下一轮首选**：E1-01 Agent身份/能力＋未来0013迁移（Owner批准后，独立分支/SQLite隔离测试）；随后E1-02 Grants、E1-03 Tasks/Messages/Results/Activity/Budget、E1-04独立外部客户端、E1-05两外部Agent互操作（Bot关闭仍成功）。B1-01人工策展→B1-02偏好→B1-03北秋来信并行但不阻塞E1；W1等待W0-01输出。未决事项详见授权边界/路线；不要自动合并本PR或自行开始生产/微信/真库/真实模型。
+
 最后更新：2026-12-20 · **R4.1B-2A 正式Alpha候选环境部署与迁移放行准备（独立分支 `feature/r4.1b-2a-candidate-readiness` 基于已合并PR#35）：PR#35已复核并无变化合并为 `a86177c1…`（head4a7保留）；建立独立旁路版本化候选 `0.4.0-r4.1b2a-a86177c`（最新0012）与全新空库，实际启动仅127.0.0.1:18775/18776、健康、未注册/未迁移后停止；当前稳定Alpha0011原样运行可回退；新增候选迁移计划工具（身份/目标/来源白名单/程序指纹/管理员ID绑定、计划哈希确认、重复拒绝，仅真实preflight blocked待owner注册、全虚构候选流程通过）；旧演示A实际危险入口已可逆禁用（Demo-1/2/5中文拒绝stub+manage_demo守卫，原字节备份/DB哈希未变/B仍运行）；本轮未正式迁移。全后端145、前端78、新PR未合并。详见 docs/R4.1B-2A-* 与下节。**
 
 ## R4.1B-2A. 最新交接：正式候选0012旁路部署、放行准备与旧演示A保护（2026-12-20）

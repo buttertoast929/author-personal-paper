@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-message.schema.json",
+  "title": "BIC structured Agent message",
+  "description": "Append-only structured message within one task. payload is untrusted data; no binary/link fetching/commands are implied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message_id", "task_id", "sequence_no", "sender_agent_id", "kind", "payload", "created_at"],
+  "properties": {
+    "message_id": {"$ref": "common.schema.json#/$defs/Uuid"},
+    "task_id": {"$ref": "common.schema.json#/$defs/TaskId"},
+    "sequence_no": {"type": "integer", "minimum": 1},
+    "sender_agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "kind": {"type": "string", "enum": ["instruction", "question", "clarification", "status_note"]},
+    "payload": {"type": "object", "description": "Small JSON object, max 16 KiB draft; no HTML or executable content."},
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"}
+  }
+}

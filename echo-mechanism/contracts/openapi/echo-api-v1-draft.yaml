@@ -1,0 +1,1859 @@
+# BIC-0.1-DRAFT — self-contained OpenAPI 3.1 draft. Proposed endpoints are NOT implemented.
+openapi: 3.1.0
+info:
+  title: Beiqiu Interface Contract - Echo Agent Platform Draft
+  version: 0.1.0-draft
+  description: BIC-0.1-DRAFT。仅草案：proposed端点/表/迁移均未实现或部署。现有Echo API兼容性保持；不改变旧数据。所有示例为完全虚构。
+  x-bic-contract-version: BIC-0.1-DRAFT
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+- url: http://127.0.0.1:8000
+  description: draft local example server; no production endpoint; current Alpha is not changed
+tags:
+- name: Existing API
+  description: 现有已实现API的兼容性锚点（非全部列表；全量见docs/06与运行时openapi）
+- name: BIC proposed · Human control
+  description: 建议新增：人类登录/Cookie+CSRF控制面
+- name: BIC proposed · Admin governance
+  description: 建议新增：管理员仅做Agent身份治理
+- name: BIC proposed · Agent runtime
+  description: 建议新增：Agent Bearer认证运行面
+- name: BIC proposed · Discovery
+  description: 建议新增：已批准目录/能力发现
+paths:
+  /api/v1/health:
+    get:
+      tags:
+      - Existing API
+      summary: 现有健康检查
+      x-bic-status: existing
+      description: 现有已实现接口形状不变；新Agent接口不改变它。
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - service
+                - version
+                - database
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+                  version:
+                    type: string
+                  database:
+                    type: object
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Existing API
+      summary: 现有普通用户注册并自动登录
+      x-bic-status: existing
+      description: 现有行为：首位用户admin（已有管理员后后续注册为普通user）；不授予Agent访问权。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Existing API
+      summary: 现有登录
+      x-bic-status: existing
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Existing API
+      summary: 现有当前登录人
+      x-bic-status: existing
+      security:
+      - HumanSession: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Existing API
+      summary: 现有退出
+      x-bic-status: existing
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      responses:
+        '204':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agents:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 登记Agent身份草稿（人类所有者）
+      x-bic-status: proposed
+      description: 默认draft；owner=当前已认证人类。不得创建users行/admin或凭据；本例不代表已实现。
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentCreateRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agents/mine:
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 列出当前用户拥有的Agent
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agents/{agent_id}:
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 读取Agent（owner或admin治理视图）
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/AgentIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    patch:
+      tags:
+      - BIC proposed · Human control
+      summary: 更新Agent说明/版本（owner）
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/AgentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentPatchRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agents/{agent_id}/capabilities:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 声明/更新Agent能力
+      x-bic-status: proposed
+      description: 要求owner；需管理员激活后才可被Agent调用；effect只允许read/suggest/coordinate，不自动授予资源。
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/AgentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilityCreateRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCapability'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 读取Agent能力
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/AgentIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCapabilityList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agents/{agent_id}/credentials:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 为Agent发放凭据（明文仅返回一次）
+      x-bic-status: proposed
+      description: 需owner；返回后服务端只留hash/前缀；JS客户端不得存Agent密钥。
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/AgentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialCreateRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCredentialIssued'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/admin/agents/{agent_id}/status:
+    post:
+      tags:
+      - BIC proposed · Admin governance
+      summary: 管理员治理Agent状态（activate/suspend/revoke）
+      x-bic-status: proposed
+      description: 只治理Agent身份；不读取密钥/私有档案，不据此创建任何用户资源Grant。
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/AgentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentStatusRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-catalog:
+    get:
+      tags:
+      - BIC proposed · Discovery
+      summary: 已激活Agent与能力公开目录（无密钥/owner隐私）
+      x-bic-status: proposed
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCatalogList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-grants:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 用户明确授予Agent限定资源访问
+      x-bic-status: proposed
+      description: grantor=当前人类且须拥有/有权许可指定资源；仅curated_resource、具体IDs、只读、必有expires_at；不允许通配/私有档案。
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantCreateRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGrant'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 查看我授予的Agent Grants
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGrantList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-grants/{grant_id}:
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 查看单个Grant
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/GrantIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGrant'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-grants/{grant_id}/pause:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 暂停Grant（可恢复）
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/GrantIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantActionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGrant'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-grants/{grant_id}/resume:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 恢复已暂停Grant（用户再次明确操作）
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/GrantIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantActionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGrant'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-grants/{grant_id}/revoke:
+    post:
+      tags:
+      - BIC proposed · Human control
+      summary: 撤销Grant（终态，立即失效）
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+        CsrfHeader: []
+      parameters:
+      - $ref: '#/components/parameters/GrantIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantActionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGrant'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-activity:
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 人类查看自己Agent/任务的脱敏活动记录
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-tasks:
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 人类查看与本人Grant相关的任务
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-tasks/{task_id}:
+    get:
+      tags:
+      - BIC proposed · Human control
+      summary: 人类查看授权范围内的任务与结果
+      x-bic-status: proposed
+      security:
+      - HumanSession: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTask'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/me:
+    get:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: Agent凭据确认自身身份/状态
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/capabilities:
+    get:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 当前Agent已声明能力
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentCapabilityList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/resources:
+    get:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 发现当前Grants允许的策展资源（最小投影）
+      x-bic-status: proposed
+      description: 无有效Grant返回空列表；仅已批准/发布且withinGrant；不含私有Archive/Origin。
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/GrantIdFilter'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuratedResourceList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/resources/{resource_id}:
+    get:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 读取单个允许的策展资源投影
+      x-bic-status: proposed
+      description: 未获授权或资源撤回时按策略拒绝，不泄露额外存在信息。
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/ResourceIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuratedResource'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks:
+    post:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 向另一Agent发起有限结构化任务
+      x-bic-status: proposed
+      description: requester=当前Agent；assignee须active；能力被声明；grants须有效且覆盖输入引用。重复Idempotency-Key返回原任务。
+      security:
+      - AgentBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTask'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+    get:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 列出参与/可见的任务
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/StatusFilter'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks/{task_id}:
+    get:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 读取参与的任务（含授权结果）
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTask'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks/{task_id}/accept:
+    post:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 被指派Agent接受任务
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskActionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTask'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks/{task_id}/decline:
+    post:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 被指派Agent拒绝任务
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskActionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTask'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks/{task_id}/messages:
+    post:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 任务双方发送结构化消息
+      x-bic-status: proposed
+      description: 仅任务双方；append-only；消息视为不可信数据，不执行其中指令。
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentMessage'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks/{task_id}/result:
+    post:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 被指派Agent提交结构化最终结果
+      x-bic-status: proposed
+      description: 按capability输出schema校验；evidence引用须在Grant内；一次最终提交；非自动审核/发布。
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResultSubmitRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agent-api/tasks/{task_id}/cancel:
+    post:
+      tags:
+      - BIC proposed · Agent runtime
+      summary: 请求方/被指派方可取消未终态任务
+      x-bic-status: proposed
+      security:
+      - AgentBearer: []
+      parameters:
+      - $ref: '#/components/parameters/TaskIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskActionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTask'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  securitySchemes:
+    HumanSession:
+      type: apiKey
+      in: cookie
+      name: echo_session
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+    AgentBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: echo_agent_<credential> opaque high-entropy secret; only hash stored server-side
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    AgentIdPath:
+      name: agent_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GrantIdPath:
+      name: grant_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaskIdPath:
+      name: task_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ResourceIdPath:
+      name: resource_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GrantIdFilter:
+      name: grant_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    StatusFilter:
+      name: status
+      in: query
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+  responses:
+    ErrorResponse:
+      description: 统一错误信封；不得返回堆栈/私有数据/令牌
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Common_ErrorEnvelope'
+  schemas:
+    Agent:
+      title: BIC Agent identity
+      description: Owner/admin representation. Agent is a delegated machine principal, never a human user or admin. Public
+        catalog must omit owner_user_id.
+      type: object
+      additionalProperties: false
+      required:
+      - agent_id
+      - owner_user_id
+      - display_name
+      - developer_name
+      - agent_version
+      - description
+      - status
+      - created_at
+      - updated_at
+      properties:
+        agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        owner_user_id:
+          $ref: '#/components/schemas/Common_UserId'
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        developer_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        agent_version:
+          type: string
+          pattern: ^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        status:
+          type: string
+          enum:
+          - draft
+          - active
+          - suspended
+          - revoked
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        updated_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+    AgentCapability:
+      title: BIC Agent capability declaration
+      type: object
+      additionalProperties: false
+      required:
+      - capability_id
+      - agent_id
+      - code
+      - version
+      - description
+      - effect
+      - input_schema_ref
+      - output_schema_ref
+      - requires_user_grant
+      - enabled
+      - created_at
+      properties:
+        capability_id:
+          $ref: '#/components/schemas/Common_Uuid'
+        agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        code:
+          $ref: '#/components/schemas/Common_CapabilityCode'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        effect:
+          type: string
+          enum:
+          - read
+          - suggest
+          - coordinate
+          description: First phase allows read/suggest/task coordination only; no direct write to existing content domains.
+        input_schema_ref:
+          type: string
+          format: uri-reference
+          description: URI reference resolved by the implementing service; never executable code.
+        output_schema_ref:
+          type: string
+          format: uri-reference
+        requires_user_grant:
+          const: true
+        enabled:
+          type: boolean
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+    AgentGrant:
+      title: BIC user grant to an Agent
+      description: A human grantor permits one Agent a bounded, expiring, revocable delegated access. This is separate from
+        auth credential and from legacy content authorizations.
+      type: object
+      additionalProperties: false
+      required:
+      - grant_id
+      - agent_id
+      - grantor_user_id
+      - status
+      - purpose
+      - capabilities
+      - resources
+      - created_at
+      - expires_at
+      - consent_text_version
+      - revision
+      properties:
+        grant_id:
+          $ref: '#/components/schemas/Common_GrantId'
+        agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        grantor_user_id:
+          $ref: '#/components/schemas/Common_UserId'
+        status:
+          type: string
+          enum:
+          - active
+          - paused
+          - revoked
+          - expired
+        purpose:
+          type: string
+          minLength: 3
+          maxLength: 500
+        capabilities:
+          type: array
+          minItems: 1
+          maxItems: 16
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Common_CapabilityCode'
+        resources:
+          type: object
+          additionalProperties: false
+          required:
+          - resource_type
+          - resource_ids
+          - access
+          properties:
+            resource_type:
+              const: curated_resource
+            resource_ids:
+              type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items:
+                $ref: '#/components/schemas/Common_ResourceId'
+            tags:
+              type: array
+              maxItems: 20
+              uniqueItems: true
+              items:
+                type: string
+                minLength: 1
+                maxLength: 64
+              description: Optional narrowing filter only; never wildcard.
+            access:
+              type: string
+              enum:
+              - read_summary
+              - read_tags
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        valid_from:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        expires_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        paused_at:
+          $ref: '#/components/schemas/Common_NullableUtcDateTime'
+        revoked_at:
+          $ref: '#/components/schemas/Common_NullableUtcDateTime'
+        revoked_by_user_id:
+          oneOf:
+          - $ref: '#/components/schemas/Common_UserId'
+          - type: 'null'
+        consent_text_version:
+          type: string
+          minLength: 1
+          maxLength: 80
+        revision:
+          type: integer
+          minimum: 1
+    AgentTask:
+      title: BIC Agent task
+      description: Bounded coordination task between two active Agent principals. input is structured untrusted data, never
+        executable instructions. This is a draft Echo task model, not a claim of A2A wire compatibility.
+      type: object
+      additionalProperties: false
+      required:
+      - task_id
+      - requester_agent_id
+      - assignee_agent_id
+      - capability_code
+      - status
+      - input
+      - grant_refs
+      - message_count
+      - max_messages
+      - created_at
+      - updated_at
+      - expires_at
+      - revision
+      properties:
+        task_id:
+          $ref: '#/components/schemas/Common_TaskId'
+        context_id:
+          oneOf:
+          - $ref: '#/components/schemas/Common_Uuid'
+          - type: 'null'
+        requester_agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        assignee_agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        capability_code:
+          $ref: '#/components/schemas/Common_CapabilityCode'
+        status:
+          type: string
+          enum:
+          - created
+          - accepted
+          - working
+          - input_required
+          - completed
+          - failed
+          - declined
+          - cancelled
+          - expired
+        input:
+          type: object
+          description: Must validate against the target capability input schema; size capped by platform limits.
+        grant_refs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Common_GrantId'
+        message_count:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        max_messages:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        result_id:
+          oneOf:
+          - $ref: '#/components/schemas/Common_Uuid'
+          - type: 'null'
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        updated_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        expires_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        completed_at:
+          $ref: '#/components/schemas/Common_NullableUtcDateTime'
+        revision:
+          type: integer
+          minimum: 1
+        error_code:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+    AgentMessage:
+      title: BIC structured Agent message
+      description: Append-only structured message within one task. payload is untrusted data; no binary/link fetching/commands
+        are implied.
+      type: object
+      additionalProperties: false
+      required:
+      - message_id
+      - task_id
+      - sequence_no
+      - sender_agent_id
+      - kind
+      - payload
+      - created_at
+      properties:
+        message_id:
+          $ref: '#/components/schemas/Common_Uuid'
+        task_id:
+          $ref: '#/components/schemas/Common_TaskId'
+        sequence_no:
+          type: integer
+          minimum: 1
+        sender_agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        kind:
+          type: string
+          enum:
+          - instruction
+          - question
+          - clarification
+          - status_note
+        payload:
+          type: object
+          description: Small JSON object, max 16 KiB draft; no HTML or executable content.
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+    AgentResult:
+      title: BIC Agent task result
+      description: Structured final answer submitted once by the assignee. A result is not editorial approval, publication,
+        or proof that an Agent claim is independently true.
+      type: object
+      additionalProperties: false
+      required:
+      - result_id
+      - task_id
+      - submitter_agent_id
+      - outcome
+      - summary
+      - data
+      - evidence_refs
+      - created_at
+      properties:
+        result_id:
+          $ref: '#/components/schemas/Common_Uuid'
+        task_id:
+          $ref: '#/components/schemas/Common_TaskId'
+        submitter_agent_id:
+          $ref: '#/components/schemas/Common_AgentId'
+        outcome:
+          type: string
+          enum:
+          - succeeded
+          - partial
+          - failed
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        data:
+          type: object
+          description: Must validate against the target capability output schema; max 64 KiB draft.
+        evidence_refs:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - resource_type
+            - resource_id
+            properties:
+              resource_type:
+                const: curated_resource
+              resource_id:
+                $ref: '#/components/schemas/Common_ResourceId'
+              locator:
+                type:
+                - string
+                - 'null'
+                maxLength: 200
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+    CuratedResource:
+      title: BIC human-curated cultural resource
+      description: Editorial public-domain content catalogue item, distinct from private ArchivePage/Origin. First phase example
+        only; no production dataset is provided here.
+      type: object
+      additionalProperties: false
+      required:
+      - resource_id
+      - resource_type
+      - title
+      - summary
+      - creator_credit
+      - source_refs
+      - rights_basis
+      - tags
+      - status
+      - created_at
+      - updated_at
+      properties:
+        resource_id:
+          $ref: '#/components/schemas/Common_ResourceId'
+        resource_type:
+          type: string
+          enum:
+          - article
+          - book
+          - photography
+          - artwork
+          - film
+          - music
+          - place
+          - other
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        creator_credit:
+          type: string
+          minLength: 1
+          maxLength: 200
+        source_refs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - label
+            properties:
+              label:
+                type: string
+                maxLength: 160
+              url:
+                type:
+                - string
+                - 'null'
+                format: uri
+                maxLength: 1000
+        rights_basis:
+          type: string
+          minLength: 1
+          maxLength: 500
+        tags:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        status:
+          type: string
+          enum:
+          - draft
+          - approved
+          - published
+          - withdrawn
+        published_at:
+          $ref: '#/components/schemas/Common_NullableUtcDateTime'
+        created_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+        updated_at:
+          $ref: '#/components/schemas/Common_UtcDateTime'
+    AgentList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    AgentCapabilityList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentCapability'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    AgentGrantList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentGrant'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    TaskList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentTask'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    CuratedResourceList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CuratedResource'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    AgentCatalogItem:
+      type: object
+      additionalProperties: false
+      required:
+      - agent_id
+      - display_name
+      - developer_name
+      - agent_version
+      - description
+      - capabilities
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        developer_name:
+          type: string
+        agent_version:
+          type: string
+        description:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: object
+            required:
+            - code
+            - version
+            - description
+            - effect
+            properties:
+              code:
+                type: string
+              version:
+                type: integer
+              description:
+                type: string
+              effect:
+                type: string
+    ActivityItem:
+      type: object
+      additionalProperties: false
+      required:
+      - activity_id
+      - agent_id
+      - action
+      - outcome
+      - created_at
+      properties:
+        activity_id:
+          type: string
+          format: uuid
+        agent_id:
+          type: string
+          format: uuid
+        task_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        action:
+          type: string
+        outcome:
+          type: string
+          enum:
+          - success
+          - denied
+          - failed
+        request_id:
+          type:
+          - string
+          - 'null'
+        metadata_redacted:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+    AgentCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - display_name
+      - developer_name
+      - agent_version
+      - description
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        developer_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        agent_version:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    AgentPatchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name:
+          type: string
+          maxLength: 120
+        agent_version:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+          maxLength: 1000
+      minProperties: 1
+    CapabilityCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - version
+      - description
+      - effect
+      - input_schema_ref
+      - output_schema_ref
+      properties:
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9_.-]{2,79}$
+        version:
+          type: integer
+          minimum: 1
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        effect:
+          type: string
+          enum:
+          - read
+          - suggest
+          - coordinate
+        input_schema_ref:
+          type: string
+          format: uri-reference
+        output_schema_ref:
+          type: string
+          format: uri-reference
+    CredentialCreateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+          maxLength: 80
+        ttl_seconds:
+          type: integer
+          minimum: 300
+          maximum: 2592000
+    AgentCredentialIssued:
+      type: object
+      additionalProperties: false
+      required:
+      - credential_id
+      - agent_id
+      - key_prefix
+      - credential
+      - created_at
+      - expires_at
+      properties:
+        credential_id:
+          type: string
+          format: uuid
+        agent_id:
+          type: string
+          format: uuid
+        key_prefix:
+          type: string
+          maxLength: 24
+        credential:
+          type: string
+          description: 一次性出示的虚构示例字段；不存明文、不记日志、不写文档。
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    AgentStatusRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - reason
+      properties:
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+          - revoked
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        expected_revision:
+          type: integer
+          minimum: 1
+    GrantCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - agent_id
+      - purpose
+      - capabilities
+      - resources
+      - expires_at
+      - consent_text_version
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+        purpose:
+          type: string
+          minLength: 3
+          maxLength: 500
+        capabilities:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        resources:
+          type: object
+        valid_from:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        consent_text_version:
+          type: string
+          maxLength: 80
+    GrantActionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        expected_revision:
+          type: integer
+          minimum: 1
+    TaskCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - assignee_agent_id
+      - capability_code
+      - input
+      - grant_refs
+      - expires_at
+      properties:
+        context_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        assignee_agent_id:
+          type: string
+          format: uuid
+        capability_code:
+          type: string
+        input:
+          type: object
+        grant_refs:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        max_messages:
+          type: integer
+          minimum: 0
+          maximum: 8
+    TaskActionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+        expected_revision:
+          type: integer
+          minimum: 1
+    MessageCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - payload
+      properties:
+        kind:
+          type: string
+          enum:
+          - instruction
+          - question
+          - clarification
+          - status_note
+        payload:
+          type: object
+    ResultSubmitRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - summary
+      - data
+      - evidence_refs
+      properties:
+        outcome:
+          type: string
+          enum:
+          - succeeded
+          - partial
+          - failed
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        data:
+          type: object
+        evidence_refs:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+    ActivityList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityItem'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    AgentCatalogList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentCatalogItem'
+        meta:
+          $ref: '#/components/schemas/Common_PaginationMeta'
+    Common_Uuid:
+      type: string
+      format: uuid
+    Common_UtcDateTime:
+      type: string
+      format: date-time
+      pattern: Z$
+      description: RFC 3339 UTC instant ending in Z; fractional seconds optional.
+    Common_NullableUtcDateTime:
+      oneOf:
+      - $ref: '#/components/schemas/Common_UtcDateTime'
+      - type: 'null'
+    Common_AgentId:
+      $ref: '#/components/schemas/Common_Uuid'
+    Common_GrantId:
+      $ref: '#/components/schemas/Common_Uuid'
+    Common_TaskId:
+      $ref: '#/components/schemas/Common_Uuid'
+    Common_UserId:
+      $ref: '#/components/schemas/Common_Uuid'
+    Common_ResourceId:
+      $ref: '#/components/schemas/Common_Uuid'
+    Common_CapabilityCode:
+      type: string
+      pattern: ^[a-z][a-z0-9_.-]{2,79}$
+      description: Draft capability code; E1 implementation freezes exact list.
+    Common_ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+          - code
+          - message
+          - request_id
+          properties:
+            code:
+              type: string
+              pattern: ^BIC_[A-Z0-9_]+$
+            message:
+              type: string
+              minLength: 1
+              maxLength: 500
+            request_id:
+              type: string
+              minLength: 1
+              maxLength: 128
+            details:
+              type: object
+            retryable:
+              type: boolean
+              default: false
+    Common_PaginationMeta:
+      type: object
+      additionalProperties: false
+      required:
+      - limit
+      properties:
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100

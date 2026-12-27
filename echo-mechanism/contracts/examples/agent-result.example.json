@@ -1,0 +1,21 @@
+{
+  "result_id": "55555555-5555-4555-8555-555555555555",
+  "task_id": "11111111-1111-4111-8111-111111111111",
+  "submitter_agent_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "outcome": "succeeded",
+  "summary": "完全虚构示例：建议参考虚构摄影文化条目《晨光里的旧书桌》，并与虚构阅读条目《窗边的一小时》搭配；仅为建议，未发布。",
+  "data": {
+    "recommendations": [
+      {
+        "resource_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "why": "虚构理由：两件示例条目都围绕晨光、纸张与安静阅读的意象。",
+        "evidence_resource_ids": ["dddddddd-dddd-4ddd-8ddd-dddddddddddd", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"]
+      }
+    ]
+  },
+  "evidence_refs": [
+    {"resource_type": "curated_resource", "resource_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "locator": "虚构来源说明-01"},
+    {"resource_type": "curated_resource", "resource_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "locator": "虚构来源说明-02"}
+  ],
+  "created_at": "2026-12-27T10:03:00Z"
+}

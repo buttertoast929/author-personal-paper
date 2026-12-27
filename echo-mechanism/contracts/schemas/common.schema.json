@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/common.schema.json",
+  "title": "BIC common primitive definitions (draft)",
+  "description": "Draft-only shared primitives. Existing Echo APIs are not changed by this schema.",
+  "$defs": {
+    "Uuid": {"type": "string", "format": "uuid"},
+    "UtcDateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "RFC 3339 UTC instant ending in Z; fractional seconds optional."
+    },
+    "NullableUtcDateTime": {"oneOf": [{"$ref": "#/$defs/UtcDateTime"}, {"type": "null"}]},
+    "AgentId": {"$ref": "#/$defs/Uuid"},
+    "GrantId": {"$ref": "#/$defs/Uuid"},
+    "TaskId": {"$ref": "#/$defs/Uuid"},
+    "UserId": {"$ref": "#/$defs/Uuid"},
+    "ResourceId": {"$ref": "#/$defs/Uuid"},
+    "CapabilityCode": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{2,79}$",
+      "description": "Draft capability code; E1 implementation freezes exact list."
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "request_id"],
+          "properties": {
+            "code": {"type": "string", "pattern": "^BIC_[A-Z0-9_]+$"},
+            "message": {"type": "string", "minLength": 1, "maxLength": 500},
+            "request_id": {"type": "string", "minLength": 1, "maxLength": 128},
+            "details": {"type": "object"},
+            "retryable": {"type": "boolean", "default": false}
+          }
+        }
+      }
+    },
+    "PaginationMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit"],
+      "properties": {
+        "next_cursor": {"type": ["string", "null"]},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100}
+      }
+    }
+  }
+}

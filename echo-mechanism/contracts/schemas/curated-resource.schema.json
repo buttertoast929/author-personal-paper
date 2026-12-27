@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/curated-resource.schema.json",
+  "title": "BIC human-curated cultural resource",
+  "description": "Editorial public-domain content catalogue item, distinct from private ArchivePage/Origin. First phase example only; no production dataset is provided here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["resource_id", "resource_type", "title", "summary", "creator_credit", "source_refs", "rights_basis", "tags", "status", "created_at", "updated_at"],
+  "properties": {
+    "resource_id": {"$ref": "common.schema.json#/$defs/ResourceId"},
+    "resource_type": {"type": "string", "enum": ["article", "book", "photography", "artwork", "film", "music", "place", "other"]},
+    "title": {"type": "string", "minLength": 1, "maxLength": 200},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "creator_credit": {"type": "string", "minLength": 1, "maxLength": 200},
+    "source_refs": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["label"],
+        "properties": {"label": {"type": "string", "maxLength": 160}, "url": {"type": ["string", "null"], "format": "uri", "maxLength": 1000}}
+      }
+    },
+    "rights_basis": {"type": "string", "minLength": 1, "maxLength": 500},
+    "tags": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 64}},
+    "status": {"type": "string", "enum": ["draft", "approved", "published", "withdrawn"]},
+    "published_at": {"$ref": "common.schema.json#/$defs/NullableUtcDateTime"},
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "updated_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"}
+  }
+}

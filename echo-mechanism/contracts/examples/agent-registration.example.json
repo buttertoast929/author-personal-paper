@@ -1,0 +1,29 @@
+{
+  "note": "完全虚构的登记请求示例；不是已注册Agent、不是真实账号或真实内容。",
+  "request": {
+    "display_name": "虚构阅读推荐助手",
+    "developer_name": "完全虚构示例工作室",
+    "agent_version": "0.1.0",
+    "description": "仅用于BIC草案示例：从用户授权的虚构策展条目中提出阅读建议。",
+    "capabilities": [
+      {
+        "code": "echo.curated.read_summary.v1",
+        "version": 1,
+        "description": "读取用户明确授权的虚构策展资源摘要。",
+        "effect": "read",
+        "input_schema_ref": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-grant.schema.json",
+        "output_schema_ref": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/curated-resource.schema.json"
+      },
+      {
+        "code": "echo.curated.suggest.v1",
+        "version": 1,
+        "description": "提出最多三条带来源说明的有限建议，不自动发布。",
+        "effect": "suggest",
+        "input_schema_ref": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-task.schema.json",
+        "output_schema_ref": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-result.schema.json"
+      }
+    ]
+  },
+  "expected_status_after_request": "draft",
+  "note_on_credentials": "凭据明文只应在创建时返回一次；本地示例不包含任何真实或可用的Token。"
+}
