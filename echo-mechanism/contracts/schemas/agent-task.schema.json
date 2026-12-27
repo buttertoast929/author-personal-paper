@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-task.schema.json",
+  "title": "BIC Agent task",
+  "description": "Bounded coordination task between two active Agent principals. input is structured untrusted data, never executable instructions. This is a draft Echo task model, not a claim of A2A wire compatibility.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "requester_agent_id", "assignee_agent_id", "capability_code", "status", "input", "grant_refs", "message_count", "max_messages", "created_at", "updated_at", "expires_at", "revision"],
+  "properties": {
+    "task_id": {"$ref": "common.schema.json#/$defs/TaskId"},
+    "context_id": {"oneOf": [{"$ref": "common.schema.json#/$defs/Uuid"}, {"type": "null"}]},
+    "requester_agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "assignee_agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "capability_code": {"$ref": "common.schema.json#/$defs/CapabilityCode"},
+    "status": {"type": "string", "enum": ["created", "accepted", "working", "input_required", "completed", "failed", "declined", "cancelled", "expired"]},
+    "input": {"type": "object", "description": "Must validate against the target capability input schema; size capped by platform limits."},
+    "grant_refs": {"type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/GrantId"}},
+    "message_count": {"type": "integer", "minimum": 0, "maximum": 1000},
+    "max_messages": {"type": "integer", "minimum": 0, "maximum": 1000},
+    "result_id": {"oneOf": [{"$ref": "common.schema.json#/$defs/Uuid"}, {"type": "null"}]},
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "updated_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "expires_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "completed_at": {"$ref": "common.schema.json#/$defs/NullableUtcDateTime"},
+    "revision": {"type": "integer", "minimum": 1},
+    "error_code": {"type": ["string", "null"], "maxLength": 80}
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-grant.schema.json",
+  "title": "BIC user grant to an Agent",
+  "description": "A human grantor permits one Agent a bounded, expiring, revocable delegated access. This is separate from auth credential and from legacy content authorizations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["grant_id", "agent_id", "grantor_user_id", "status", "purpose", "capabilities", "resources", "created_at", "expires_at", "consent_text_version", "revision"],
+  "properties": {
+    "grant_id": {"$ref": "common.schema.json#/$defs/GrantId"},
+    "agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "grantor_user_id": {"$ref": "common.schema.json#/$defs/UserId"},
+    "status": {"type": "string", "enum": ["active", "paused", "revoked", "expired"]},
+    "purpose": {"type": "string", "minLength": 3, "maxLength": 500},
+    "capabilities": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/CapabilityCode"}},
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource_type", "resource_ids", "access"],
+      "properties": {
+        "resource_type": {"const": "curated_resource"},
+        "resource_ids": {"type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": {"$ref": "common.schema.json#/$defs/ResourceId"}},
+        "tags": {"type": "array", "maxItems": 20, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 64}, "description": "Optional narrowing filter only; never wildcard."},
+        "access": {"type": "string", "enum": ["read_summary", "read_tags"]}
+      }
+    },
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "valid_from": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "expires_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "paused_at": {"$ref": "common.schema.json#/$defs/NullableUtcDateTime"},
+    "revoked_at": {"$ref": "common.schema.json#/$defs/NullableUtcDateTime"},
+    "revoked_by_user_id": {"oneOf": [{"$ref": "common.schema.json#/$defs/UserId"}, {"type": "null"}]},
+    "consent_text_version": {"type": "string", "minLength": 1, "maxLength": 80},
+    "revision": {"type": "integer", "minimum": 1}
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent-result.schema.json",
+  "title": "BIC Agent task result",
+  "description": "Structured final answer submitted once by the assignee. A result is not editorial approval, publication, or proof that an Agent claim is independently true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["result_id", "task_id", "submitter_agent_id", "outcome", "summary", "data", "evidence_refs", "created_at"],
+  "properties": {
+    "result_id": {"$ref": "common.schema.json#/$defs/Uuid"},
+    "task_id": {"$ref": "common.schema.json#/$defs/TaskId"},
+    "submitter_agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "outcome": {"type": "string", "enum": ["succeeded", "partial", "failed"]},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "data": {"type": "object", "description": "Must validate against the target capability output schema; max 64 KiB draft."},
+    "evidence_refs": {
+      "type": "array", "maxItems": 20, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["resource_type", "resource_id"],
+        "properties": {
+          "resource_type": {"const": "curated_resource"},
+          "resource_id": {"$ref": "common.schema.json#/$defs/ResourceId"},
+          "locator": {"type": ["string", "null"], "maxLength": 200}
+        }
+      }
+    },
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"}
+  }
+}

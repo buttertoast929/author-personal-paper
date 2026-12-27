@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.echo-mechanism.invalid/bic/0.1-draft/schemas/agent.schema.json",
+  "title": "BIC Agent identity",
+  "description": "Owner/admin representation. Agent is a delegated machine principal, never a human user or admin. Public catalog must omit owner_user_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["agent_id", "owner_user_id", "display_name", "developer_name", "agent_version", "description", "status", "created_at", "updated_at"],
+  "properties": {
+    "agent_id": {"$ref": "common.schema.json#/$defs/AgentId"},
+    "owner_user_id": {"$ref": "common.schema.json#/$defs/UserId"},
+    "display_name": {"type": "string", "minLength": 1, "maxLength": 120},
+    "developer_name": {"type": "string", "minLength": 1, "maxLength": 120},
+    "agent_version": {"type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$"},
+    "description": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "status": {"type": "string", "enum": ["draft", "active", "suspended", "revoked"]},
+    "created_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"},
+    "updated_at": {"$ref": "common.schema.json#/$defs/UtcDateTime"}
+  }
+}

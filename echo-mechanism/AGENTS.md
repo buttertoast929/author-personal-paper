@@ -1,5 +1,13 @@
 # 回声机制 · AGENTS.md
 
+## 2026-12-27 E0-01 平台规划增量（当前最新，适用于本轮文档/契约分支）
+
+- 本轮只在独立分支 `docs/echo-agent-platform-foundation` 编写 `docs/platform/E0-01-*`、`contracts/` 并更新本轮状态文档；**不改现有业务代码、不建迁移、不部署、不启动/停止正式服务、不读真实档案正文、不改真实库/快捷方式/端口、不改小程序**。
+- P0-A：Echo是独立开放Agent交互平台；北秋Bot只是第一个自研示范Agent，不得依赖Bot运行，不得给Bot/admin/Agent任何私人档案旁路。P0-B北秋来信按同平台Agent接口设计。
+- 新Agent主体不得塞进`users`；旧`Authorization`/`ArchiveAuthorization`/`ContentPermission`不是Agent Grant。新设计为未来`0013_agent_platform`建议（未创建）；当前实际head仍`0012_archive_legacy_provenance`，API实际仍75操作/30表。
+- BIC-0.1-DRAFT是提案：OpenAPI/JSON Schema需保持可解析；Existing与Proposed不得混淆。机器人/自动合并/Release/标签/公网/外云/付费模型均未授权。所有例子必须完全虚构。
+- 入口：[E0-01-Alpha收尾状态](docs/platform/E0-01-Alpha收尾状态.md)、[统一接口契约](docs/platform/E0-01-统一接口契约.md)、[双工作区交接摘要](docs/platform/E0-01-双工作区交接摘要.md)、[contracts README](contracts/README.md)。
+
 本文件只适用于 `echo-mechanism/` 子项目。外层 Author Persona Lab 及其文件保持独立；不要在未取得
 项目所有者确认时改写、移动或删除外层已有文件。
 
